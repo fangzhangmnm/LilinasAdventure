@@ -27,6 +27,7 @@ export interface StageHooks {
     /** The sprite is in the hand; null: it is in no hand any more. */
     carried: (s: VmSprite | null) => void;
     /** A sprite was moved by hand, and let go. */
+    placed?: (s: VmSprite, before: Point) => void;
     moved: () => void;
     /** It was let go over the box, there on the page, and is back where it stood before. */
     boxed: (s: VmSprite, at: Point) => void;

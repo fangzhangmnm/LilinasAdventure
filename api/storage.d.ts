@@ -1,6 +1,6 @@
 import type { Shelf } from "./ai-keys.ts";
+export { original, readSlot } from "./draft.ts";
 import { type View } from "./view.ts";
-export declare function readSlot(): string | null;
 export declare function writeSlot(text: string): boolean;
 export declare function readView(): View;
 export declare function writeView(view: View): void;
@@ -16,6 +16,7 @@ export declare const fileOf: (name: string, data: string | Blob) => File;
 export declare function saveFiles(files: File[]): Promise<"saved" | "cancelled" | "failed">;
 export declare const saveFile: (name: string, data: string | Blob) => Promise<"saved" | "cancelled" | "failed">;
 export declare const pickFile: () => Promise<File | null>;
+export declare const pickProjects: () => Promise<File[]>;
 export declare const pickPictures: () => Promise<File[]>;
 export declare const pickSounds: () => Promise<File[]>;
 export declare const fileSize: (b: {

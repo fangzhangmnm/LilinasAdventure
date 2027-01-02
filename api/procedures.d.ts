@@ -98,6 +98,7 @@ export declare const callSiteOf: (b: BlockState) => string | undefined;
 export declare function callOutputOf(b: BlockState): [string, string] | undefined;
 /** Which parameter a piece stands for. */
 export declare const paramOf: (b: BlockState) => string;
+export declare function readParts(list: unknown): Part[];
 /** What is written on it, where nothing can be put into it. */
 export declare const titleOf: (p: {
     parts: readonly Part[];

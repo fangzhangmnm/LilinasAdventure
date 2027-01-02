@@ -1,7 +1,7 @@
 import { type AiCall, type AiUse, type Asking } from "./ai-talk.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { type Bounds, type Camera, type CostumeMask, type Point, type Pose, type Size } from "./geometry.ts";
-import { type Anchor, type BlockState, type Project, type Sound, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
+import { type Anchor, type BlockState, type Message, type Instance, type Project, type Sound, type SpriteKind, type SpriteState, type Variable } from "./project.ts";
 import { type Emphasis, type Look } from "./looks.ts";
 import { type Outs } from "./outputs.ts";
 import type { PadState } from "./pad.ts";
@@ -95,6 +95,7 @@ export interface Cast {
     end: Point;
     reach: number;
     hit: boolean;
+    actor?: Actor;
 }
 interface Place {
     input: string;
@@ -155,6 +156,7 @@ export interface VmSprite extends Pose, Tone {
     actor: string;
     kind: SpriteKind;
     clone: boolean;
+    persistent?: boolean;
     /** The scene a sprite is in; null: this is a scene, or the app. */
     parent: VmSprite | null;
     /** Of a scene: how it is seen. */
@@ -300,7 +302,7 @@ export declare class Vm {
     /** By scene: what stands on its page, the latest last. */
     private readonly pages;
     /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
-    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage" | "beatsPerMinute">> & {
+    constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "instances" | "stage" | "beatsPerMinute">> & {
         sounds: readonly Pick<Sound, "id" | "name">[];
         costumes?: readonly {
             id: string;
@@ -310,17 +312,21 @@ export declare class Vm {
     /** Beats in a minute as the project has it: so it is until a script says otherwise, and again when everything stops. */
     get beatsPerMinute(): number;
     set beatsPerMinute(to: number);
+    /** A running receiver may survive a rename or reorder, never a change of identity or kind. */
+    checkMessages(next: readonly Message[]): void;
     setScripts(spriteId: string, blocks: BlockState[]): void;
     private interruptedCommand;
     addSprite(s: SpriteState): void;
+    private placeInstance;
+    private restoreMembers;
+    /** Placing and undo do not fire a birth hat. Editing an existing copy preserves its running scripts. */
+    editInstance(actor: string, state: Instance | null): void;
+    instances(map?: (v: Value) => Value): Instance[];
     removeSprite(id: string): void;
     setVariable(v: Variable): void;
     dropVariable(id: string): void;
     /** For saving: poses and values as they are now. */
-    state(): {
-        messagesShown: boolean;
-        variables: Variable[];
-    };
+    state(): Pick<Project, "messagesShown" | "variables" | "instances">;
     /** The messages sent since the flag, for their readouts. `lit`: sent a moment ago. */
     sentMessages(): {
         name: string;
@@ -343,7 +349,7 @@ export declare class Vm {
     private stopFor;
     /** The stage has nothing to do with these any more. */
     private dismiss;
-    /** Still there. A clone goes when it leaves the stage, when its scene is over and when everything stops. */
+    /** Still there. A temporary clone goes on exit, never on stop. */
     has(s: VmSprite): boolean;
     /** The sprite itself, never a clone. */
     sprite(id: string): VmSprite;
@@ -385,6 +391,8 @@ export declare class Vm {
     private face;
     get running(): boolean;
     runningTops(spriteId: string): Set<string>;
+    /** Restoring a declaration never depends on delivery of a broadcast. */
+    private resetTemporary;
     /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
         With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
     greenFlag(sceneId?: string | null): void;
@@ -403,8 +411,12 @@ export declare class Vm {
     private takeOff;
     /** Without what scripts gave it that is not in the file. */
     private plain;
-    /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
+    /** Everything stops, sounds too; identities and positions stay; effects are cleared; the cameras stay where they are. */
     stopAll(): void;
+    /** Only an explicit author stop closes input. A quiet scheduler is not an editor state. */
+    private playingInput;
+    redStop(): void;
+    playInput(): void;
     keyDown(key: string): void;
     keyUp(key: string): void;
     releaseKeys(): void;
@@ -433,6 +445,7 @@ export declare class Vm {
     private nextMicrobitSound;
     private hushMicrobit;
     /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. Only the on-stage scripts get the arguments. */
+    private copyActor;
     private clone;
     private remove;
     /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
@@ -646,5 +659,6 @@ export declare class Vm {
     casts(): Cast[];
     /** The sprite or any of its clones, in the same scene. */
     private touchingCategory;
+    private contact;
 }
 export {};

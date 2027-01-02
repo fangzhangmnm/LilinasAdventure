@@ -57,14 +57,17 @@ export interface Editor {
     /** Find a block by typing. */
     find: () => void;
     /** Keep a placement on the same undo stack as the open scripts. */
-    placed: (apply: (forward: boolean) => void) => void;
+    placed: (apply: (forward: boolean) => void, undone?: boolean) => void;
     undo: () => void;
     redo: () => void;
     resize: () => void;
     /** What the menus in the palette can offer has changed. */
+    messagesChanged: () => void;
     refreshPalette: () => void;
     /** True while a block or the workspace is being dragged. */
     busy: () => boolean;
+    /** Include a just-blurred field in a synchronous file snapshot. */
+    commitFields: () => void;
     /** The shared variables that the open scripts import, as they stand right now. */
     imports: () => ReadonlySet<string>;
     /** The boards show whose variables they are and what each is right now. */

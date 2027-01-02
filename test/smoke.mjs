@@ -801,7 +801,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await block("event_onstage").first().waitFor({ state: "attached" });
     await menu("games"); await change(2); await edit();
     assert.equal(await block("datetime_now").count(), 0, "the second draft stayed empty");
-    await menu("restore");
+    await menu("restore"); await tap(page.locator("dialog[open] .btn.danger"));
     await block("datetime_now").first().waitFor({ state: "attached" });
     await menu("take-away");
     assert.equal(await optional.count(), 1, "the exported palette stays slim");
@@ -886,7 +886,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(JSON.parse(copy.match(/<script type="application\/json"[^>]*>(.*?)<\/script>/s)[1]).sprites.flatMap((q) => q.scripts.blocks).length, 0);
     await enter(false);
     assert.equal(await hats.count(), 0);
+    await menu("restore"); await page.keyboard.press("Escape"); await page.waitForTimeout(250);
+    assert.equal(await hats.count(), 0);
     await menu("restore");
+    const [beforeReset] = await Promise.all([page.waitForEvent("download"),tap(page.locator("dialog[open] .sheet-row button").first())]);
+    assert.equal(JSON.parse(await readFile(await beforeReset.path(),"utf8")).sprites.flatMap(q=>q.scripts.blocks).length,0);
     await hats.first().waitFor({ state: "attached" });
     await enter(false);
     assert.equal(await hats.count(), 2);
@@ -2800,9 +2804,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const tile = (id, i) => of(id, ".la-tile").nth(i), left = async (id) => (await of(id, ".blocklyPath").first().boundingBox()).x;
     assert.equal(Math.round(await left("R")), Math.round(await left("a")));
     { const to = await middle(of("if", ".la-tick")); await hand.drag(await middle(tile("R", 0)), { x: to.x + 16, y: to.y }); }
-    await onto(tile("R", 1), of("in", ".la_text")); await drawer.open("R"); await onto(tile("R", 2), of("go", ".la_number").nth(0)); await drawer.open("R"); await onto(tile("R", 3), of("go", ".la_number").last()); await onto(tile("R", 1), of("z", ".la_text"));
+    await onto(tile("R", 1), of("in", ".la_text")); await drawer.open("R"); await onto(tile("R", 3), of("go", ".la_number").nth(0)); await drawer.open("R"); await onto(tile("R", 4), of("go", ".la_number").last()); await onto(tile("R", 1), of("z", ".la_text"));
     { const all = await own(), at = (id) => all.find((b) => b.id === id); assert.deepEqual([wire(at("if"), "COND"), wire(at("in")), wire(at("go"), "X"), wire(at("go"), "Y"), wire(at("z"))], ["Rh", "Rd", "Rx", "Ry", "Rd"]); assert.equal(all.filter((b) => b.type === "sensing_raycast").length, 1); assert.equal((await tops()).length, 1); }
-    assert.equal(await of("R", ".la-tile").count(), 4); await page.screenshot({ path: `tmp/outputs-wired-${how}.png` });
+    assert.equal(await of("R", ".la-tile").count(), 5); await page.screenshot({ path: `tmp/outputs-wired-${how}.png` });
 
     // above its block and in that block itself it goes into nothing: it is put down there
     await onto(tile("R", 1), of("up", ".la_text")); assert.equal(wire(await find("up")), undefined); assert.equal((await tops()).length, 2); await tap(page.locator("#undo")); assert.equal((await tops()).length, 1);
@@ -2813,14 +2817,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // a second one of the same name goes in between: nothing is connected to another one by that, the dots tell them apart, and one can be taken instead of the other
     const second = only([{ type: "event_onstage", id: "flag", x: 60, y: 40, ...next(ray("R", next(say("a", { inputs: { TEXT: { ...words, block: { type: "op_index", id: "pa", extraState: { index: "Rx" } } } }, ...next(ray("S", next(say("b", { inputs: { TEXT: { ...words, block: { type: "op_add", id: "sum", inputs: { A: { ...num(1), block: { type: "op_index", id: "pb", extraState: { index: "Rx" } } }, B: num(5) } } } }, ...next(say("c")) })))) })))) }]);
-    await openText(second); await sure(); const first = await marks('[data-id="R"]'), other = await marks('[data-id="S"]'); assert.deepEqual([first.length, other.length], [2, 2], "the other two are in the drawer"); assert.notEqual(other[1], first[1]); assert.deepEqual([...new Set(await marks(".op_index"))], [first[1]]);
-    await drawer.open("S"); await onto(tile("S", 2), of("c", ".la_text")); assert.deepEqual([wire(await find("c")), (await marks(".op_index")).includes(other[1])], ["Sx", true]); await page.screenshot({ path: `tmp/outputs-two-${how}.png` });
+    await openText(second); await sure(); const first = await marks('[data-id="R"]'), other = await marks('[data-id="S"]'); assert.deepEqual([first.length, other.length], [3, 3], "the other two are in the drawer"); assert.notEqual(other[1], first[1]); assert.deepEqual([...new Set(await marks(".op_index"))], [first[1]]);
+    await drawer.open("S"); await onto(tile("S", 3), of("c", ".la_text")); assert.deepEqual([wire(await find("c")), (await marks(".op_index")).includes(other[1])], ["Sx", true]); await page.screenshot({ path: `tmp/outputs-two-${how}.png` });
     const before = await tops();
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(500); assert.deepEqual(await tops(), before);
 
     // a copy of it all goes by its own; a copy of what asks goes on asking the same one, once it is under it
     const copy = async (id) => { await hand.press(await edge(id)); for (const key of ["C", "V"]) await page.keyboard.press(`${touch ? "Meta" : "Control"}+${key}`); await page.waitForTimeout(300); };
-    await copy("flag"); { const [one, two] = await tops(), ids = (b) => [...walkBlocks([b])].flatMap((q) => (q.type === "op_index" ? [q.extraState.index] : [])), outs = (b) => new Set([...walkBlocks([b])].flatMap((q) => Object.values(q.extraState?.outs ?? {}))); assert.equal(ids(two).length, 3); assert.ok(ids(two).every((q) => outs(two).has(q) && !outs(one).has(q))); assert.equal(outs(two).size, 8); }
+    await copy("flag"); { const [one, two] = await tops(), ids = (b) => [...walkBlocks([b])].flatMap((q) => (q.type === "op_index" ? [q.extraState.index] : [])), outs = (b) => new Set([...walkBlocks([b])].flatMap((q) => Object.values(q.extraState?.outs ?? {}))); assert.equal(ids(two).length, 3); assert.ok(ids(two).every((q) => outs(two).has(q) && !outs(one).has(q))); assert.equal(outs(two).size, 10); }
     await tap(page.locator("#undo")); assert.deepEqual(await tops(), before);
 
     // the block goes away: only its pieces go, what is around them stays, it is said, and one undo brings all of it back
@@ -6263,7 +6267,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
         assert.deepEqual(all.filter((q) => other.test(q)), [], `${name}: ${where}`);
       };
       assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
-      assert.equal(await page.title(), "Lilina's Adventure");
+      assert.equal(await page.title(), "Lilina’s Adventures");
       await left("page");
       await page.screenshot({ path: `tmp/english-${name}.png` });
       await u.turn("looks"); await page.waitForTimeout(300); await left("sprite");
@@ -6525,6 +6529,98 @@ both("jumpworld", async touch=>{
   };
   await played();const text=await download();await load(text);await played();
   assert.deepEqual(errors,[]);await context.close();
+});
+both("homeworld", async touch=>{
+  const u=await worldEditor(touch,"house");
+  const {page,errors,context,press,idle,download,load,stage,ws,number,now,value}=u;
+  const seats=p=>p.instances.map(q=>q.own.cushions);
+  const key=async k=>{await page.keyboard.press(k);return now();};
+  const original=await now();
+  assert.deepEqual(seats(original),[1,2]);
+  const ids=original.instances.map(q=>q.actor);
+  await number(ws(".procedures_tell > .la_number").first(),4);
+  await press("#instances");
+  await page.locator(".place-copies .copy-line:last-child select").selectOption("oak");
+  await idle();await press("#flag");await idle(450);
+  const after=await key("a");
+  console.log("house",page.url(),touch,seats(after),value(after,"last"),errors);
+  assert.deepEqual([seats(after),value(after,"last")],[[1,6],6]);
+  const first=await key("f");
+  assert.ok(first.sprites.find(s=>s.name==="森林").onStage);
+  const inForest=await download();assert.deepEqual(seats(JSON.parse(inForest)),[1,6]);
+  await press("#stop");await stage();assert.equal(value(await key("s"),"loot"),0);
+  await u.stageView("game");await idle(310);await stage();
+  assert.equal(value(await now(),"loot"),7);
+  await key("h");await key("f");await key("s");await key("h");
+  await press("#stop");await stage(-138,0);
+  assert.deepEqual(seats(await key("a")),[1,6]);
+  const text=await download(), p=JSON.parse(text);
+  assert.deepEqual(p.instances.map(q=>q.actor),ids);
+  assert.equal(p.instances[1].costumeId,"oak");
+  await load(text);
+  await press("#flag");await idle(460);
+  const again=await key("a");
+  assert.deepEqual([seats(again),value(again,"last"),value(again,"loot")],[[1,10],10,7]);
+  await press("#stop");await press("#instances");assert.equal(await page.locator(".place-copies .copy-line").count(),3);
+  assert.deepEqual(errors,[]);await context.close();
+});
+both("shelfworld", async touch=>{
+  const u=await worldEditor(touch,"jump");
+  const {page,errors,context,turn,card,category,ws}=u;
+  await turn("一局");await card("莉莉娜");
+  const fly=css=>page.locator(".blocklyFlyout "+css);
+  for(const [stand,want] of [
+    ["生命周期",["scene_enter","scene_leave","actor_clones","control_clone"]],
+    ["协程和消息",["event_received","event_broadcast","event_broadcastwait","event_broadcastself"]],
+    ["侦测",["control_iftouch","sensing_raycast"]],
+    ["自制积木",["procedures_tell"]]]){
+    await category(stand);
+    for(const t of want) assert.ok(await fly("."+t).count(),stand+" "+t);
+    if(stand==="生命周期")assert.ok(await fly(".control_clone").count()>=2);
+    if(stand==="侦测") assert.ok(await fly(".sensing_raycast > .la-tile").count()>=5);
+  }
+  assert.equal(await ws(".control_iftouch > .la-tile").count(),1);
+  assert.ok(await ws(".procedures_tell > .la-tile").count());
+  await card("平台");await category("自制积木");
+  assert.ok(await fly(".procedures_return").count());
+  assert.ok(await ws(".procedures_return").count());
+  assert.deepEqual(errors,[]);await context.close();
+});
+part("packworld",async()=>{
+  for (const [name,editable] of [["jump",false],["jump",true],["house",true]]) {
+    const u=await worldEditor(false,name), {page,errors,context,tap,menu,press,idle,download,value}=u;
+    page.setDefaultTimeout(20000);
+    await menu("take-away");
+    if(editable){
+      await page.locator(".take-options summary").last().click();
+      for(const item of await page.locator(".pack-choices input:enabled").all())await item.uncheck();
+    }
+    const [d]=await Promise.all([page.waitForEvent("download"),page.locator("dialog .take button").nth(editable?0:1).click()]);
+    const file=new URL("../tmp/world-"+name+"-"+editable+".html",import.meta.url);
+    await writeFile(file,await readFile(await d.path()));
+    await context.setOffline(true);
+    await page.goto(file.href);await page.locator("#cover").click();await idle(420);
+    await page.keyboard.press(name==="jump"?"Space":"a");
+    if(name==="jump")await page.waitForFunction(()=>window.heard.length>=2);
+    if(!editable){assert.equal(await page.locator("#edit:visible").count(),0);}
+    else{
+      await idle(420);await press("#edit");await page.waitForSelector("#app:not([inert])");
+      if(name==="house"){
+        await press("#flag");await idle(420);await page.keyboard.press("a");await idle();
+        const changed=JSON.parse(await download());
+        assert.equal(changed.instances[1].own.cushions,value(changed,"last"));
+        assert.ok(value(changed,"last")>=3);
+        await menu("restore");await press("dialog[open] .btn.danger");await idle();
+        const restored=JSON.parse(await download());
+        assert.deepEqual(restored.instances.map(q=>q.own.cushions),[1,2]);
+      }else{
+        await u.turn("一局");await u.card("莉莉娜");
+        assert.ok(await u.ws(".procedures_tell > .la-tile").count());
+        assert.ok(await u.ws(".control_iftouch > .la-tile").count());
+      }
+    }
+    assert.deepEqual(errors,[]);await context.close();
+  }
 });
 process.exitCode = await run(parts, process.argv.slice(2));
 server.close();

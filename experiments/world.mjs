@@ -120,3 +120,55 @@ function save(name,p) {
   writeFileSync(new URL("outputs/"+name+".json",import.meta.url),file);
 }
 if(import.meta.url===pathToFileURL(process.argv[1]??"").href) save("world-jump",jump());
+
+import { STARTER_ART } from "../src/starter-art.ts";
+import { freshHolder, blankCostume, newProject } from "../src/starter.ts";
+
+function chairArt(id,name,fabric) {
+  return {id,name,shapes:[],pixelated:false,unitsPerPixel:1,image:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 90">
+  <g stroke="#4b2933" stroke-width="3" stroke-linejoin="round">
+  <path d="M10 12Q10 1 30 4L54 8Q61 9 61 17L58 68H51V42H17V68H10Z" fill="#d28348"/>
+  <path d="M17 16Q17 10 24 11L50 15Q55 16 54 22L53 37L17 34Z" fill="${fabric}"/>
+  <path d="M9 49L63 53L65 84H56L53 65L16 62L14 82H5Z" fill="#a15b3c"/>
+  <path d="M9 42L56 45L66 53Q69 61 62 62L11 58Q2 57 5 50Z" fill="${fabric}"/>
+  <path d="M13 49L57 52M23 18L30 19" fill="none" stroke="#fff2c7" stroke-linecap="round"/>
+  </g></svg>`};
+}
+export function house() {
+  const p=newProject(),[girl,hammer,home,app]=p.sprites;
+  Object.assign(home,{name:"小屋",colour:"#f9dc9e"});
+  Object.assign(girl,{x:-138,y:0});
+  Object.assign(hammer,{name:"去森林",x:175,y:65});
+  const oak=chairArt("oak","蜂蜜黄","#ffc654"),pine=chairArt("pine","湖水蓝","#44b9c0");
+  const chair=freshSprite("木椅",home.id,[oak.id,pine.id],[],{onStage:false});
+  const blank=blankCostume("林中"),forest=freshHolder("scene","森林",blank,"#7fc7a8");forest.onStage=false;
+  const art=STARTER_ART.find(a=>a.name==="史莱姆").costumes;
+  const slime=freshSprite("史莱姆",forest.id,art.map(a=>a.id),[],{onStage:false});
+  const friend=freshSprite("回家",forest.id,hammer.costumeIds,[],{x:175,y:65});
+  p.costumes.push(oak,pine,blank,...art);
+  p.sprites=[girl,chair,hammer,friend,slime,home,forest,app];
+  p.instances=[oak,pine].map(({id:costumeId},i)=>({
+    actor:crypto.randomUUID(),id:chair.id,parentId:home.id,x:i?94:-28,y:-42,volume:100,onStage:true,visible:true,direction:90,rotationStyle:"left-right",size:100,costumeId,own:{cushions:1+i}
+  }));
+  p.variables=[
+    cell("cushions","软垫",chair.id,1),cell("chairs","椅子名单",null,{items:p.instances.map(q=>({actor:q.actor,of:q.id}))}),
+    cell("last","右椅回答",null,0,true), cell("loot","拿回的奶酪",null,0,true),cell("cheese","藏的奶酪",slime.id,7),
+    cell("visitor","森林来客"),{...cell("fruit","本次采摘",forest.id,0,true),initial:0}
+  ];
+  const ask=()=>tell("sit",b("list_item",{LIST:get("chairs"),INDEX:1}),{amount:1});
+  const sit=(event,y)=>{
+    const q=ask();return script(22,y,event,q,set("last",read(q,"total")),say(op("join","右椅软垫 × ",get("last"))));
+  };
+  girl.scripts.blocks=[script(22,32,enter(),say("点我给右椅加垫，点锤子出门")),sit(key("a"),180),sit(b("event_click"),458)];
+  chair.scripts.blocks=[at(22,32,reply("sit",[word("加软垫"),gap("amount","几张","number")],[gap("total","现在有几张","number")],
+    change("cushions",param("amount")),say(get("cushions")),answer("sit",{total:get("cushions")}))),
+    script(22,330,b("event_click"),say(get("cushions")))];
+  for(const [s,to,k,label] of [[hammer,forest,"f","F · 去森林"],[friend,home,"h","H · 回家"]]){
+    s.scripts.blocks=[script(24,32,enter(),say(label)),script(24,174,key(k),scene(to)),script(24,298,b("event_click"),scene(to))];
+  }
+  forest.scripts.blocks=[script(24,32,enter(),change("fruit"),b("control_cloneabsolute",{X:0,Y:0},{TARGET:slime.id,LIFE:"scene"},{outs:{actor:"newcomer"}}),set("visitor",piece("newcomer")))];
+  const steal=event=>stack(event,set("loot",get("cheese")),b("scene_leave",{},{TARGET:"_self_"}));
+  slime.scripts.blocks=[script(24,32,enter(),say("点我拿走奶酪")),at(24,178,steal(key("s"))),at(24,380,steal(b("event_click")))];
+  return boards(p);
+}
+if(import.meta.url===pathToFileURL(process.argv[1]??"").href) save("world-house",house());

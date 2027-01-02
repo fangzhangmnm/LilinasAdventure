@@ -11,10 +11,10 @@ export const en: Words = {
   code: "en",
   gap: " ",
 
-  appName: "Lilina's Adventure",
+  appName: "Lilina’s Adventures",
   fileStem: "lilinas-adventure",
   manifest: "./manifest.en.webmanifest",
-  notOurs: "This is not a Lilina's Adventure project",
+  notOurs: "This is not a Lilina’s Adventures project",
 
   ok: "OK",
   askField: "answer",

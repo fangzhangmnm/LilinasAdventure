@@ -37,7 +37,7 @@
 <path d="M 22 360 L 803 360" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <rect x="22" y="360" width="781" height="61" rx="0" fill="#eef3f6" stroke="none"/>
 <text x="34" y="384" font-size="17" fill="#215da4" font-weight="700" text-anchor="start">协程与消息</text>
-<text x="179" y="384" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">广播可同时唤起多段脚本。「并等待」等这批接收脚本。给自己只通知本实例。</text>
+<text x="179" y="384" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">接收帽点＋声明参数，多顶帽各得本次值。「并等待」等这一批，给自己只通知本实例。</text>
 <text x="179" y="408" font-size="16" fill="#192b40" font-weight="500" text-anchor="start">等待广播从此刻等下一次消息。允许打断的区域能在内部等待时被中止。</text>
 <path d="M 165 360 L 165 421" fill="none" stroke="#d2dce3" stroke-width="1"/>
 <path d="M 22 421 L 803 421" fill="none" stroke="#d2dce3" stroke-width="1"/>

@@ -78,7 +78,7 @@ export interface StageTarget {
 /** What the game is to do, or has to know from now on. These are counted: see Inputs.turn. */
 export interface Orders {
     /** Another project. The pictures and the masks are by costume. */
-    use(project: Pick<Project, "sprites" | "messagesShown" | "framesPerSecond" | "beatsPerMinute" | "stage">, parts: Parts, pictures: Map<string, ImageBitmap>, masks: Map<string, CostumeMask>): void;
+    use(project: Pick<Project, "instances" | "sprites" | "messagesShown" | "framesPerSecond" | "beatsPerMinute" | "stage">, parts: Parts, pictures: Map<string, ImageBitmap>, masks: Map<string, CostumeMask>): void;
     show(now: Showing): void;
     parts(now: Parts): void;
     settings(now: {
@@ -89,6 +89,7 @@ export interface Orders {
     scripts(spriteId: string, blocks: BlockState[]): void;
     costume(id: string, picture: ImageBitmap, mask: CostumeMask): void;
     shapes(costumeId: string, shapes: readonly CollisionShape[]): void;
+    instance(actor: string, state: import("./project.ts").Instance | null): void;
     addSprite(s: SpriteState): void;
     removeSprite(id: string): void;
     sort(ids: string[]): void;
@@ -102,6 +103,7 @@ export interface Orders {
     /** A button of a scope, pressed by hand, for the open sprite or the clone that is looked at. */
     pressPlot(plot: string, what: "step" | "clear", born: number | null): void;
     greenFlag(scene: string | null): void;
+    playInput(): void;
     stopAll(): void;
     toggleStack(spriteId: string, top: string): void;
     runLoose(spriteId: string, block: BlockState): void;
@@ -155,6 +157,7 @@ export interface Standing {
     /** Scripts are running. */
     running: boolean;
     sprites: Now[];
+    instances?: Project["instances"];
     /** A picture that was in here, or in `own`, the last time as well comes without its dots: they are the same. */
     variables: {
         id: string;

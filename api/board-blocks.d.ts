@@ -18,6 +18,8 @@ export declare const boards: {
     shared: (_variable: string) => boolean;
     /** What it was said to hold; undefined: anything. And to say so. */
     holds: (_variable: string) => Holds | undefined;
+    lifetime: (_variable: string) => string;
+    changeLifetime: (_variable: string) => void;
     setHolds: (_variable: string, _holds: Holds | undefined) => void;
     /** Whose scripts import this one, by name, those that are open among them. */
     importers: (_variable: string) => string[];

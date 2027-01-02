@@ -6,7 +6,7 @@ export declare function listenIn(): Promise<{
     close: () => void;
 } | null>;
 /** Browsers let a page make sound only after a press, and an iPad silences it when it was in the background. */
-export declare function wakeOnPress(): void;
+export declare function wakeOnPress(signal?: AbortSignal): void;
 /** Throws when this device cannot read it. */
 export declare function decode(s: Pick<Sound, "data">): Promise<AudioBuffer>;
 /** `loop`: true is all of it, over and over. `ended`: it was played to its end. Not said when it was stopped. `at`: where to begin, in seconds of the sound. */

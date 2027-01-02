@@ -294,3 +294,18 @@ test("the number reported at contact survives the responding platform leaving",(
   vm.greenFlag(p.sprites[5].id);tick(17);
   assert.deepEqual([vm.sprites.filter(s=>s.clone).length,read("score"),read("jumps"),sounds.length,warnings],[1,1,1,1,[]]);
 });
+
+import {house} from "../experiments/world.mjs";
+test("a trip round the editable house: two actors, one answer, a fresh visitor and the cheese kept",()=>{
+  const {vm,p,tick,read,warnings}=play(house());
+  const press=k=>{vm.keyDown(k);tick(2);vm.keyUp(k);tick();};
+  vm.greenFlag();tick();press("a");
+  const seats=()=>vm.instances().map(q=>q.own.cushions);
+  assert.deepEqual([seats(),read("last")],[[1,3],3]);
+  press("f");const first=read("visitor");assert.ok(vm.whoIs(first));
+  press("s");assert.equal(vm.whoIs(first),undefined);assert.equal(read("loot"),7);
+  press("h");press("f");assert.notEqual(read("visitor").actor,first.actor);assert.equal(read("fruit"),1);
+  press("h");assert.equal(vm.whoIs(read("visitor")),undefined);vm.greenFlag();tick();press("a");
+  assert.deepEqual([seats(),read("last"),read("loot"),warnings],[[1,4],4,7,[]]);
+  const back=play({...p,...vm.state()});assert.deepEqual(back.vm.instances().map(q=>q.own.cushions),[1,4]);
+});

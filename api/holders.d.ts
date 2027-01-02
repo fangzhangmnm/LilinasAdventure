@@ -13,4 +13,6 @@ export declare class Holders<T> {
     /** One more holds it. False: it is not there. */
     hold(id: string): boolean;
     letGo(id: string): void;
+    /** An explicit deletion invalidates the identity even in a cycle. */
+    end(id: string): void;
 }

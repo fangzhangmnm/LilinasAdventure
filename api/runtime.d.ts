@@ -30,6 +30,8 @@ export interface Round {
     rows: Read[];
 }
 export interface RuntimeHooks extends Partial<Pick<News, "picked" | "framed" | "centred" | "moved" | "boxed" | "slow" | "picture">> {
+    /** Stop the player when switching to the editor in the same document. */
+    signal?: AbortSignal;
     /** They are keys on the screen, each named in its data-key. */
     buttons?: Iterable<HTMLElement>;
     /** Somebody is at something else than the game just now: neither keys nor gamepads are for it. */
@@ -84,4 +86,4 @@ export declare function readCostume(c: Costume): Promise<{
 }>;
 /** It goes into a text. */
 export declare const isTyping: (e: Event) => boolean;
-export declare function createRuntime(canvas: HTMLCanvasElement, { buttons, away, overBox, after, wrong, ask, microbit, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;
+export declare function createRuntime(canvas: HTMLCanvasElement, { signal, buttons, away, overBox, after, wrong, ask, microbit, ...hooks }?: RuntimeHooks, thread?: Port): Runtime;

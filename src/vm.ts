@@ -23,13 +23,13 @@
 // before the sender goes on in the next frame, one after it in the same.
 // Scenes, not in Scratch: every sprite is in a scene, and takes part, "in play", when it is on stage and its scene is too. Out of play its
 // scripts are over, nothing starts them, and it is not drawn, touched or pressed; its values stay, and so does being on stage or not. Coming on stage starts
-// the scripts under its flag, and those of everyone on stage in it; whoever is there already begins again. A scene that goes off is over: the clones born
+// the scripts under its flag, and those of everyone on stage in it; whoever is there already begins again. A scene that goes off is over: the temporary clones born
 // in it are gone and its sounds stop. A clone is born in the scene of the one that made it, and on stage, wherever its original is:
 // at the place of the one that made it, not of its original as in Scratch, or as far from there, or at the coordinates, as the block says.
 // Every scene has coordinates and a camera of its own. x and y only mean something together with the scene: what is in one never touches what is in
 // another, does not go to it and does not turn to it. The pointer, the edge and a random place are those of one's own camera. A camera stays where it is
 // while its scene is off. The app is in no scene and has none of this: blocks about places, looks, cameras and clones do nothing in its scripts, and say so.
-// The flag of a scene has that one played instead of whichever is, and so does "switch"; the app goes on. The flag of the app is the game from the start:
+// A scene flag restarts that scene alone. Switching scenes closes the others. The app goes on. The flag of the app is the game from the start:
 // everything stops, the app begins, and the opening scene is played.
 // Constants: one number for a sprite and all its clones, kept in variables like a shared one. Nothing in a script changes them.
 // Variables: "set", "change", "show" and "hide" take the variable as a block that names it, in their input CELL (Scratch has a menu there).

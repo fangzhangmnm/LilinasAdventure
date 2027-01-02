@@ -1,14 +1,16 @@
 import { type Camera, type CollisionShape, type RotationStyle, type Size } from "./geometry.ts";
 import { type Holds } from "./holds.ts";
+import { type Param } from "./procedures.ts";
 import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.102.0";
+export declare const FORMAT_VERSION = "1.103.0";
 /** All read the same WHO socket and can be swapped without losing the target. */
 export declare const ACTOR_READS: readonly ["actor_x", "actor_y", "actor_direction", "actor_size", "actor_costumenumber", "actor_costumename"];
 /** The names of the inputs of a case are these and its id. */
 export declare const IF_ITEM = "control_ifitem", IF_POSITION = "control_ifposition", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";
-export declare const BINDINGS: readonly ["control_ifitem", "control_ifposition", "control_ifkey", "control_ifrole"];
+export declare const IF_TOUCH = "control_iftouch";
+export declare const BINDINGS: readonly ["control_iftouch", "control_ifitem", "control_ifposition", "control_ifkey", "control_ifrole"];
 export declare const bindingKind: (type: string) => "number" | "actor" | "value";
 export declare const isBinding: (type: string) => boolean;
 export declare const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
@@ -166,6 +168,8 @@ export declare function reorder<S extends {
     id: string;
 }>(list: S[], order: readonly string[]): void;
 export interface Variable {
+    /** If set, the saved value is this initial value. Runtime writes change only value. */
+    initial?: Value;
     id: string;
     name: string;
     value: Value;
@@ -182,7 +186,11 @@ export interface Variable {
 export interface Message {
     id: string;
     name: string;
+    params?: Param[];
 }
+/** A read-only local under a message hat. Every receiving thread owns its own bindings. */
+export declare const messageLocal: (param: string) => string;
+export declare const SENDS: string[];
 /** A name for some of the collision shapes, given by whoever makes the project. It is about collisions and nothing else; no name means anything to the app. */
 export interface CollisionCategory {
     id: string;
@@ -194,7 +202,15 @@ export declare const ANY_CATEGORY = "any";
 export declare const firstMessages: () => Message[];
 export declare const sameName: (a: string, b: string) => boolean;
 export type FramesPerSecond = 30 | 60;
+/** A placed actor shares scripts, declarations and assets with id. born is a session label only. */
+export type Instance = Pick<SpriteState, "id" | "onStage" | "x" | "y" | "direction" | "rotationStyle" | "size" | "visible" | "costumeId" | "volume" | "goesWith"> & {
+    actor: string;
+    parentId: string;
+    own: Record<string, Value>;
+    born?: number;
+};
 export interface Project {
+    instances?: Instance[];
     format: typeof FORMAT;
     formatVersion: string;
     /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */

@@ -8,6 +8,9 @@
 //   back to front, is among those of a kind.
 // Places: every scene has coordinates of its own. x and y of what is in it are places in that scene, and camera, on the scene, is the point of it in the
 //   middle of the stage. The game begins with the first scene in the list. What is in a scene that is not on stage takes no part, and keeps its own onStage.
+// instances, when present, lists persistent copies in birth order. Each has a unique actor, its prototype id, a scene parentId,
+//   onStage, its pose and appearance, volume and an own map of saved members. Scripts, constants and media come from the prototype.
+//   A temporary variable has temporary:true with the author's initial value. Its current value and the runtime birth number are omitted.
 // savedWith is the version of the app that wrote the file. For people to read; nothing is ever decided by it.
 //
 // What blocks have besides what Blockly writes for any block:
@@ -180,6 +183,7 @@
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
 //   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
 //     the block: where that one is, that far from it (inputs X and Y, along the axes of the scene, whichever way it faces), or at X and Y of the scene.
+//     LIFE is scene (removed on leaving) or keep (saved for the next visit). actor_clones asks for TARGET's currently present copies.
 //     Members are copied from TARGET. GIVE_<id> supplies an argument of an event_onstage hat. The caller evaluates each once before
 //     spawning. Missing arguments and blank la_birthvalue shadows give 0. Output "actor" names the new one, or NaN if none was made.
 //     A hat declares extraState.birth (ordered ids) and fields BIRTH_<id> (labels). Only its own stack can read them with op_index.
@@ -188,11 +192,12 @@
 //   actor_isclone: true if the one running this script was spawned, including by another clone.
 //   event_onstage: a hat. Runs when the one it belongs to comes on stage: with its scene, called on by a block or by hand (again as well, it then begins again),
 //     or just made by one of the three above.
+//   control_iftouch uses the same categories and TARGET. Its extraState.index is bound to the first hit only inside DO.
 //   sensing_touchingcategory: fields MINE and THEIRS, the id of a collision category, or "any".
 //   sensing_raycast: a statement: a straight line from the middle of whoever asks, inputs DIRECTION (degrees, as directions are) and LENGTH; the asker is not in its own way, clones
 //     of it are. Field TARGET, the id of a sprite, it or any clone of it, or "any"; field THEIRS, the id of a collision category, or "any". What is hidden is not in the way.
-//     It is cast once, when the script comes to it, and gives four outputs: "hit", whether there is one, "distance" to the first, and "x" and "y" of where the line meets it; with none, of the end of the line.
-//     sensing_ray: the same line as a value, cast whenever it is asked for; field MET, which of the four it is.
+//     It is cast once and gives five outputs including "actor" (NaN on a miss), "hit", whether there is one, "distance" to the first, and "x" and "y" of where the line meets it; with none, of the end of the line.
+//     sensing_ray: the same line as a value, cast whenever it is asked for; field MET, which of the five it is.
 //   math_topolar: a statement, inputs A, x, and B, y; keyword RANGE as in op_angle; outputs "r" and "theta". math_frompolar: inputs A, r, and B, the angle; keyword ANGLE, "radians" or "degrees"; outputs "x" and "y".
 //   linear_unit: a statement, input A; outputs "unit" and "length", what op_normalize and op_norm have.
 //   system_*: a statement, a system that goes on by itself (SYSTEMS in timed.ts), a step each time a script comes to it, one at most in a frame; its inputs go by the names they have there. system_lockin: keyword RANGE as in op_angle, for the phase.
@@ -239,7 +244,7 @@
 // The value of a variable is a number, text, true or false; { number: "NaN" }, "Infinity" or "-Infinity"; or { shape, re, im }: many numbers, with how long each axis is and the numbers one
 //   after the other, the last axis fastest. im is there when it is complex, and is as long as re. A complex number has the shape []. Numbers in there that JSON has no way to write are
 //   written as those are.
-//   Or { actor }: a sprite, a scene or the app that is in this file, by its id. Or { lost, of }: one that is not, a clone or one that was deleted: clones are not in the file. `lost` is an id
+//   Or { actor }: a sprite, a scene or the app that is in this file, by its id. Or { actor, of }: a persistent copy. Or { lost, of }: a temporary or deleted actor. `lost` is an id
 //   of it alone, so that two of them are told apart, and `of` the id of the sprite it was cloned from. Nothing can be read of it.
 //   Or { action, receiver }: the id of a custom block and a reference as above to the instance that will execute it.
 //   Or { image, pixelated, unitsPerPixel }: a picture, as they are of a costume, but never an SVG.
