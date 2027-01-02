@@ -1012,6 +1012,7 @@ async function removeSprite(s: SpriteState): Promise<boolean> {
   if (!scene && project.sprites.filter((q) => q.kind === "sprite").length === 1) { toast(T.lastSprite); return false; }
   const sure = await choose(T.deleteSpriteTitle(s.name), scene ? T.deleteSceneBody : T.deleteSpriteBody, [{ label: T.cancel, value: false }, { label: scene ? T.deleteScene : T.deleteSprite, value: true, kind: "danger" }]);
   if (!sure) return false;
+  project.instances = (project.instances ?? []).filter(q => q.id !== s.id && q.parentId !== s.id);
   runtime.order.removeSprite(s.id);
   for (const [id, v] of variables) if (v.spriteId === s.id) variables.delete(id);
   forgetWrong(); // its own are gone; what still holds of others comes again

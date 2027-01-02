@@ -63,7 +63,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, birthIds, ON_STAGE, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, birthIds, ON_STAGE, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Instance, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
@@ -530,7 +530,7 @@ export class Vm {
   private readonly pages = new Map<VmSprite, Line[]>();
 
   /** `p.messages`, `p.sounds`, `p.costumes` and `masks` are read as they are at the time; the app adds to them. */
-  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "stage" | "beatsPerMinute">> & { sounds: readonly Pick<Sound, "id" | "name">[]; costumes?: readonly { id: string; name: string }[] }, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
+  constructor(p: Pick<Project, "sprites" | "variables" | "messages" | "messagesShown" | "framesPerSecond"> & Partial<Pick<Project, "instances" | "stage" | "beatsPerMinute">> & { sounds: readonly Pick<Sound, "id" | "name">[]; costumes?: readonly { id: string; name: string }[] }, masks: ReadonlyMap<string, CostumeMask>, random: () => number = Math.random, speaker = NO_SPEAKER) {
     this.masks = masks;
     this.messages = p.messages;
     this.messagesShown = p.messagesShown;
@@ -543,7 +543,9 @@ export class Vm {
     this.stage = p.stage ?? USUAL_STAGE;
     // what others are in comes first
     for (const holds of [true, false]) for (const s of p.sprites) if (holds === (s.kind === "scene" || s.kind === "app")) this.addSprite(s);
+    const placed = (p.instances ?? []).map(q => [this.placeInstance(q), q] as const);
     for (const v of p.variables) this.setVariable({ ...v });
+    for (const [s,q] of placed) this.restoreMembers(s,q);
   }
 
   /** Beats in a minute as the project has it: so it is until a script says otherwise, and again when everything stops. */
@@ -595,8 +597,29 @@ export class Vm {
     this.holders.add(one.actor, one);
     this.setScripts(s.id, s.scripts.blocks);
   }
+  private placeInstance(q: Instance): VmSprite {
+    const { own, parentId, born, ...state } = q;
+    const of = this.sprite(q.id);
+    const s = this.copyActor(of, this.sprite(parentId), q.actor, true);
+    Object.assign(s, state, { goesWith: q.goesWith ?? "scene" });
+    return s;
+  }
+  private restoreMembers(s: VmSprite, q: Instance): void {
+    for (const [key, value] of Object.entries(q.own)) {
+      const v = this.variables.get(key);
+      if (v && v.spriteId === s.id && !v.constant) this.setValueIn(s, v, value);
+    }
+  }
+  instances(map: (v: Value) => Value = v => v): Instance[] {
+    return this.sprites.filter(s => s.persistent).sort((a,b) => a.born! - b.born!).map(s => ({
+      id:s.id, actor:s.actor, parentId:s.parent!.id, born:s.born!, onStage:s.onStage, x:s.x, y:s.y, direction:s.direction,
+      size:s.size, visible:s.visible, rotationStyle:s.rotationStyle, volume:s.volume, costumeId:s.costumeId,
+      ...(s.goesWith === "screen" ? { goesWith:"screen" as const } : {}),
+      own:Object.fromEntries([...s.own].map(([id,v]) => [id,map(v)]))
+    }));
+  }
   removeSprite(id: string): void {
-    for (const s of this.sprites.filter((q) => q.id === id)) this.remove(s);
+    for (const s of this.sprites.filter((q) => q.id === id || q.parent?.id === id && q.clone)) this.remove(s);
     for (const p of this.playing.values()) if (p.source === id) p.voice.stop();
     this.programs.delete(id);
     this.unfollow(id);
@@ -605,8 +628,8 @@ export class Vm {
   setVariable(v: Variable): void { this.cells.declare(v); }
   dropVariable(id: string): void { this.cells.drop(id); }
   /** For saving: poses and values as they are now. */
-  state(): { messagesShown: boolean; variables: Variable[] } {
-    return { messagesShown: this.messagesShown, variables: [...this.variables.values()].map((v) => ({ ...v, value: this.valueOf(v) })) };
+  state(): Pick<Project,"messagesShown" | "variables" | "instances"> {
+    return { instances: this.instances(), messagesShown: this.messagesShown, variables: [...this.variables.values()].map((v) => ({ ...v, value: this.valueOf(v) })) };
   }
   /** The messages sent since the flag, for their readouts. `lit`: sent a moment ago. */
   sentMessages(): { name: string; times: number; lit: boolean }[] {
@@ -868,11 +891,16 @@ export class Vm {
   private hushMicrobit(): void { if (this.microbitLoud) { this.microbitLoud = false; this.nextMicrobitSound(); this.tellMicrobit(HUSH); } }
 
   /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. Only the on-stage scripts get the arguments. */
-  private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: ReadonlyMap<string, Value>): Actor {
-    const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map(of.own), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
+  private copyActor(of: VmSprite, parent: VmSprite | null, actor: string, persistent: boolean): VmSprite {
+    const c: VmSprite = { ...of, actor, persistent, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent, onStage: true, own: new Map(of.own), memory: new Map(), heard: new Map(), young: 0, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.holders.add(c.actor, c);
     for (const v of c.own.values()) this.ownership.hold(v);
+    return c;
+  }
+  private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: ReadonlyMap<string, Value>, persistent = false): Actor {
+    const c = this.copyActor(of, this.sceneOf(by), newId(), persistent);
+    c.x = x; c.y = y; c.young = by.young ? 2 : 1;
     this.startHats([ON_STAGE], [c], true, undefined, given);
     return reference(c);
   }

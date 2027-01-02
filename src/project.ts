@@ -267,7 +267,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.102.0";
+export const FORMAT_VERSION = "1.103.0";
 
 /** All read the same WHO socket and can be swapped without losing the target. */
 export const ACTOR_READS = ["actor_x", "actor_y", "actor_direction", "actor_size", "actor_costumenumber", "actor_costumename"] as const;
@@ -477,7 +477,12 @@ export const ANY_CATEGORY = "any";
 export const firstMessages = (): Message[] => [{ id: crypto.randomUUID(), name: T.starter.message }];
 export const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 export type FramesPerSecond = 30 | 60;
+/** A placed actor shares scripts, declarations and assets with id. born is a session label only. */
+export type Instance = Pick<SpriteState, "id" | "onStage" | "x" | "y" | "direction" | "rotationStyle" | "size" | "visible" | "costumeId" | "volume" | "goesWith"> & {
+  actor: string; parentId: string; own: Record<string, Value>; born?: number;
+};
 export interface Project {
+  instances?: Instance[];
   format: typeof FORMAT;
   formatVersion: string;
   /** How often scripts take a turn. Speeds are written per frame, so this belongs to the project. */
@@ -627,7 +632,7 @@ function readValue(v: unknown, at: string): Value {
   return { items };
 }
 function readActor(v: unknown, at: string): Actor {
-  if (isObj(v) && "actor" in v) { const id = str(v.actor, `${at} actor`); return { actor: id, of: id }; }
+  if (isObj(v) && "actor" in v) { const id = str(v.actor, `${at} actor`); return { actor: id, of: v.of === undefined ? id : str(v.of, at + " of") }; }
   if (isObj(v) && "lost" in v) return { actor: str(v.lost, `${at} lost`), of: str(v.of, `${at} of`), lost: true };
   return fail(`${at} is not a sprite reference`);
 }
@@ -900,9 +905,28 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   }
   unique(sprites.flatMap((s) => s.soundIds), "the sprites' sounds");
   for (const v of variables) if (v.spriteId !== null && !sprites.some((s) => s.id === v.spriteId)) fail(`variable ${v.name} belongs to a sprite that is not in the file`);
-  for (const { name, value } of variables) visitIn(value, (item) => {
+  const identities = new Map(sprites.map(s => [s.id, s.id]));
+  const instances = (raw.instances === undefined ? [] : arr(raw.instances, "instances")).map((q, i): Instance => {
+    const at = "instance " + (i + 1);
+    if (!isObj(q) || !isObj(q.own)) return fail(at + " has no members");
+    const actor = str(q.actor, at + " actor"), id = str(q.id, at + " id"), parentId = str(q.parentId, at + " scene");
+    if (identities.has(actor)) return fail(at + " has a duplicate identity " + actor);
+    identities.set(actor, id);
+    const model = sprites.find(s => s.id === id && s.kind === "sprite");
+    if (!model || !sprites.some(s => s.id === parentId && s.kind === "scene")) return fail(at + " has no sprite or scene");
+    const costumeId = str(q.costumeId, at + " costume"), rotationStyle = q.rotationStyle, volume = num(q.volume, at + " volume");
+    if (!model.costumeIds.includes(costumeId) || volume < 0 || volume > 100 || !["all","none","left-right"].includes(String(rotationStyle))) return fail(at + " has an invalid costume, rotation or volume");
+    const cells = variables.filter(v => v.spriteId === id && !v.constant);
+    const own = Object.fromEntries(Object.entries(q.own).map(([key,value]) => [key, readValue(value, at + " " + key)]));
+    if (cells.length !== Object.keys(own).length || cells.some(v => !Object.hasOwn(own, v.id))) return fail(at + " has different members from its sprite");
+    return { actor, id, parentId, onStage: bool(q.onStage,at), costumeId, own, volume, visible: bool(q.visible,at), x:num(q.x,at), y:num(q.y,at),
+      direction:num(q.direction,at), size:num(q.size,at), rotationStyle: rotationStyle as RotationStyle,
+      ...(q.goesWith === undefined ? {} : q.goesWith === "screen" ? { goesWith: "screen" as const } : fail(at + " has unknown coordinates")) };
+  });
+  // Resolve only after every identity is registered, including forward references and cycles.
+  for (const { name, value } of [...variables,...instances.flatMap(q => Object.entries(q.own).map(([name,value]) => ({name,value})))]) visitIn(value, (item) => {
     const who = actorIn(item);
-    if (who && !!who.lost === sprites.some((s) => s.id === who.actor)) {
+    if (who && (!!who.lost === identities.has(who.actor) || (!who.lost && identities.get(who.actor) !== who.of))) {
       fail(who.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
     }
   });
@@ -929,7 +953,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   const stage: Size = raw.stage === undefined ? { ...USUAL_STAGE } : isObj(raw.stage) ? { width: measure(raw.stage.width, "width"), height: measure(raw.stage.height, "height") } : fail("stage is broken");
   if (raw.camera !== undefined) fail("there is a camera at the top of the file; only a scene has one");
   const beatsPerMinute = typeof raw.beatsPerMinute === "number" && isTempo(raw.beatsPerMinute) ? raw.beatsPerMinute : fail("beatsPerMinute is not a number from 20 to 500");
-  return { format: FORMAT, formatVersion, framesPerSecond, beatsPerMinute, stage, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
+  return { ...(instances.length ? { instances } : {}), format: FORMAT, formatVersion, framesPerSecond, beatsPerMinute, stage, costumes, sounds, sprites, variables, messages, messagesShown, collisionCategories };
 }
 
 /** Written by a newer minor version: readable, but parts this version does not know are not kept when saving. */
@@ -937,7 +961,7 @@ export function isNewerMinor(formatVersion: string): boolean {
   return Number(formatVersion.split(".")[1]) > Number(FORMAT_VERSION.split(".")[1]);
 }
 
-const writeActor = (who: Actor, known: (id: string) => boolean) => known(who.actor) ? { actor: who.actor } : { lost: who.actor, of: who.of };
+const writeActor = (who: Actor, known: (id: string) => boolean) => known(who.actor) ? { actor: who.actor, ...(who.of !== who.actor ? { of: who.of } : {}) } : { lost: who.actor, of: who.of };
 const writeNumber = (n: number): unknown => (Number.isFinite(n) ? n : { number: String(n) });
 /** See the end of what is said about the format, at the top. `known`: whether that sprite goes into the file. */
 function writeItem(v: ItemValue, known: (id: string) => boolean, imageOf: (p: PictureValue) => string): unknown {
@@ -959,9 +983,13 @@ function writeItem(v: ItemValue, known: (id: string) => boolean, imageOf: (p: Pi
 }
 /** `imageOf`: how a picture is written that did not come from a file. It takes a page (pictures.ts). */
 export function writeProject(p: Project, imageOf: (p: PictureValue) => string = (q) => q.image ?? fail("a picture in a variable was not written")): string {
-  const known = (id: string) => p.sprites.some((s) => s.id === id);
+  const saved = new Set([...p.sprites.map(s => s.id), ...(p.instances ?? []).map(s => s.actor)]);
+  const known = (id: string) => saved.has(id);
   const write = (item: ItemValue) => writeItem(item, known, imageOf);
-  const variables = p.variables.map((v) => ({ ...v, value: mapIn(v.value, write, (key, value) => [key, value], (list) => ({ list }), (dict) => ({ dict })) }));
+  const pack = (v: Value) => mapIn(v, write, (key, value) => [key, value], (list) => ({ list }), (dict) => ({ dict }));
+  const variables = p.variables.map((v) => ({ ...v, value: pack(v.value) }));
+  const instances = p.instances?.map(({ born, own, ...q }) => ({ ...q, own: Object.fromEntries(p.variables
+    .filter(v => v.spriteId === q.id && !v.constant).map(v => [v.id,pack(own[v.id] ?? v.value)])) }));
   const seen = new Map<string, string>();
   const sprites = p.sprites.map((s) => {
     const blocks = s.scripts.blocks.map((b) => {
@@ -973,5 +1001,5 @@ export function writeProject(p: Project, imageOf: (p: PictureValue) => string = 
     });
     return { ...s, scripts: { ...s.scripts, blocks } };
   });
-  return JSON.stringify({ ...p, sprites, format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: APP_VERSION, variables });
+  return JSON.stringify({ ...p, instances: instances?.length ? instances : undefined, sprites, format: FORMAT, formatVersion: FORMAT_VERSION, savedWith: APP_VERSION, variables });
 }

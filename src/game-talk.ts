@@ -61,7 +61,7 @@ export interface StageTarget { id: string; actor: string; scene: string }
 /** What the game is to do, or has to know from now on. These are counted: see Inputs.turn. */
 export interface Orders {
   /** Another project. The pictures and the masks are by costume. */
-  use(project: Pick<Project, "sprites" | "messagesShown" | "framesPerSecond" | "beatsPerMinute" | "stage">, parts: Parts, pictures: Map<string, ImageBitmap>, masks: Map<string, CostumeMask>): void;
+  use(project: Pick<Project, "instances" | "sprites" | "messagesShown" | "framesPerSecond" | "beatsPerMinute" | "stage">, parts: Parts, pictures: Map<string, ImageBitmap>, masks: Map<string, CostumeMask>): void;
   show(now: Showing): void;
   parts(now: Parts): void;
   settings(now: { framesPerSecond: FramesPerSecond; beatsPerMinute: number; stage: Size }): void;
@@ -135,6 +135,7 @@ export interface Standing {
   /** Scripts are running. */
   running: boolean;
   sprites: Now[];
+  instances?: Project["instances"];
   /** A picture that was in here, or in `own`, the last time as well comes without its dots: they are the same. */
   variables: { id: string; value: Value; shown: boolean }[];
   messagesShown: boolean;

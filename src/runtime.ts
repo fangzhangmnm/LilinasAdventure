@@ -100,6 +100,7 @@ export async function load(project: Project): Promise<Game> {
   const sounds = new Map(await Promise.all(project.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
   const shown = (v: ItemValue) => isPicture(v) ? decoded(v) : v;
   const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, value: await eachInAsync(v.value, shown) }] as const)));
+  for (const q of project.instances ?? []) for (const [id,v] of Object.entries(q.own)) q.own[id] = await eachInAsync(v, shown);
   return { project, variables, images, masks, sounds, pictures };
 }
 /** `picture`: the same as the image, for the thread. */
@@ -160,12 +161,13 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
       };
       const values = to.variables.map((v) => ({ ...v, value: received(v.value, whole) }));
       const own = to.own && new Map([...to.own].map(([id, v]) => [id, received(v, whole)] as const));
+      const instances = (to.instances ?? []).map(q => ({ ...q, own: Object.fromEntries(Object.entries(q.own).map(([id,v])=>[id,received(v,whole)])) }));
       held = next;
       round.ran ||= ran;
       if (list === showing.reads.list) round.rows.push(...rows.map(({ drawn, values }) => ({ drawn, values: values.map((v) => (v === null ? v : received(v))) })));
       if (heard < orders) return;
       round.told = true;
-      Object.assign(now, { ...to, variables: values, own });
+      Object.assign(now, { ...to, instances, variables: values, own });
       const { project, variables } = game, sprites = new Map(project.sprites.map((s) => [s.id, s]));
       for (const { goesWith, ...pose } of to.sprites) {
         const s = sprites.get(pose.id);
@@ -174,6 +176,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
         if (goesWith === "screen") s.goesWith = goesWith; else delete s.goesWith;
       }
       for (const { id, value, shown } of values) { const v = variables.get(id); if (v) { v.value = value; v.shown = shown; } }
+      project.instances = instances;
       project.messagesShown = to.messagesShown;
     }),
     wrong: ours((d) => { if (heard >= forgot) wrong?.(d); }),
@@ -301,7 +304,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
       game = next; field = null;
       held.clear();
       const { sprites, messagesShown, framesPerSecond, beatsPerMinute, stage } = game.project;
-      order.use({ sprites, messagesShown, framesPerSecond, beatsPerMinute, stage }, parts(), game.pictures, game.masks);
+      order.use({ sprites, instances: game.project.instances, messagesShown, framesPerSecond, beatsPerMinute, stage }, parts(), game.pictures, game.masks);
       came = orders;
       if (!shown) show(PLAYED);
       game.pictures = new Map(); // they are over there now

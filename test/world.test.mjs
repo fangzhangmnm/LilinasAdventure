@@ -55,3 +55,29 @@ test("two chairs and a forest encounter: five ways out",()=>{
     if(mode!=="self")assert.equal(read("mine"),7);
   }
 });
+
+test("placed identities round-trip forward references, action receivers and keys without scripts",()=>{
+  const {p,vm}=cabin(), model=vm.sprite(p.sprites[1].id), home=model.parent;
+  const add=x=>vm.whoIs(vm.clone(model,home,x,15,new Map(),true));
+  const size=()=>Buffer.byteLength(writeProject({...p,...vm.state()}));
+  const old=size(), a=add(7), one=size()-old,z=add(8);
+  for(let i=2;i<100;i++)add(i);
+  console.log({one,hundred:size()-old});
+  vm.setValueIn(a,vm.variables.get("cheese"),ref(z));
+  vm.setValueIn(z,vm.variables.get("cheese"),{action:"move",receiver:ref(a)});
+  vm.setValueIn(undefined,vm.variables.get("roster"),{pairs:[[ref(z),8],[ref(a),7]]});
+  vm.goOff(home.id);
+  const source={...p,...vm.state()}, file=writeProject(source), raw=JSON.parse(file);
+  assert.ok(raw.instances.every(q=>!("scripts" in q || "born" in q)));
+  const {vm:back,read}=play(source), [first,second]=[a,z].map(q=>back.whoIs(ref(q)));
+  assert.deepEqual([first.x,second.x],[7,8]);
+  assert.equal(back.whoIs(first.own.get("cheese")),second);
+  assert.equal(back.whoIs(second.own.get("cheese").receiver),first);
+  assert.equal(back.whoIs(read("roster").pairs[0][0]),second);
+  vm.remove(z); const next=add(8); assert.notEqual(next.actor,z.actor);
+  assert.equal(play({...p,...vm.state()}).vm.whoIs(ref(z)),undefined);
+  raw.instances[0].actor=raw.instances[1].actor;
+  assert.throws(()=>parseProject(JSON.stringify(raw)),/duplicate identity/);
+  raw.instances[0].id="absent";raw.instances[0].actor="fresh";
+  assert.throws(()=>parseProject(JSON.stringify(raw)),/no sprite/);
+});

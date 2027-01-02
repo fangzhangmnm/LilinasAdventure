@@ -128,7 +128,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     }
     say.frame({
       running: vm.running,
-      sprites: own.map(now),
+      sprites: own.map(now), instances: vm.instances(once),
       variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: once(vm.valueOf(v)), shown: v.shown })),
       messagesShown: vm.messagesShown,
       clones: vm.sprites.length - own.length, cloneCounts,
@@ -223,7 +223,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       vm?.stopAll();
       know(p);
       for (const [to, from] of [[pictures, images], [masks, shapes]] as [Map<string, unknown>, Map<string, unknown>][]) { to.clear(); for (const [id, what] of from) to.set(id, what); }
-      vm = new Vm({ ...project, variables: known(p.variables), ...lists }, masks, Math.random, { play, rumble: say.rumble });
+      const instances = project.instances?.map(q => ({ ...q, own: Object.fromEntries(Object.entries(q.own).map(([id,v])=>[id,received(v)])) }));
+      vm = new Vm({ ...project, instances, variables: known(p.variables), ...lists }, masks, Math.random, { play, rumble: say.rumble });
       vm.onTick = read;
       vm.ask = ask;
       vm.tellMicrobit = say.microbit; vm.microbit = microbit;

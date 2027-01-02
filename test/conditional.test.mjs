@@ -131,7 +131,7 @@ test("lost references miss both. A retained, departed clone is lost but cannot a
     const { vm, maker, draws, warnings } = play(p, 7);
     assert.equal(draws(), 0); assert.deepEqual([maker.x, maker.y], [1, 100]);
     assert.deepEqual(warnings,[]);
-  
+
     assert.equal(vm.sprites.some((q) => q.clone), false);
   }
 });
