@@ -1,6 +1,7 @@
 // GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）
 // A literal label on a piece of paper. Only the note being written in has a text area.
 // Dimensions are in workspace units, as on an oscilloscope. Resizing is a single undo.
+import { onDrag } from "./input.ts";
 import * as Blockly from "blockly/core";
 import { T } from "./strings.ts";
 
@@ -24,7 +25,7 @@ class NoteField extends Blockly.Field<string> {
     this.page.append(this.label);
     this.page.setAttribute("y", String(BINDING));
     this.fieldGroup_!.append(this.holes, this.page, this.grip);
-    this.grip.addEventListener("pointerdown", (e) => this.drag(e), true);
+    onDrag(this.grip, e => this.drag(e), true);
     this.page.addEventListener("wheel", e => {
       const el = this.input ?? this.label;
       if (el.scrollHeight > el.clientHeight) e.stopPropagation();
@@ -81,31 +82,29 @@ class NoteField extends Blockly.Field<string> {
     input.focus({ preventScroll: true });
   }
 
-  private drag(e: PointerEvent): void {
+  private drag(e: PointerEvent) {
     const b = this.getSourceBlock() as Note;
     if (e.button || b.isInFlyout || b.workspace.isDragging()) return;
     e.stopPropagation(); e.preventDefault();
     this.input?.blur();
     Blockly.getFocusManager().focusNode(b);
-    const before = JSON.stringify(b.paper), { width, height } = this.size_, scale = b.workspace.getAbsoluteScale();
-    const done = new AbortController(), on = { capture: true, signal: done.signal };
-    window.addEventListener("pointermove", (m) => {
-      if (m.pointerId !== e.pointerId || b.isDeadOrDying()) return;
-      m.stopPropagation();
-      b.paper = {
-        width: Math.max(106, Math.round(width + (m.clientX - e.clientX) / scale)),
-        height: Math.max(MIN_H, Math.round(height + (m.clientY - e.clientY) / scale)),
-      };
-      this.forceRerender();
-    }, on);
-    const end = (m: PointerEvent): void => {
-      if (m.pointerId !== e.pointerId) return;
-      done.abort();
-      const after = JSON.stringify(b.paper);
-      if (before !== after && !b.isDeadOrDying()) Blockly.Events.fire(new Blockly.Events.BlockChange(b, "mutation", null, before, after));
+    const before = b.paper, { width, height } = this.size_, scale = b.workspace.getAbsoluteScale();
+    return {
+      move: ({x,y}: {x:number;y:number}) => {
+        if (b.isDeadOrDying()) return;
+        b.paper = {
+          width: Math.max(106, Math.round(width + (x - e.clientX) / scale)),
+          height: Math.max(MIN_H, Math.round(height + (y - e.clientY) / scale)),
+        };
+        this.forceRerender();
+      },
+      end: (p: {x:number;y:number} | null) => {
+        if (b.isDeadOrDying()) return;
+        if (!p) { b.paper = before; this.forceRerender(); return; }
+        const after = JSON.stringify(b.paper);
+        if (JSON.stringify(before) !== after) Blockly.Events.fire(new Blockly.Events.BlockChange(b, "mutation", null, JSON.stringify(before), after));
+      },
     };
-    window.addEventListener("pointerup", end, on);
-    window.addEventListener("pointercancel", end, on);
   }
 }
 

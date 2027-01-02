@@ -1,5 +1,6 @@
 // GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET
 // Keep Blockly geometry, connections and search intact. Only skip painting out-of-view SVG groups.
+import { onDrag } from "./input.ts";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { T } from "./strings.ts";
@@ -77,14 +78,16 @@ export function blockView(host: HTMLElement, ws: Blockly.WorkspaceSvg): () => vo
     toggle.textContent = T.blockMap;
     refresh();
   };
-  const go = (e: PointerEvent): void => {
+  const go = (e: {clientX:number;clientY:number}): void => {
     const r = map.getBoundingClientRect(), view = ws.getMetricsManager().getViewMetrics(true);
     const x = left + (e.clientX - r.left) * w / r.width / scale;
     const y = top + (e.clientY - r.top) * h / r.height / scale;
     ws.scroll((view.width / 2 - x) * ws.scale, (view.height / 2 - y) * ws.scale);
   };
-  map.onpointerdown = (e) => { map.setPointerCapture(e.pointerId); go(e); };
-  map.onpointermove = (e) => { if (map.hasPointerCapture(e.pointerId)) go(e); };
+  onDrag(map, e => {
+    go(e);
+    return { move: p => go({clientX:p.x,clientY:p.y}), end() {} };
+  });
   ws.addChangeListener((e) => {
     if (e.type === Blockly.Events.VIEWPORT_CHANGE) refresh(false);
     else if (!e.isUiEvent) refresh();

@@ -149,7 +149,7 @@ export interface Standing {
   /** What the clone that is looked at has of its own, by variable; null: none is looked at, or it is gone. */
   own: ReadonlyMap<string, Value> | null;
   /** The one that is dragged on the stage, as it would stand in the scene to be seen like that. */
-  carried: (Now & Pick<Pose, "tilt"> & { clone: boolean }) | null;
+  carried: (Now & Pick<Pose, "tilt"> & { clone: boolean; persistent?: boolean }) | null;
   eye: Camera;
   /** Where the pointer is in the world. */
   where: Point | null;
@@ -184,7 +184,7 @@ export interface News {
   framed(scene: string, before: Partial<Camera>, after: Partial<Camera>): void;
   centred(who: StageTarget, before: Point, after: Point): void;
   moved(): void;
-  boxed(id: string, at: Point): void;
+  boxed(id: string, at: Point, copy?: Point & {actor:string}): void;
   /** Of the film. The small one is RGBA. */
   picture(big: ImageBitmap, small: ArrayBuffer | null): void;
 }

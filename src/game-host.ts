@@ -101,7 +101,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       carried: (s) => { carried = s; wanted = true; },
       placed: (s,before) => say.centred({ id:s.id, actor:s.actor, scene:s.parent!.id },before,{x:s.x,y:s.y}),
       moved: () => { wanted = true; say.moved(); },
-      boxed: (s, at) => say.boxed(s.id, at),
+      boxed: (s, at) => say.boxed(s.id, at, s.persistent ? {actor:s.actor,x:s.x,y:s.y} : undefined),
       looked: () => { wanted = true; },
     });
     s.room(...room);
@@ -135,7 +135,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       clones: vm.sprites.length - own.length, cloneCounts,
       tops: vm.runningTops(showing.open),
       own: looked && new Map([...looked.own].map(([id, v]) => [id, once(v)])),
-      carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
+      carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone, persistent: carried.persistent },
       eye: showing.scene === null ? STILL : { ...vm.sprite(showing.scene).camera! },
       where: showing.scene === null ? null : stage.where(),
     }, { list: showing.reads.list, rows }, ran);

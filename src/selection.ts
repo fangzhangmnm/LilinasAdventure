@@ -3,9 +3,10 @@
 // lets go. On empty ground a mouse or a pen draws a frame without Shift, as in Blender. What is lit is what is handled, with everything inside it; what hangs below and is not lit stays.
 // Also here: duplicating as in Scratch, where the copy hangs on the mouse and brings along what is below it.
 // created 2026-12-26 by Claude Code
+import { followPress } from "./input.ts";
 import * as Blockly from "blockly/core";
 import { standAlone, takePlace } from "./block-lines.ts";
-import { type Block, type Carrier, DRAG, type Point } from "./carry.ts";
+import { type Block, type Carrier, type Point } from "./carry.ts";
 import { el } from "./dialogs.ts";
 import { can } from "./editor-state.ts";
 import type { BlockState } from "./project.ts";
@@ -20,8 +21,6 @@ type Run = Block[];
 
 /** How far from the old one a copy goes when there is no mouse to hang it on (Scratch), and how far a pasted one, in units. */
 const ASIDE = 100, STEP = 40;
-/** A finger or a pen that stays this long (ms) asks for the menu, as everywhere in Blockly. */
-const LONG_PRESS = 750;
 
 export interface Selection {
   clear: () => void;
@@ -138,21 +137,17 @@ export function createSelection(ws: Blockly.WorkspaceSvg, carrier: Carrier, grou
 
   /** From this press until it is let go: `click` if it stayed where it was, else `move` from the first step on. `share`: Blockly sees the press as well, and a long one may open its menu: then this is over. `held`: a long press, where Blockly does not see it. */
   function follow(start: PointerEvent, click: () => void, move: (e: PointerEvent) => boolean, end: (e: PointerEvent | null) => void, share = false, held?: () => void): void {
-    const all = new AbortController(), on = { capture: true, signal: all.signal };
-    let moved = false;
     if (!share) { start.preventDefault(); start.stopPropagation(); }
-    const mine = (e: PointerEvent): boolean => e.pointerId === start.pointerId;
-    const timer = held && start.pointerType !== "mouse" ? setTimeout(() => { all.abort(); held(); }, LONG_PRESS) : undefined;
-    all.signal.addEventListener("abort", () => clearTimeout(timer));
-    window.addEventListener("pointermove", (e) => {
-      if (!mine(e) || (!moved && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) <= DRAG)) return;
-      if (!moved && share && Blockly.WidgetDiv.isVisible()) { all.abort(); return; }
-      moved = true;
-      clearTimeout(timer);
-      if (!move(e)) all.abort();
-    }, on);
-    window.addEventListener("pointerup", (e) => { if (!mine(e)) return; all.abort(); if (moved) end(e); else click(); }, on);
-    window.addEventListener("pointercancel", (e) => { if (mine(e)) { all.abort(); end(null); } }, on);
+    let first = true;
+    followPress(start,{
+      hold: held,
+      move(e) {
+        if (first && share && Blockly.WidgetDiv.isVisible()) return false;
+        first = false;
+        return move(e);
+      },
+      end(e,moved) { if (!e || moved) end(e); else click(); },
+    });
   }
 
   /** `more`: Shift. What the frame touches comes on top of what is lit, and a press without a frame is about one block. */

@@ -3,12 +3,11 @@
 // Dragged onto the palette it is thrown away with its value, as a block is, if its block can do without it (`lose`); else it goes back.
 // While it is held the block is already laid out for the line the hand is nearest to, with a grey spot there.
 // created 2026-12-27 by Claude Code
+import { followPress } from "./input.ts";
 import * as Blockly from "blockly/core";
 import { ownLine } from "./block-lines.ts";
 import { type Block, nameOf, namedAt, redraw, setBreaks } from "./param-lines.ts";
 
-/** Further than this (px) it is a drag. One less than for Blockly, which would take the whole block. */
-const DRAG = 4;
 /** Let go this far (units of the workspace) outside of both places and what is between them, it stays as it was. */
 const FAR = 120;
 
@@ -89,29 +88,25 @@ export function createParamDrag(ws: Blockly.WorkspaceSvg, lit: (e: PointerEvent)
     if (!start.isPrimary || start.button !== 0 || start.shiftKey || start.ctrlKey || start.metaKey || ws.isDragging()) return;
     const input = namedAt(start.target);
     if (!input || input.getSourceBlock().workspace !== ws || lit(start)) return;
-    const all = new AbortController(), on = { capture: true, signal: all.signal };
     let held: ReturnType<typeof take> | null = null;
     const eat = (e: Event): void => { e.preventDefault(); e.stopImmediatePropagation(); };
-    const over = (keep: boolean): void => { all.abort(); held?.end(keep); held = null; };
-    window.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== start.pointerId) return;
-      const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
-      if (!held) {
-        if (Math.hypot(dx, dy) <= DRAG) return;
-        if (ws.isDragging() || input.getSourceBlock().isDeadOrDying()) { over(false); return; }
-        ws.cancelCurrentGesture();
-        Blockly.getFocusManager().focusNode(input.getSourceBlock() as Block);
-        ws.recordDragTargets();
-        held = take(input);
-      }
-      eat(e);
-      const under = ws.getDragTarget(new Blockly.utils.Coordinate(e.clientX, e.clientY));
-      held.to(dx / ws.scale, dy / ws.scale, under !== null && (under === ws.getToolbox() as unknown || under === ws.getFlyout() as unknown));
-    }, on);
-    window.addEventListener("pointerup", (e) => { if (e.pointerId !== start.pointerId) return; if (held) eat(e); over(true); }, on);
-    window.addEventListener("pointercancel", () => over(false), on);
-    window.addEventListener("pointerdown", (e) => { if (held) eat(e); over(false); }, on); // a second finger
-    window.addEventListener("wheel", (e) => { if (held) eat(e); }, { ...on, passive: false });
-    window.addEventListener("keydown", (e) => { if (held) { eat(e); if (e.key === "Escape") over(false); } }, on);
+    const signal = followPress(start, {
+      early: true, // before Blockly starts dragging the enclosing block
+      move(e) {
+        if (!held) {
+          if (ws.isDragging() || input.getSourceBlock().isDeadOrDying()) return false;
+          ws.cancelCurrentGesture();
+          Blockly.getFocusManager().focusNode(input.getSourceBlock() as Block);
+          ws.recordDragTargets();
+          held = take(input);
+        }
+        eat(e);
+        const under = ws.getDragTarget(new Blockly.utils.Coordinate(e.clientX, e.clientY));
+        held.to((e.clientX-start.clientX)/ws.scale,(e.clientY-start.clientY)/ws.scale,under !== null && (under === ws.getToolbox() as unknown || under === ws.getFlyout() as unknown));
+      },
+      end(e) { if (held && e) eat(e); held?.end(!!e); },
+    });
+    window.addEventListener("wheel", e => { if (held) eat(e); }, {capture:true,signal,passive:false});
+    window.addEventListener("keydown", e => { if (held) eat(e); }, {capture:true,signal});
   }, true);
 }

@@ -1,5 +1,6 @@
 // The sheet for where a sound loops: the whole of it above, with the two ends to drag; below, what is heard right before and right after it goes back, side by side, for the last few milliseconds.
 // It only shows and asks; app.ts owns what happens. created 2026-12-31 by Claude Code
+import { onDrag } from "./input.ts";
 import { ask, el, sheet, toast } from "./dialogs.ts";
 import { type End, inside, isAll, withEnd } from "./loop-region.ts";
 import type { LoopRegion } from "./project.ts";
@@ -94,28 +95,22 @@ export function loopSheet(h: LoopSheetHooks): void {
 
   /** `take`: which end that is, and how many seconds it goes for a pixel. */
   function drags(view: SVGSVGElement, take: (x: number) => { end: End; perPixel: number } | null): void {
-    let hold: { pointer: number; x: number; start: LoopRegion; end: End; perPixel: number } | null = null;
-    view.addEventListener("pointerdown", (e) => {
-      if (hold || (e.pointerType === "mouse" && e.button !== 0)) return;
+    onDrag(view, e => {
       const got = take(e.clientX - view.getBoundingClientRect().left);
       if (!got) return;
       e.preventDefault();
-      view.setPointerCapture(e.pointerId);
-      hold = { pointer: e.pointerId, x: e.clientX, start: now, ...got };
+      const start = now;
+      return {
+        move(p) {
+          now = withEnd(start, got.end, start[got.end] + (p.x - e.clientX) * got.perPixel, duration);
+          draw();
+        },
+        end(p) {
+          if (!p) { now = start; draw(); }
+          else if (now !== start) settle(now);
+        },
+      };
     });
-    view.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== hold?.pointer) return;
-      now = withEnd(hold.start, hold.end, hold.start[hold.end] + (e.clientX - hold.x) * hold.perPixel, duration);
-      draw();
-    });
-    const release = (e: PointerEvent): void => {
-      if (e.pointerId !== hold?.pointer) return;
-      const moved = now !== hold.start;
-      hold = null;
-      if (moved) settle(now);
-    };
-    view.addEventListener("pointerup", release);
-    view.addEventListener("pointercancel", release);
   }
   drags(whole, (x) => {
     const w = width(whole), far = { from: Math.abs(x - now.from / duration * w), to: Math.abs(x - now.to / duration * w) };

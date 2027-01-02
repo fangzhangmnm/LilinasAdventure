@@ -2,6 +2,7 @@
 // mouse and click for the project, or into dragging sprites and moving about. Which of the two it is, is asked, not known here.
 // It is where the VM is, in a thread without a page: how big it is there, and what a hand does on it, it is told (game-talk.ts).
 // created 2026-12-25 by Claude Code
+import { dragged } from "./input-motion.ts";
 import { ORIGINS } from "./origins.ts";
 import { enlarged } from "./crisp.ts";
 import { type Camera, type CostumeMask, type Point, type Pose, type Size, bounds, fromScreen, isBlank, orientation, outline, pixelSize } from "./geometry.ts";
@@ -69,7 +70,6 @@ export interface Stage {
   where: () => Point | null;
 }
 
-const TAP_SLOP = 5;
 /** Units between the lines of the fine grid, and how many CSS pixels apart they must be to be drawn. It divides the usual screen both ways. */
 const FINE = 60, FINE_ROOM = 12;
 /** How long (ms) the frame of the one that was looked for is wide, or thin, and how many times. */
@@ -394,7 +394,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   const hold = (s: VmSprite, { id, type, at }: Touch): void => { const p = placeOf(s, inside(at)); drag = { pointer: id, type, sprite: s, dx: s.x - p.x, dy: s.y - p.y, start: { x: s.x, y: s.y }, from: at, last: at, moved: false }; };
   /** The sprite in the hand goes where the hand is, there on the stage. */
   const bring = (d: { sprite: VmSprite; dx: number; dy: number }, to: Point): void => { const p = placeOf(d.sprite, to); hooks.vm().place(d.sprite, Math.round(p.x + d.dx), Math.round(p.y + d.dy)); };
-  const far = (a: Spot, b: Spot): boolean => Math.hypot(a.page.x - b.page.x, a.page.y - b.page.y) >= TAP_SLOP;
+  const far = (a: Spot, b: Spot): boolean => dragged(a.page,b.page);
 
   /** The pointer the project holds for its mouse button. What a press is, is settled when it begins. */
   let playing: number | null = null;
@@ -474,17 +474,19 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
     hooks.looked();
   }
   /** `cut`: it was taken away, not let go. */
-  function release({ id, overBox }: Touch, cut: boolean): void {
+  function release(t: Touch, cut: boolean): void {
+    const { id, overBox } = t;
     if (playing === id) { playing = null; hooks.vm().mouseUp(cut); }
     if (grips.delete(id)) { if (cut || !grips.size) finishPan(cut); return; }
     if (drag?.pointer !== id) return;
     if (cut || !hooks.vm().has(drag.sprite)) { dropDrag(); return; }
-    const held = drag, { sprite, moved, start, last } = held;
+    if (far(t.at, drag.from) && !drag.moved) move(t);
+    const held = drag, { sprite, moved, start } = held;
     drag = null;
     if (moved) {
       hooks.carried(null);
-      if (overBox && !sprite.clone) { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite, last.page); } else bring(held, inside(last)); // a clone has no place in the box
-      if (sprite.persistent) hooks.placed?.(sprite,start);
+      if (overBox && (!sprite.clone || sprite.persistent)) { hooks.vm().place(sprite, start.x, start.y); hooks.boxed(sprite, t.at.page); } else bring(held, inside(t.at));
+      if (sprite.persistent && !overBox) hooks.placed?.(sprite,start);
       hooks.moved();
     }
     hooks.picked(sprite);

@@ -2976,8 +2976,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.press(on(30, 60)); await press("1"); assert.equal(await reads(), "30");
     const one = await picked(); assert.equal(one.of, slime.id); assert.match(one.lost, /^[0-9a-f-]{36}$/); assert.match(await board(), /^史莱姆的克隆体/);
     await page.screenshot({ path: `tmp/actors-picked-${how}.png` });
-    await press("2"); assert.equal(await reads(), "40"); await press("3"); await press("4"); await press("1"); assert.equal(await reads(), "40", "it is gone, and still read"); assert.deepEqual(await picked(), one);
-    await page.screenshot({ path: `tmp/actors-gone-${how}.png` }); assert.equal(await page.locator(`${WS} .la-warned`).count(), 0);
+    await press("2"); assert.equal(await reads(), "40"); await press("3"); await press("4"); await press("1"); assert.equal(await reads(), "NaN", "the temporary actor has gone and its number cannot name the next one"); assert.deepEqual(await picked(), one);
+    await page.screenshot({ path: `tmp/actors-gone-${how}.png` }); assert.ok(await page.locator(`${WS} .la-warned`).count() > 0);
     // opened again: that one was not saved, and it says so
     await page.reload({ timeout: 30_000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30_000 }); await page.waitForTimeout(900);
     assert.match(await board(), /没有存下来/); await reads(); assert.ok(await page.locator(`${WS} .la-warned`).count() > 0); await page.screenshot({ path: `tmp/actors-again-${how}.png` });
@@ -3334,10 +3334,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await reads("q"), "没找到"); await press("3"); assert.equal(await reads("q"), "30");
     assert.match(await reads("r"), /^(30|80) \/ \1$/); await press("x"); assert.equal(await reads("q"), "没找到");
     assert.equal(await reads("1"), "30 80"); await press("345"); assert.equal(await reads("1"), "80 40"); assert.equal(await reads("2"), "40"); await press("67"); assert.equal(await reads("1"), "80"); assert.equal(await reads("2"), "40 40");
-    await press("839"); assert.equal(await reads("2"), "40 80", "the first has left, and is still read"); await page.screenshot({ path: `tmp/lists-work-${how}.png` });
+    await press("839"); assert.equal(await reads("2"), "NaN 80", "only the second is still present"); await page.screenshot({ path: `tmp/lists-work-${how}.png` });
     const chase = await held("chase"); assert.equal(chase.list.length, 2); assert.equal(new Set(chase.list.map((q) => q.lost)).size, 2);
     await tap(page.locator(`${WS} [data-id="i1"] > .la-value`).nth(1)); await page.waitForTimeout(300); assert.match(await page.locator(".answer").last().textContent(), /列表，2 项.*第 0 项.*第 1 项/s); await page.screenshot({ path: `tmp/lists-looked-${how}.png` });
-    assert.equal(await on(".la-warned").count(), 0);
+    assert.ok(await on(".la-warned").count() > 0);
     // opened again: as many, in the same order
     await page.reload({ timeout: 30_000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30_000 }); await page.waitForTimeout(900);
     assert.deepEqual(await held("chase"), chase); assert.deepEqual(errors, []);
@@ -5094,7 +5094,18 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const text = writeProject(meeting());
     await writeFile("tmp/纽约约上海.json", text);
     await u.openText(text);
-    await u.page.locator(".blocklySvg > .blocklyWorkspace .control_ifitem").first().waitFor({ timeout: 6000 });
+    // The time-zone lookup lives several screens away. Navigate there before checking its painted blocks.
+    const lookup = u.page.locator(".blocklySvg > .blocklyWorkspace .control_ifitem").first();
+    await lookup.waitFor({ state:"attached", timeout:6000 });
+    await u.tap(u.page.locator(".block-map button"));
+    const view = await u.page.locator(".block-map canvas").boundingBox();
+    const target = await lookup.evaluate(e => {
+      const all=e.closest(".blocklyBlockCanvas").getBoundingClientRect(), block=e.getBoundingClientRect();
+      const scale=Math.min(168/all.width,108/all.height);
+      return [(block.x+block.width/2-all.x-all.width/2)*scale,(block.y+block.height/2-all.y-all.height/2)*scale];
+    });
+    await u.hand.press({x:view.x+view.width/2+target[0], y:view.y+view.height/2+target[1]});
+    await lookup.waitFor({ timeout: 6000 });
     await u.page.screenshot({ path: "tmp/meeting-code.png", scale: "css" });
     const play = new URL("../tmp/纽约约上海.html", import.meta.url), editor = new URL("../tmp/约会编辑器.html", import.meta.url);
     await writeFile(play, (await exportPlay(u, "纽约约上海")).html);
@@ -5549,6 +5560,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // the one that is looked at goes while a value is being typed for it: it is said, and what is typed goes nowhere
     await hand.press(await middle(value(0))); await page.waitForTimeout(300);
     await page.locator("#stop").evaluate((e) => e.click()); await page.waitForTimeout(300);
+    assert.deepEqual(await hp(), ["克隆体 1","血量","6"], "red stop keeps the selected actor");
+    await page.locator("#flag").evaluate(e => e.click()); await page.waitForTimeout(300);
     assert.match(await page.locator("#toast").textContent(), /克隆体不在了/);
     await type("99");
     assert.match(await page.locator("#toast").textContent(), /没有改/); assert.deepEqual(await hp(), ["血量", "12"]);
@@ -5829,6 +5842,77 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
   // ---- other screens: nothing sticks out ----
   // ---- scenes: rows of cards, on stage and off, the three blocks, what the green flag is for ----
+  part("fingers", async () => {
+    const u=await open({width:1133,height:744},true,"zh-CN",process.env.WORLD_URL || server.url);
+    const {page,context,hand,errors,saved}=u;
+    const p=newProject(), original=p.sprites[0];
+    for(let i=1;i<=14;i++){
+      const costumeId="look"+i;
+      p.costumes.push({...p.costumes.find(c=>c.id===original.costumeId),id:costumeId});
+      p.sprites.push({...structuredClone(original),id:"copy"+i,name:"角色"+i,onStage:false,soundIds:[],costumeIds:[costumeId],costumeId});
+    }
+    original.onStage=false;
+    await u.openText(writeProject(p));
+    await u.stageView("editor");
+    const box=page.locator("#sprites"), card=box.locator(".card[data-sort]").first(), stage=page.locator("#stage");
+    const midpoint=async l=>{const {x,y,width,height}=await l.boundingBox();return {x:x+width/2,y:y+height/2,id:1};};
+    const state=()=>card.locator("i").textContent();
+    const cdp=await context.newCDPSession(page), send=(type,...touchPoints)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints});
+    await box.evaluate(e=>e.scrollTop=0);
+    const from=await midpoint(card), to=await midpoint(stage);
+    assert.equal(await state(),"在箱子里");
+    await hand.drag(from,{x:from.x,y:from.y-94});
+    assert.ok(await box.evaluate(e=>e.scrollTop)>10);
+    assert.equal(await state(),"在箱子里");
+    await box.evaluate(e=>e.scrollTop=0);
+    for (const how of ["lost","second","blur","escape","cancel"]) {
+      await send("touchStart",from);await send("touchMove",to);
+      await page.locator("body > .standing").waitFor({timeout:2200});
+      if (how==="lost") {
+        await send("touchMove",{...to,x:to.x+10});
+        await box.evaluate(el=>{for (let i=1;i<50;i++) if (el.hasPointerCapture(i))el.releasePointerCapture(i);});
+        await send("touchMove",{...to,x:to.x+20});
+      } else if(how==="second")await send("touchStart",to,{...to,x:to.x+80,id:2});
+      else if(how==="blur")await page.evaluate(()=>window.dispatchEvent(new Event("blur")));
+      else if(how==="escape")await page.keyboard.press("Escape");
+      else await send("touchCancel");
+      await page.locator("body > .standing").waitFor({state:"detached",timeout:2000});
+      if(how!=="cancel")await send("touchEnd");
+      assert.equal(await state(),"在箱子里",how);
+      assert.equal(await page.locator(".held,.away,.into").count(),0,how);
+    }
+    await hand.drag(from,to);await page.waitForTimeout(680);
+    assert.equal(await state(),"在台上");
+    assert.equal((await saved()).sprites[0].onStage,true);
+    await hand.drag(to,from);
+    assert.equal(await state(),"在箱子里");
+    await hand.carry(from,move=>move(to));
+    assert.equal(await state(),"在台上");
+    assert.deepEqual(errors,[]);await context.close();
+  });
+  both("toybox", async touch => {
+    const u = await open({width:1133,height:744}, touch, "zh-CN", process.env.WORLD_URL || server.url);
+    const {page, hand, stageView, errors, context, saved} = u;
+    const card = page.locator("#sprites .card[data-sort]").first(), state = () => card.locator("i").textContent();
+    const onStage = async (x,y) => {
+      const r = await page.locator("#stage").boundingBox();
+      return { x:r.x + (x/480+.5)*r.width, y:r.y + (.5-y/360)*r.height };
+    };
+    const point = async (l, v=.5) => {
+      const r = await l.boundingBox();
+      return {x:r.x+r.width/2,y:r.y+r.height*v};
+    };
+    await stageView("editor");
+    await hand.drag(await onStage(-80,0), await point(card));
+    assert.equal(await state(),"在箱子里");
+    await hand.drag(await point(card), await onStage(50,60));
+    assert.equal(await state(),"在台上","a finger can take the card straight back out");
+    await page.waitForTimeout(650);
+    const person = (await saved()).sprites[0];
+    assert.ok(person.onStage && Math.abs(person.x-50)<3 && Math.abs(person.y-60)<3);
+    assert.deepEqual(errors,[]);
+    await context.close();
+  });
   both("scene", async (touch) => {
     const u = await open(touch ? { width: 1133, height: 744 } : { width: 1440, height: 900 }, touch);
     const { page, tap, take, onCode, saved, openText, hand, pos, stageView } = u, how = touch ? "touch" : "mouse";
@@ -5971,10 +6055,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await load(q);
     const counts = async () => (await now()).variables.map((v) => v.value);
     await turn("场景"); await tap(page.locator("#flag-scene"));
-    assert.deepEqual([await counts(), await lit(), await front(), await view()], [[0, 0, 1], ["场景"], "场景", "game"]);
-    assert.deepEqual([await state("舞台"), await state("场景")].map((t) => /^没/.test(t)), [true, false]);
+    assert.deepEqual([await counts(), await lit(), await front(), await view()], [[0, 0, 1], ["舞台","场景"], "场景", "game"]);
+    assert.deepEqual([await state("舞台"), await state("场景")].map((t) => /^没/.test(t)), [false, false]);
     await turn("舞台"); await tap(page.locator("#flag-scene"));
-    assert.deepEqual([await counts(), await lit()], [[0, 1, 1], ["舞台"]]);
+    assert.deepEqual([await counts(), await lit()], [[0, 1, 1], ["舞台","场景"]]);
     await tap(page.locator("#flag"));
     assert.deepEqual([await counts(), await lit()], [[1, 2, 1], ["舞台"]], "from the opening on");
     // the opening is the first card: another one is dragged there, and it is kept
@@ -6387,22 +6471,49 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
 // GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东
 both("cabin", async touch => {
-  const {page, tap, saved, errors, context} = await open({width:1360,height:880},touch,touch?"en-US":"zh-CN",process.env.WORLD_URL || server.url);
+  const u=await open(touch ? {width:1133,height:744} : {width:1360,height:880},touch,touch?"en-US":"zh-CN",process.env.WORLD_URL || server.url);
+  const {page,tap,hand,saved,errors,context}=u;
   const press = async sel => { const l=page.locator(sel); await l.first().waitFor({timeout:4000}); await tap(l.first()); };
   const copies = async () => { await page.waitForTimeout(740); return (await saved())?.instances ?? []; };
-  const row = ".place-copies .copy-line:last-child ";
-  const edit = async sel => { await press("#instances"); await press(sel); };
-  for(let i=0;i<2;i++) await edit(".place-copies .copy-line .main");
+  const at = async (x,y) => {const r=await page.locator("#stage").boundingBox();return {x:r.x+(.5+x/480)*r.width,y:r.y+(.5-y/360)*r.height};};
+  const mid = async sel => {const r=await page.locator(sel).first().boundingBox();return {x:r.x+r.width/2,y:r.y+r.height/2};};
+  const identity=async () => (await page.locator(".actor-name").textContent()).trim();
+  await press("#instances");
+  assert.equal(await page.locator("dialog[open]").count(),0);
+  await hand.drag(await mid(".new-copy"),await at(-112,92));
+  assert.equal((await copies()).length,1);
+  await press(".new-copy");await hand.press(await at(112,92));
   const pair=await copies();
   assert.equal(pair.length,2);assert.equal(pair[0].id,pair[1].id);assert.notEqual(pair[0].actor,pair[1].actor);
-  await edit(row+"button:nth-last-child(2)");assert.equal((await copies())[1].onStage,false);
-  await edit(row+"button:nth-last-child(2)");assert.deepEqual(await copies(),pair);
-  await edit(row+"button.danger");assert.deepEqual(await copies(),pair.slice(0,1));
-  await press("#undo");assert.deepEqual(await copies(),pair);
+  const near=(q,x,y)=>assert.ok(Math.abs(q.x-x)<=3 && Math.abs(q.y-y)<=3,JSON.stringify([x,y,q.x,q.y]));
+  near(pair[0],-112,92);near(pair[1],112,92);
+  assert.match(await identity(),/2$/);
+  await page.screenshot({path:"tmp/copies-"+(touch?"touch":"mouse")+".png",scale:"css"});
+  await hand.press(await at(-80,0));await page.waitForTimeout(240);
+  assert.match(await identity(),/本体|[Oo]riginal/);
+  await hand.press(await at(112,92));await page.waitForTimeout(240);
+  assert.match(await identity(),/2$/);
+  await press("#instances");
+  await hand.drag(await at(112,92),await mid("#sprites"));assert.equal((await copies())[1].onStage,false);
+  assert.equal(await page.locator("#instances").getAttribute("aria-expanded"),"true");
+  const second = '.copy-tile[data-actor="'+pair[1].actor+'"]';
+  await hand.drag(await mid(second),await at(112,92));
+  const back=await copies();assert.equal(back[1].onStage,true);assert.equal(back[1].actor,pair[1].actor);
+  near(back[1],112,92);assert.deepEqual(back[0],pair[0]);
+  await press(".put-copy");assert.equal((await copies())[1].onStage,false);
+  await press(".put-copy");assert.deepEqual(await copies(),back);
+  await press(".delete-copy");assert.deepEqual(await copies(),pair.slice(0,1));
+  await press("#undo");const restored=await copies();assert.equal(restored.length,2);
+  assert.equal(restored[1].actor,pair[1].actor);near(restored[1],112,92);
   await press("#redo");assert.equal((await copies()).length,1);
-  await press("#undo");assert.deepEqual(await copies(),pair);
-  await page.reload();await page.waitForSelector("#app:not([inert])");await edit(row+"button:nth-last-child(3)");
-  assert.deepEqual(await copies(),pair);assert.deepEqual(errors,[]);
+  await press("#undo");const again=await copies();assert.equal(again.length,2);assert.equal(again[1].actor,pair[1].actor);
+  await page.reload();await page.waitForSelector("#app:not([inert])");await press("#instances");await press(second);
+  assert.deepEqual(await copies(),again);
+  const original = '.copy-tile[data-id-of="'+pair[1].id+'"]';
+  await hand.drag(await mid(original),await at(0,130));
+  await page.waitForTimeout(800);
+  near((await saved()).sprites.find(s=>s.id===pair[1].id),0,130);
+  assert.deepEqual(await copies(),again);assert.deepEqual(errors,[]);
   await context.close();
 });
 
@@ -6544,7 +6655,10 @@ both("homeworld", async touch=>{
   const ids=original.instances.map(q=>q.actor);
   await number(ws(".procedures_tell > .la_number").first(),4);
   await press("#instances");
-  await page.locator(".place-copies .copy-line:last-child select").selectOption("oak");
+  await page.locator(".copy-top select").selectOption(original.instances[0].id);await idle(350);
+  await press(".copy-tile[data-actor='"+ids[1]+"']");
+  await page.locator(".copy-foot select").selectOption("oak");
+  await press("#instances");
   await idle();await press("#flag");await idle(450);
   const after=await key("a");
   console.log("house",page.url(),touch,seats(after),value(after,"last"),errors);
@@ -6565,7 +6679,9 @@ both("homeworld", async touch=>{
   await press("#flag");await idle(460);
   const again=await key("a");
   assert.deepEqual([seats(again),value(again,"last"),value(again,"loot")],[[1,10],10,7]);
-  await press("#stop");await press("#instances");assert.equal(await page.locator(".place-copies .copy-line").count(),3);
+  await press("#stop");await press("#instances");
+  await page.locator(".copy-top select").selectOption(p.instances[0].id);await idle(350);
+  assert.equal(await page.locator(".copy-tile[data-actor]").count(),3);
   assert.deepEqual(errors,[]);await context.close();
 });
 both("shelfworld", async touch=>{

@@ -13,6 +13,7 @@
 // or not. Being on it is the import; there is no other record of it, and what is used is counted from the blocks and changes nothing here. It lists the shared ones
 // that are not imported as well, can make a new one, and says of each on it how the blocks here use it. Taken off it only when no block here uses it; and a
 // shared variable is deleted only when no scripts import it.
+import { onDrag } from "./input.ts";
 // created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
 import { LinesChecker, LinesDrag } from "./block-lines.ts";
@@ -439,24 +440,24 @@ function letBoardsWiden(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
     return e.clientX > right - reach ? b : null;
   };
   host.addEventListener("pointermove", (e) => { if (!e.buttons) host.classList.toggle("widening", !ws.isDragging() && at(e) !== null); });
-  host.addEventListener("pointerdown", (e) => {
-    const b = e.button || ws.isDragging() ? null : at(e);
+  onDrag(host, e => {
+    const b = ws.isDragging() ? null : at(e);
     if (!b) return;
     e.preventDefault(); e.stopPropagation(); // Blockly would drag the board
     Blockly.hideChaff();
-    const was = b.asked, from = b.getHeightWidth().width, over = new AbortController(), on = { capture: true, signal: over.signal };
+    const was = b.asked, from = b.getHeightWidth().width;
     host.classList.add("widening");
-    window.addEventListener("pointermove", (m) => { if (m.pointerId === e.pointerId) { m.stopPropagation(); setWidth(b, Math.max(1, Math.round(from + (m.clientX - e.clientX) / ws.scale))); } }, on);
-    const end = (m: PointerEvent): void => {
-      if (m.pointerId !== e.pointerId) return;
-      over.abort(); host.classList.remove("widening");
-      if (b.isDeadOrDying() || b.asked === was) return;
-      Blockly.renderManagement.triggerQueuedRenders(ws);
-      setWidth(b, Math.round(b.getHeightWidth().width)); // as far as it went
-      step(() => Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, written(b.cells ?? [], was), written(b.cells ?? [], b.asked))));
+    return {
+      move(p) { if (!b.isDeadOrDying()) setWidth(b, Math.max(1, Math.round(from + (p.x - e.clientX) / ws.scale))); },
+      end(p) {
+        host.classList.remove("widening");
+        if (b.isDeadOrDying() || b.asked === was) return;
+        if (!p) { setWidth(b, was); return; }
+        Blockly.renderManagement.triggerQueuedRenders(ws);
+        setWidth(b, Math.round(b.getHeightWidth().width));
+        step(() => Blockly.Events.fire(new (Blockly.Events.get(Blockly.Events.BLOCK_CHANGE) as typeof Blockly.Events.BlockChange)(b, "mutation", null, written(b.cells ?? [], was), written(b.cells ?? [], b.asked))));
+      },
     };
-    window.addEventListener("pointerup", end, on);
-    window.addEventListener("pointercancel", end, on);
   }, true);
 }
 

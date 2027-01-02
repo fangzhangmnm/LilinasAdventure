@@ -42,6 +42,8 @@ import { type Reel, createReel } from "./reel.ts";
 import { type Film, type Recording, filmKind, filmSize, gifSize, record } from "./record.ts";
 import { showPicture } from "./crisp-page.ts";
 import { PLAIN, nextColour } from "./scene-colours.ts";
+import { observeHands } from "./input.ts";
+import { copyTray } from "./copy-tray.ts";
 import { createCardDrag } from "./sprite-drag.ts";
 import { type SpritePage, addSpriteSheet, icon, spritePage } from "./sprite-page.ts";
 import { type Game, type Round, createRuntime, isTyping, load, loadSound, readCostume } from "./runtime.ts";
@@ -102,6 +104,7 @@ function setStopped(stopped: boolean): void {
 }
 function present(game: Game): void {
   games++;
+  awaitingCopy = null; tray.close();
   runtime.use(game);
   if (authorStopped) runtime.order.stopAll();
   forgetWrong();
@@ -712,26 +715,23 @@ function peek(scene: string): void {
   turnTo(scene);
   if (peeking) return;
   peeking = true;
-  const over = new AbortController(), back = (): void => { over.abort(); setTimeout(() => { peeking = false; if (editorState().scene !== home) turnTo(home); }); };
-  for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, back, { capture: true, signal: over.signal });
+  hands.released(() => { peeking = false; if (editorState().scene !== home) turnTo(home); });
 }
 /** The scenes that are played, as of the last frame; and the one the box still has to go to. */
 let onNow: ReadonlySet<string> = new Set(), jumpedTo: string | null = null;
 const scenesOn = (): Set<string> => new Set(scenes().filter((s) => s.onStage).map((s) => s.id));
 /** The game went from one scene to another: the box, and the editor's stage, go along. The scripts stay whose they are. A scene that only joins those that are played is no such
     jump. What a hand is at on the page is not taken from under it: until it lets go the box waits. */
-let handOn = false;
+const hands = observeHands(target => !(editorState().stageView === "game" && target?.closest("#stage, #pad")));
 function followGame(): void {
   const now = scenesOn(), came = [...now].filter((id) => !onNow.has(id));
   if (came.length && ![...onNow].some((id) => now.has(id))) jumpedTo = came.at(-1)!;
   onNow = now;
-  if (jumpedTo === null || handOn || peeking || editor.busy()) return;
+  if (jumpedTo === null || hands.busy() || peeking || editor.busy()) return;
   const to = jumpedTo;
   jumpedTo = null;
   if (now.has(to) && to !== editorState().scene) turnTo(to);
 }
-document.addEventListener("pointerdown", (e) => { handOn = !(editorState().stageView === "game" && e.target instanceof Element && e.target.closest("#stage, #pad")); }, true); // those play the game
-for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, () => setTimeout(() => { handOn = false; }), true); // after the click
 /** A green flag: that scene is played, or (null) the game from the start. */
 function playFrom(scene: string | null): void { setStopped(false); showStage("game"); unstick(); forgetWrong(); runtime.order.greenFlag(scene); editor.playScopes(true); }
 /** Two taps this close (ms) on one card go to where it is on the stage. */
@@ -837,60 +837,58 @@ function changeCopy(before: Instance | null, after: Instance | null): void {
   apply(true);
   editor.placed(apply);
 }
-function placeCopies(): void {
+// A new copy gets its display number from the VM. The chosen actor stays the same across that round trip.
+let awaitingCopy: string | null = null;
+function inspectCopy(id: string, q?: Instance): void {
   const scene = editorState().scene;
-  const { box,body,row } = sheet(T.instances + " · " + spriteOf(scene).name);
-  const close = el("button","btn",T.cancel);
-  close.onclick = () => box.close(); row.append(close);
-  body.append(el("p","",T.sharedCode));
-  const button = (label: string, run: () => void, kind = "") => {
-    const q = el("button","btn "+kind,label);
-    q.onclick = () => { box.close(); run(); };
-    return q;
-  };
-  const copies = project.instances ?? [];
-  const models = project.sprites.filter(s => s.kind === "sprite");
-  const source = el("select","field");
-  for (const s of models) source.add(new Option(longName(s),s.id,false,s.id===openSprite));
-  const add = el("div","copy-line");
-  add.append(source,button(T.copyHere,()=>{
-    const s = spriteOf(source.value), k = copies.filter(c=>c.parentId===scene).length;
-    if (s.id !== openSprite) openScripts(s.id);
-    if (editorState().scene !== scene) turnTo(scene);
-    showStage("editor");
-    const {id, costumeId, visible, volume, direction, rotationStyle, size, goesWith} = s;
-    const own = Object.fromEntries([...variables.values()].filter(v=>v.spriteId===id&&!v.constant).map(v=>[v.id,v.value]));
-    changeCopy(null,{ actor:crypto.randomUUID(),id,parentId:scene,onStage:true,x:camera().x + (k%5-2)*72,
-      y:camera().y + (Math.floor(k/5)%3-1)*72, costumeId,visible,volume,direction,rotationStyle,size,goesWith,own });
-  },"main"));
-  body.append(add);
-  for (const q of copies.filter(a=>a.parentId===scene)) {
-    const s = spriteOf(q.id), line = el("div","copy-line");
-    const who = el("b","",s.name+" · "+T.boardClone(q.born ?? 0));
-    const costume = el("select","field");
-    for (const id of s.costumeIds) costume.add(new Option(project.costumes.find(c=>c.id===id)!.name,id,false,q.costumeId===id));
-    costume.onchange = () => {
-      const live = project.instances?.find(a=>a.actor===q.actor);
-      if (live) changeCopy(live,{...live,costumeId:costume.value});
-      box.close();
-    };
-    line.append(who,el("small","",q.onStage ? T.pos(String(Math.round(q.x)),String(Math.round(q.y))) : T.inBox),costume,
-      button(T.selectOne,()=>{
-        if (s.id!==openSprite) openScripts(s.id);
-        if (editorState().scene!==scene) turnTo(scene);
-        turnPage("scripts");
-        watch(q.born ?? null,{id:q.id,actor:q.actor,scene});
-        showGame();
-        showStage("editor");
-      }),
-      button(q.onStage?T.boxOne:T.placeOne,()=>changeCopy(q,{...q,onStage:!q.onStage})),
-      button(T.removeOne,()=>changeCopy(q,null),"danger"));
-    body.append(line);
-  }
-  box.classList.add("place-copies");
-  box.showModal();
+  if (id !== openSprite) openScripts(id);
+  if (editorState().scene !== scene) turnTo(scene);
+  if (q?.born !== undefined) watch(q.born,{id,actor:q.actor,scene});
+  else watch(null);
 }
-$("instances").addEventListener("click",placeCopies);
+function placeOriginal(id: string, at: Point): void {
+  if (!within($("stage").getBoundingClientRect(), at)) return;
+  const where = can("dragSprite") ? runtime.at(at, spriteOf(id).goesWith === "screen") : null;
+  if (!where) { toast(T.putInEditor); return; }
+  unstick();
+  runtime.order.place(id, Math.round(where.x), Math.round(where.y));
+  if (!spriteOf(id).onStage) { forgetWrong(); runtime.order.comeOn(id); } // only that starts anything
+  settled = false;
+}
+const tray = copyTray($("instances"),$("stage"),{
+  picture: id => face(images.get(id)!.src,masks.get(id)!.pixelated),
+  name: longName,
+  placeOriginal,
+  select(id,actor) {
+    const q = actor ? project.instances?.find(a=>a.actor===actor) : undefined;
+    if (actor && !q) return;
+    inspectCopy(id,q);
+    turnPage("scripts");
+  },
+  change(q,after) {
+    if (!after && q.actor===pickedClone?.actor) watch(null);
+    changeCopy(q,after);
+  },
+  preview: (s,at) => runtime.at(at) ? pictureAt(s,at,true) : null,
+  place(s,q,at) {
+    const where = can("dragSprite") && runtime.at(at,(q ?? s).goesWith === "screen");
+    if (!where) return;
+    const x = Math.round(where.x), y = Math.round(where.y);
+    inspectCopy(s.id,q ?? undefined);
+    if (q) { changeCopy(q,{...q,onStage:true,x,y}); return; }
+    const { id, costumeId, visible, volume, direction, rotationStyle, size, goesWith } = s;
+    const own = Object.fromEntries([...variables.values()].filter(v=>v.spriteId===id&&!v.constant).map(v=>[v.id,v.value]));
+    awaitingCopy = crypto.randomUUID();
+    changeCopy(null,{actor:awaitingCopy,id,parentId:editorState().scene,onStage:true,x,y,
+      costumeId,visible,volume,direction,rotationStyle,size,goesWith,own});
+  },
+});
+$("instances").addEventListener("click",()=>{
+  if (editor.busy()) return;
+  showStage("editor");
+  tray.toggle();
+  repaint();
+});
 $("locate").addEventListener("click", () => void locate(current()));
 $("flag-scene").querySelector("span")!.textContent = T.flagSceneShort;
 $("flag-scene").addEventListener("click", () => { if (!editor.busy()) playFrom(editorState().scene); });
@@ -929,6 +927,7 @@ const throwAway = (id: string): void => void removeSprite(project.sprites.find((
 $("bin").addEventListener("click", () => toast(T.binHow));
 createCardDrag($("scenes"), $("scenes"), { busy: () => editor.busy(), sorted: sortCards });
 createCardDrag($("sprites"), $("scenes"), {
+  destination: $("stage"),
   busy: () => editor.busy(),
   sorted: sortCards,
   tabOf: (id) => project.sprites.find((s) => s.id === id)?.parentId ?? undefined,
@@ -944,15 +943,7 @@ createCardDrag($("sprites"), $("scenes"), {
   },
   preview: (id, at) => (can("dragSprite") && runtime.at(at) ? pictureAt(spriteOf(id), at, true) : null),
   bin: { element: $("bin"), drop: throwAway },
-  drop(id, at) {
-    if (!within($("stage").getBoundingClientRect(), at)) return;
-    const where = can("dragSprite") ? runtime.at(at, spriteOf(id).goesWith === "screen") : null;
-    if (!where) { toast(T.putInEditor); return; }
-    unstick();
-    runtime.order.place(id, Math.round(where.x), Math.round(where.y));
-    if (!spriteOf(id).onStage) { forgetWrong(); runtime.order.comeOn(id); } // only that starts anything
-    settled = false;
-  },
+  drop: placeOriginal,
 });
 let lastTotal = 0;
 function paintCards(): void {
@@ -966,10 +957,11 @@ function paintCards(): void {
     if (p.lit !== lit) { p.lit = lit; p.state.textContent = lit ? T.played : T.notPlayed; }
   }
   const button = $<HTMLButtonElement>("locate"), selected = current();
+  tray.show(project,editorState().scene,selected,pickedClone?.actor ?? null,watched,runtime.now.cloneCounts.get(openSprite) ?? 0);
   const target = watched !== null ? pickedClone : selected.kind === "sprite" && selected.onStage ? originalTarget(selected) : null;
-  const available = target?.scene === editorState().scene;
+  const available = target?.scene === editorState().scene && (!pickedClone || project.instances?.find(q=>q.actor===pickedClone?.actor)?.onStage !== false);
   button.disabled = !available;
-  const label = !available ? "" : watched === null ? selected.name : T.boardClone(watched);
+  const label = !available ? "" : watched === null ? selected.name : T.copyNo(watched);
   if ($("locate-who").textContent !== label) $("locate-who").textContent = label;
   const worn = $("whose").querySelector<HTMLImageElement>("img.worn");
   if (worn) showPicture(worn, images.get(current().costumeId)!.src, masks.get(current().costumeId)!.pixelated);
@@ -1317,15 +1309,25 @@ const runtime = createRuntime($<HTMLCanvasElement>("stage"), {
   },
   moved: saveSoon,
   overBox: (at) => within($("folder").getBoundingClientRect(), at),
-  boxed(id, at) { if (overBin(at)) { throwAway(id); return; } unstick(); forgetWrong(); runtime.order.goOff(id); },
+  boxed(id, at, copy) {
+    if (copy) {
+      const q = project.instances?.find(a=>a.actor===copy.actor);
+      if (q) {
+        const before = {...q, x:copy.x, y:copy.y};
+        const remove = overBin(at);
+        changeCopy(before,remove ? null : {...before,onStage:false});
+        if (!remove) tray.open();
+      }
+      return;
+    }
+    if (overBin(at)) { throwAway(id); return; }
+    unstick(); forgetWrong(); runtime.order.goOff(id);
+  },
   picture: takePicture,
 });
-/** Where the pointer was last. */
-let hand: Point = { x: 0, y: 0 };
-for (const e of ["pointerdown", "pointermove", "pointerup"] as const) window.addEventListener(e, (q) => { hand = { x: q.clientX, y: q.clientY }; }, true);
 /** What a hand has on the stage may be let go over the box, or the bin in it. */
 function showCarried(): void {
-  const s = runtime.now.carried, over = !!s && !s.clone && within($("folder").getBoundingClientRect(), hand), binned = over && overBin(hand); // clones have no place in it
+  const s = runtime.now.carried, hand = hands.at(), over = !!s && (!s.clone || !!s.persistent) && within($("folder").getBoundingClientRect(), hand), binned = over && overBin(hand);
   $("folder").classList.toggle("into", over && !binned);
   $("bin").classList.toggle("into", binned);
   showOutside(s);
@@ -1342,7 +1344,13 @@ function unstick(more?: number): void { runtime.input.goOn(more); document.getEl
 function afterFrame({ told, ran, rows }: Round): void {
   const { now } = runtime;
   if (told) {
-    if (watched !== null && !now.own) { watched = null; pickedClone = null; stale = true; toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
+    if (awaitingCopy) {
+      const q = project.instances?.find(a=>a.actor===awaitingCopy);
+      if (q?.born !== undefined) {
+        awaitingCopy = null;
+        if (openSprite === q.id && q.parentId === editorState().scene) inspectCopy(q.id,q);
+      }
+    } else if (watched !== null && !now.own) { watched = null; pickedClone = null; stale = true; toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
     showCarried();
   }
   followGame();
@@ -1493,6 +1501,7 @@ window.addEventListener("keydown", (e: KeyboardEvent) => {
 
 /** After the state of the stage changed: styles.css has laid it out anew. */
 function stageChanged(): void {
+  if (editorState().stageView !== "editor") tray.close();
   for (const b of document.querySelectorAll<HTMLButtonElement>("#tabs button")) b.setAttribute("aria-pressed", String(editorState().stageView === b.dataset.value));
   paintSight();
   runtime.resize();

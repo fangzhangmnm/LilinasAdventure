@@ -1,7 +1,8 @@
 // Copies off a table, one after the other: the sign ⧉ beside it, while it or something in one of its places is chosen, is dragged, and what comes along is a copy of that; what was chosen stays, and stays
 // chosen. A mouse can also hold Alt and drag the thing itself. And the key that pastes puts a table over the places from the chosen one on. created 2026-12-31 by Claude Code
+import { followPress } from "./input.ts";
 import * as Blockly from "blockly/core";
-import { type Block, type Carrier, DRAG } from "./carry.ts";
+import { type Block, type Carrier } from "./carry.ts";
 import { toast } from "./dialogs.ts";
 import { can } from "./editor-state.ts";
 import { whenOptionsChange } from "./options.ts";
@@ -51,10 +52,10 @@ export function letTablesCopy(ws: Blockly.WorkspaceSvg, carrier: Carrier): void 
     const copy = Blockly.serialization.blocks.append({ ...freshCopy([state], numbersOn(ws))[0]!, x: at.x, y: at.y } as Blockly.serialization.blocks.State, ws, { recordUndo: true }) as Block, pushed = copy.getRelativeToSurfaceXY();
     copy.moveBy(at.x - pushed.x, at.y - pushed.y); // over the first one: Blockly has moved it off its sockets, and then it would not be under the hand
     sign.remove();
-    const done = new AbortController(), over = (): void => { done.abort(); setTimeout(() => { if (!from.isDeadOrDying() && !carrier.busy()) Blockly.getFocusManager().focusNode(from); later(); }, 90); }; // once the carrier has put it down and the focus is where it leaves it
-    window.addEventListener("pointerup", over, { capture: true, signal: done.signal });
-    window.addEventListener("pointercancel", over, { capture: true, signal: done.signal });
-    carrier.carry([copy], start, { jump: false, pressed: true, prepared: true });
+    carrier.carry([copy], start, {
+      jump: false, pressed: true, prepared: true,
+      finished() { setTimeout(() => { if (!from.isDeadOrDying() && !carrier.busy()) Blockly.getFocusManager().focusNode(from); later(); }, 90); },
+    });
   }
   window.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || e.button !== 0 || carrier.busy() || !(e.target instanceof Element)) return;
@@ -62,10 +63,10 @@ export function letTablesCopy(ws: Blockly.WorkspaceSvg, carrier: Carrier): void 
     if (!from) return;
     e.preventDefault(); e.stopImmediatePropagation();
     Blockly.hideChaff();
-    const all = new AbortController(), on = { capture: true, signal: all.signal };
-    window.addEventListener("pointermove", (now) => { if (now.pointerId === e.pointerId && Math.hypot(now.clientX - e.clientX, now.clientY - e.clientY) > DRAG) { all.abort(); take(from, e); } }, on);
-    window.addEventListener("pointerup", () => { all.abort(); if (onSign) toast(T.copyOffHint); }, on);
-    window.addEventListener("pointercancel", () => all.abort(), on);
+    followPress(e,{
+      move() { take(from,e); return false; },
+      end(p) { if (p && onSign) toast(T.copyOffHint); },
+    });
   }, true);
 
   window.addEventListener("keydown", (e) => {

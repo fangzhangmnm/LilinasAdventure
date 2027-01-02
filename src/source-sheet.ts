@@ -1,5 +1,6 @@
 // Plain text, notes and templates. Only a template interprets braces.
 // created 2026-12-26 by Claude Code
+import { onDrag } from "./input.ts";
 import { el, sheet } from "./dialogs.ts";
 import { T } from "./strings.ts";
 import { readTemplate } from "./template.ts";
@@ -23,17 +24,16 @@ export function editSource(source: string, template = true): Promise<string | nu
     frame.append(input, corner);
     body.append(frame);
     // The browser's own resize handle is mouse-only on some tablets.
-    corner.addEventListener("pointerdown", e => {
-      if (e.button) return;
+    onDrag(corner, e => {
       e.preventDefault();
-      const r = input.getBoundingClientRect();
-      corner.setPointerCapture(e.pointerId);
-      corner.onpointermove = m => {
-        if (m.pointerId !== e.pointerId) return;
-        input.style.width = `${Math.min(body.clientWidth, r.width + m.clientX - e.clientX)}px`;
-        input.style.height = `${r.height + m.clientY - e.clientY}px`;
+      const r = input.getBoundingClientRect(), { width, height } = input.style;
+      return {
+        move(p) {
+          input.style.width = `${Math.min(body.clientWidth, r.width + p.x - e.clientX)}px`;
+          input.style.height = `${r.height + p.y - e.clientY}px`;
+        },
+        end(p) { if (!p) Object.assign(input.style, { width, height }); },
       };
-      corner.onlostpointercapture = () => { corner.onpointermove = null; };
     });
     if (template) body.append(note);
     body.append(el("p", "help", template ? T.templateHelp : T.plainHelp));

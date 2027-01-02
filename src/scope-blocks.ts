@@ -4,6 +4,7 @@
 // It can also be drawn on by hand, without the clock ("plot", plot.ts): then it has two buttons more, "step" and "clear". They are pressed, or dragged off into a script: the block that comes off knows this scope by an id, and
 // shows its animal (plot-blocks.ts). What was drawn that way is with the game; here is a copy of it.
 // Saved: see signal_scope in project.ts. created 2026-12-30 by Claude Code
+import { onDrag } from "./input.ts";
 import * as Blockly from "blockly/core";
 import { boards, step } from "./board-blocks.ts";
 import { LinesDrag } from "./block-lines.ts";
@@ -109,11 +110,11 @@ class Screen extends Blockly.Field<string> {
   protected override render_(): void { const { width, height } = sizeOf(this.scope); this.size_ = new Size(width, height); this.paint(true); }
   override isClickable(): boolean { return false; }
   /** From a place on the page to one in the picture. */
-  point(e: PointerEvent): { x: number; y: number; width: number; height: number; scale: number } {
+  point(e: Pick<PointerEvent,"clientX"|"clientY">): { x: number; y: number; width: number; height: number; scale: number } {
     const r = this.fieldGroup_!.querySelector(".la-glass")!.getBoundingClientRect(), { width, height } = sizeOf(this.scope), scale = r.width / width;
     return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale, width, height, scale };
   }
-  aim(e: PointerEvent | null): void {
+  aim(e: Pick<PointerEvent,"clientX"|"clientY"> | null): void {
     if (!e) this.cursor = null;
     else { const { x, width } = this.point(e), at = (x - ROOM.left) / (width - ROOM.left - ROOM.right); this.cursor = Math.min(1, Math.max(0, at)); }
     this.paint();
@@ -415,7 +416,7 @@ export function setUpScopes(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
     if (s) { over = s; s.aim(sideAt(e, s) ? null : e); }
   });
   host.addEventListener("pointerleave", () => { leave(); host.classList.remove("sizing", "on-numbers"); });
-  host.addEventListener("pointerdown", (e) => {
+  onDrag(host, e => {
     const s = e.button || ws.isDragging() ? null : at(e);
     if (!s) return;
     const sizes = corner(e, s), side = sizes ? null : sideAt(e, s);
@@ -423,25 +424,24 @@ export function setUpScopes(host: HTMLElement, ws: Blockly.WorkspaceSvg): void {
     e.preventDefault(); e.stopPropagation(); // Blockly would drag the block
     Blockly.hideChaff();
     Blockly.getFocusManager().focusNode(s.getSourceBlock() as Scope); // Ctrl+Z is for these blocks now
-    const b = s.getSourceBlock() as Scope, before = written(b.shape), from = sizeOf(b), done = new AbortController(), on = { capture: true, signal: done.signal };
+    const b = s.getSourceBlock() as Scope, before = b.shape, from = sizeOf(b);
     if (sizes) host.classList.add("sizing"); else if (!side) s.aim(e);
-    window.addEventListener("pointermove", (m) => {
-      if (m.pointerId !== e.pointerId) return;
-      m.stopPropagation();
-      if (side) return;
-      if (!sizes) { s.aim(m); return; }
-      const to = (was: number, by: number, least: number): number => Math.round(Math.max(least, was + by / ws.scale));
-      resize(b, { ...b.shape, width: to(from.width, m.clientX - e.clientX, LEAST.width), height: to(from.height, m.clientY - e.clientY, LEAST.height) });
-    }, on);
-    const end = (m: PointerEvent): void => {
-      if (m.pointerId !== e.pointerId) return;
-      done.abort(); host.classList.remove("sizing");
-      if (b.isDeadOrDying()) return;
-      if (side) { if (m.type === "pointerup" && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 8) goOn(b, side); }
-      else if (!sizes) s.aim(null); else if (before !== written(b.shape)) step(() => tell(b, before));
+    return {
+      move(p) {
+        if (side || b.isDeadOrDying()) return;
+        if (!sizes) { s.aim({clientX:p.x, clientY:p.y}); return; }
+        const to = (was: number, by: number, least: number): number => Math.round(Math.max(least, was + by / ws.scale));
+        resize(b, { ...b.shape, width: to(from.width, p.x - e.clientX, LEAST.width), height: to(from.height, p.y - e.clientY, LEAST.height) });
+      },
+      end(p,moved) {
+        host.classList.remove("sizing");
+        if (b.isDeadOrDying()) return;
+        if (side) { if (p && !moved) goOn(b, side); }
+        else if (!sizes) s.aim(null);
+        else if (!p) resize(b, before);
+        else if (written(before) !== written(b.shape)) step(() => tell(b, written(before)));
+      },
     };
-    window.addEventListener("pointerup", end, on);
-    window.addEventListener("pointercancel", end, on);
   }, true);
 }
 function resize(b: Scope, shape: ScopeShape): void {

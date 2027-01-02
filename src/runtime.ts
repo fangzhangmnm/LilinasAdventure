@@ -4,6 +4,7 @@
 // The project on this side is kept as the game says it is (game-talk.ts). What was said before the game heard of the last order is not taken over: it did not
 // know yet, and says it anew once it does. created 2026-12-30 by Claude Code, out of app.ts
 import GAME from "../build/game.txt"; // of game-thread.ts, by scripts/build.sh: in here, so that it is there wherever this is, and of the same version
+import { contacts } from "./input.ts";
 import { createAskBox } from "./ask-box.ts";
 import { decode, play, wakeOnPress } from "./audio.ts";
 import { type Port, answer, caller } from "./calls.ts";
@@ -223,16 +224,8 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
       touch("click", e);
     });
     canvas.addEventListener("contextmenu", (e) => { if (showing.may.playPointer) e.preventDefault(); });
-    canvas.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" && e.button > (showing.may.playPointer ? 0 : 1)) return;
-      e.preventDefault();
-      canvas.setPointerCapture(e.pointerId);
-      touch("down", e);
-    });
-    canvas.addEventListener("pointermove", (e) => touch("move", e));
-    canvas.addEventListener("pointerup", (e) => touch("up", e));
-    canvas.addEventListener("pointercancel", (e) => touch("cancel", e));
-    canvas.addEventListener("pointerleave", (e) => touch("leave", e));
+    contacts(canvas, (what,e) => touch(what,e), e =>
+      e.pointerType !== "mouse" || e.button <= (showing.may.playPointer ? 0 : 1), signal);
   }
 
   // ---- the keys ----
@@ -250,10 +243,11 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
     // after a click the space bar belongs to the game again
     document.addEventListener("click", (e) => { if (e.detail > 0 && e.target instanceof Element) (e.target.closest("button") as HTMLButtonElement | null)?.blur(); }, { signal });
     for (const b of buttons) {
-      const key = b.dataset.key!, up = (): void => { b.classList.remove("down"); input.keyUp(key); };
-      b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); input.keyDown(key); });
-      b.addEventListener("pointerup", up);
-      b.addEventListener("pointercancel", up);
+      const key = b.dataset.key!;
+      contacts(b, (what,_,count) => {
+        if (what === "down" && count === 1) { b.classList.add("down"); input.keyDown(key); }
+        if ((what === "up" || what === "cancel") && !count) { b.classList.remove("down"); input.keyUp(key); }
+      }, undefined, signal);
       b.addEventListener("contextmenu", (e) => e.preventDefault());
     }
   }

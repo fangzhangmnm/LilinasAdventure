@@ -58,7 +58,12 @@ export async function placing(open, touch) {
   assert.deepEqual(await camera(), moved); near(await u.pos("锤子"), [90, 70]);
   await press("#locate"); await press("dialog[open] .btn:last-child"); near(await u.pos("锤子"), [0, 0]);
   await press("#undo"); near(await u.pos("锤子"), [90, 70]);
+  const stopped = await pos();
+  await press("#trial-keys button:first-child"); await page.waitForTimeout(300);
+  assert.deepEqual(await pos(), stopped, "after red stop the screen keys stay quiet");
+  await stageView("game");
   await press("#trial-keys button:first-child"); await page.waitForTimeout(650);
+  await stageView("editor");
   assert.deepEqual(await pos(), [3400, 2200]);
   await press("#sprites .card:first-child"); await press("#locate"); await press("dialog[open] .btn.main");
   const found = { ...moved, x: 3400, y: 2200 };

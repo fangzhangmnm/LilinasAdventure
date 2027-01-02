@@ -2,6 +2,7 @@
 // over it by hand or with the wheel, with the index of each row and each column at the edge: no brackets, as it is not all of it. The mouse over a number says its index and all its digits,
 // and changes nothing; a press picks that place, and it stays picked wherever the window goes. Only what is in the window is read, and is on the page. In what window it stands: value-panel.ts.
 // created 2026-12-31 by Claude Code
+import { onDrag } from "./input.ts";
 import { el } from "./dialogs.ts";
 import { FAMILY } from "./formula-rules.ts";
 import { T } from "./strings.ts";
@@ -184,23 +185,26 @@ export function createSheet(value: Many, room: () => { width: number; height: nu
     probe.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, small ? r.left + (r.width - w) / 2 : e.clientX + 14))}px`;
     probe.style.top = `${small ? Math.min(innerHeight - h - 6, r.bottom + 4) : e.clientY + 20 + h < innerHeight ? e.clientY + 20 : e.clientY - h - 10}px`;
   }
-  let from: { x: number; y: number; top: number; left: number; far: boolean } | null = null;
-  box.addEventListener("pointerdown", (e) => { if (e.button) return; from = { x: e.clientX, y: e.clientY, top: frame.top, left: frame.left, far: false }; probe.hidden = true; box.setPointerCapture(e.pointerId); });
-  box.addEventListener("pointercancel", () => { from = null; });
-  box.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false }); // or the browser takes a slide for a throw, and the next press, on whatever button, only stops that
-  box.addEventListener("pointermove", (e) => {
-    if (!from) { say(e); return; }
-    const dx = e.clientX - from.x, dy = e.clientY - from.y;
-    from.far ||= Math.hypot(dx, dy) > 6;
-    if (from.far) slide(from.top - dy / cell.height, from.left - dx / cell.width);
-  });
-  box.addEventListener("pointerup", (e) => {
-    if (!from) return;
-    const { x, y, far } = from, dx = e.clientX - x, dy = e.clientY - y;
-    from = null;
-    if (far) { if (whole && Math.abs(dx) > 40 && Math.abs(dx) > 2 * Math.abs(dy)) doing.turn(dx < 0 ? 1 : -1); return; }
-    const at = under(e);
-    if (at) doing.pick(at);
+  box.addEventListener("pointermove", say);
+  onDrag(box, e => {
+    e.preventDefault();
+    const { top, left } = frame;
+    probe.hidden = true;
+    return {
+      move({x,y}) {
+        if (cell.width && cell.height) slide(top - (y-e.clientY)/cell.height, left - (x-e.clientX)/cell.width);
+      },
+      end(p,moved) {
+        if (!p) { if (moved) slide(top,left); return; }
+        if (moved) {
+          const dx = p.x-e.clientX, dy = p.y-e.clientY;
+          if (whole && Math.abs(dx)>40 && Math.abs(dx)>2*Math.abs(dy)) doing.turn(dx<0 ? 1 : -1);
+          return;
+        }
+        const at = under({clientX:p.x,clientY:p.y});
+        if (at) doing.pick(at);
+      },
+    };
   });
   box.addEventListener("pointerleave", () => { probe.hidden = true; });
   /** What the wheel has turned and is not a whole row yet. */

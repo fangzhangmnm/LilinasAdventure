@@ -1,5 +1,6 @@
 // The 5 x 5 lights of a micro:bit on the block that shows them: small on the block, and large under it after a tap, where they are painted on and off. Its value is a text of 25 zeros and ones, as in Scratch.
 // created 2026-12-31 by Claude Code
+import { onDrag } from "./input.ts";
 import * as Blockly from "blockly/core";
 import { el } from "./dialogs.ts";
 import { HEART, NO_LEDS, ledsIn } from "./microbit.ts";
@@ -38,19 +39,22 @@ class LedsField extends Blockly.Field<string> {
     /** One way over all of them is one step to undo. */
     let paint: string | null = null, group = "";
     const set = (to: string): void => { Blockly.Events.setGroup(group || true); this.setValue(to); Blockly.Events.setGroup(before || false); show(); };
-    const at = (e: PointerEvent): void => {
+    const at = (e: {clientX:number;clientY:number}): void => {
       const q = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-at]"), i = Number(q?.dataset.at);
       if (!q || paint === null || this.getValue()![i] === paint) return;
       const now = [...this.getValue()!]; now[i] = paint; set(now.join(""));
     };
-    grid.addEventListener("pointerdown", (e) => {
+    onDrag(grid, e => {
       const i = (e.target as HTMLElement).dataset.at;
       if (i === undefined) return;
-      e.preventDefault(); grid.setPointerCapture(e.pointerId);
-      group = Blockly.utils.idGenerator.genUid(); paint = this.getValue()![Number(i)] === "1" ? "0" : "1"; at(e);
+      e.preventDefault();
+      const initial = this.getValue()!;
+      group = Blockly.utils.idGenerator.genUid(); paint = initial[Number(i)] === "1" ? "0" : "1"; at(e);
+      return {
+        move: p => at({clientX:p.x,clientY:p.y}),
+        end: p => { if (!p) set(initial); paint = null; group = ""; },
+      };
     });
-    grid.addEventListener("pointermove", at);
-    for (const end of ["pointerup", "pointercancel"] as const) grid.addEventListener(end, () => { paint = null; group = ""; });
     grid.addEventListener("click", (e) => { const i = (e.target as HTMLElement).dataset.at; if (i !== undefined && e.detail === 0) { const now = [...this.getValue()!]; now[Number(i)] = now[Number(i)] === "1" ? "0" : "1"; set(now.join("")); } }); // with the keyboard
     grid.append(...buttons);
     const row = el("div", "leds-row"), all = (text: string, to: string): void => { const q = el("button", "btn", text); q.type = "button"; q.addEventListener("click", () => set(to)); row.append(q); };

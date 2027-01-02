@@ -3,6 +3,7 @@
 // that was written for a number, and can take the values: a table of its own, which nothing that is done to it leads back from.
 // Of a large one a part is seen: which axes and which page, tensor-view.ts says; the little map says where in the page that is. Only the scale of the colours needs all the numbers, once.
 // created 2026-12-31 by Claude Code
+import { onDrag } from "./input.ts";
 import { el } from "./dialogs.ts";
 import { MOST_AXES, MOST_PLACES, elementName, placesOfShape } from "./project.ts";
 import { T } from "./strings.ts";
@@ -79,13 +80,14 @@ export function showValue({ value, says, then = new Date(), still, source, take 
   map.append(here);
   where.append(map, ...(pages ? [back, on] : []), which, home);
   /** The blue part goes under the finger, and at an edge of the map there is the end of the table. */
-  const toMap = (e: PointerEvent): void => {
+  const toMap = (e: {clientX:number;clientY:number}): void => {
     const r = map.getBoundingClientRect(), q = here.getBoundingClientRect(), { rows, columns } = sheet.frame(), share = (at: number, part: number, all: number): number => Math.max(0, Math.min(1, (at - part / 2) / Math.max(1, all - part)));
     sheet.slideTo(share(e.clientY - r.top, q.height, r.height) * (shape[view.row]! - rows), share(e.clientX - r.left, q.width, r.width) * ((view.column === null ? 1 : shape[view.column]!) - columns));
   };
-  map.addEventListener("pointerdown", (e) => { map.setPointerCapture(e.pointerId); toMap(e); });
-  map.addEventListener("pointermove", (e) => { if (map.hasPointerCapture(e.pointerId)) toMap(e); });
-
+  onDrag(map, e => {
+    toMap(e);
+    return { move: p => toMap({clientX:p.x,clientY:p.y}), end() {} };
+  });
   // what can be done with it, and what is in the place that was picked
   const tones = el("div", "value-scale"), zoom = el("span", "scale-kind"), larger = button("＋", "zoom-more", () => { dot = Math.min(LARGEST_DOT, 2 * sheet.dot()); draw(true); }, T.zoomMore);
   const smaller = button("−", "zoom-less", () => { const d = Math.floor(sheet.dot() / 2); dot = d > sheet.fit() ? d : null; draw(true); }, T.zoomLess);

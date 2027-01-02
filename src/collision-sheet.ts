@@ -1,5 +1,6 @@
 // The sheet where the collision shapes of one costume are drawn over its picture: drag a corner, drag the whole, pick the category below.
 // It only shows and asks; app.ts owns what happens. created 2026-12-26 by Claude Code
+import { onDrag } from "./input.ts";
 import { el, sheet } from "./dialogs.ts";
 import type { CollisionShape, Point } from "./geometry.ts";
 import type { CollisionCategory } from "./project.ts";
@@ -51,11 +52,11 @@ export function collisionSheet(h: CollisionSheetHooks): void {
   const view = svg("svg", { viewBox: `${frame.x} ${frame.y} ${frame.w} ${frame.h}`, class: "collision-view", role: "img", "aria-label": T.collisionTitle(h.costumeName) });
   const tools = el("div", "collision-add"), list = el("div");
   let shapes: CollisionShape[] = [], on = 0;
-  let hold: { pointer: number; from: Point; start: CollisionShape; corner: number | null } | null = null;
+
 
   /** Costume pixels in one CSS pixel. */
   const grain = (): number => 1 / (view.getScreenCTM()?.a || 1);
-  const point = (e: PointerEvent): Point => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(view.getScreenCTM()!.inverse()); return { x: q.x, y: q.y }; };
+  const point = (e: {clientX:number; clientY:number}): Point => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(view.getScreenCTM()!.inverse()); return { x: q.x, y: q.y }; };
   const clamp = (v: number, low: number, high: number): number => Math.min(high, Math.max(low, v));
 
   function drawView(): void {
@@ -76,41 +77,38 @@ export function collisionSheet(h: CollisionSheetHooks): void {
     view.replaceChildren(sheetOf, picture, ...drawn, ...handles);
   }
 
-  view.addEventListener("pointerdown", (e) => {
-    if (hold || (e.pointerType === "mouse" && e.button !== 0) || !(e.target instanceof SVGElement)) return;
-    const { corner, shape } = e.target.dataset;
-    if (corner === undefined && shape === undefined) return;
+  onDrag(view, e => {
+    if (!(e.target instanceof SVGElement)) return;
+    const { corner: key, shape } = e.target.dataset;
+    if (key === undefined && shape === undefined) return;
     e.preventDefault();
     if (shape !== undefined && Number(shape) !== on) { on = Number(shape); draw(); }
-    view.setPointerCapture(e.pointerId);
-    hold = { pointer: e.pointerId, from: point(e), start: shapes[on]!, corner: corner === undefined ? null : Number(corner) };
+    const index = on, from = point(e), start = shapes[index]!, corner = key === undefined ? null : Number(key);
+    return {
+      move(p) {
+        const now = point({clientX:p.x, clientY:p.y}), dx = Math.round(now.x - from.x), dy = Math.round(now.y - from.y);
+        const xs = start.points.map((q) => q.x), ys = start.points.map((q) => q.y);
+        let points: Point[];
+        if (corner === null) {
+          const mx = clamp(dx, Math.ceil(frame.x - Math.min(...xs)), Math.floor(frame.x + frame.w - Math.max(...xs))), my = clamp(dy, Math.ceil(frame.y - Math.min(...ys)), Math.floor(frame.y + frame.h - Math.max(...ys)));
+          points = start.points.map((q) => ({ x: q.x + mx, y: q.y + my }));
+        } else {
+          // the opposite corner stays; pulled past it, the shape stays one pixel wide
+          const q = start.points[corner]!, far = start.points[(corner + 2) % 4]!;
+          const pull = (v: number, d: number, other: number, low: number, size: number): number => { const to = clamp(Math.round(v + d), Math.ceil(low), Math.floor(low + size)); return v < other ? Math.min(to, other - 1) : Math.max(to, other + 1); };
+          const x = pull(q.x, now.x - from.x, far.x, frame.x, frame.w), y = pull(q.y, now.y - from.y, far.y, frame.y, frame.h);
+          points = start.points.map((r) => ({ x: r.x === q.x ? x : r.x, y: r.y === q.y ? y : r.y }));
+        }
+        shapes[index] = { ...start, points };
+        drawView();
+      },
+      end(p) {
+        if (shapes[index] === start) return;
+        if (p) h.set(shapes); else shapes[index] = start;
+        draw();
+      },
+    };
   });
-  view.addEventListener("pointermove", (e) => {
-    if (!hold || e.pointerId !== hold.pointer) return;
-    const now = point(e), { start, corner } = hold, dx = Math.round(now.x - hold.from.x), dy = Math.round(now.y - hold.from.y);
-    const xs = start.points.map((q) => q.x), ys = start.points.map((q) => q.y);
-    let points: Point[];
-    if (corner === null) {
-      const mx = clamp(dx, Math.ceil(frame.x - Math.min(...xs)), Math.floor(frame.x + frame.w - Math.max(...xs))), my = clamp(dy, Math.ceil(frame.y - Math.min(...ys)), Math.floor(frame.y + frame.h - Math.max(...ys)));
-      points = start.points.map((q) => ({ x: q.x + mx, y: q.y + my }));
-    } else {
-      // the opposite corner stays; pulled past it, the shape stays one pixel wide
-      const q = start.points[corner]!, far = start.points[(corner + 2) % 4]!;
-      const pull = (v: number, d: number, other: number, low: number, size: number): number => { const to = clamp(Math.round(v + d), Math.ceil(low), Math.floor(low + size)); return v < other ? Math.min(to, other - 1) : Math.max(to, other + 1); };
-      const x = pull(q.x, now.x - hold.from.x, far.x, frame.x, frame.w), y = pull(q.y, now.y - hold.from.y, far.y, frame.y, frame.h);
-      points = start.points.map((r) => ({ x: r.x === q.x ? x : r.x, y: r.y === q.y ? y : r.y }));
-    }
-    shapes[on] = { ...start, points };
-    drawView();
-  });
-  const release = (e: PointerEvent): void => {
-    if (!hold || e.pointerId !== hold.pointer) return;
-    const moved = shapes[on] !== hold.start;
-    hold = null;
-    if (moved) { h.set(shapes); draw(); }
-  };
-  view.addEventListener("pointerup", release);
-  view.addEventListener("pointercancel", release);
 
   const small = (label: string | SVGElement, title: string, run: () => void, cls = "btn"): HTMLButtonElement => {
     const b = el("button", cls);

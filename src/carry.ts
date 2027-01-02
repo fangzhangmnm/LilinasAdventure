@@ -4,12 +4,11 @@
 import * as Blockly from "blockly/core";
 
 export type Block = Blockly.BlockSvg;
-export type Point = { x: number; y: number };
+import { carryPress, type Point } from "./input.ts";
+export type { Point };
 
 /** Where on a block the mouse holds it, from its top left corner, in units of the workspace. */
 const HOLD = { x: 16, y: 20 };
-/** A press that moves further than this (px) before it is let go is a drag. */
-export const DRAG = 6;
 
 export interface How {
   /** The first block jumps to the mouse and the others keep their distance; or all of them move as the mouse does. */
@@ -22,6 +21,7 @@ export interface How {
   prepared?: boolean;
   /** The blocks as they are in the scripts: one from the palette is a copy. */
   started?: (blocks: Block[]) => void;
+  finished?: () => void;
 }
 export interface Carrier {
   carry: (blocks: Block[], start: PointerEvent, how: How) => void;
@@ -62,15 +62,13 @@ export function createCarrier(host: HTMLElement, ws: Blockly.WorkspaceSvg): Carr
     const { drag, draggers, held } = take(blocks, how.jump, at);
     how.started?.(held);
 
-    const all = new AbortController(), on = { capture: true, signal: all.signal };
-    let down = how.pressed, first = how.pressed;
-    const eat = (e: Event): void => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const all = new AbortController();
     /** Every one of them ends in the same step of the undo list. */
     const end = (finish: (d: Blockly.dragging.Dragger) => void, undo: boolean): void => {
       if (all.signal.aborted) return;
       all.abort();
       try { for (const d of draggers) { Blockly.Events.setGroup(group); finish(d); } }
-      finally { giveUp = null; Blockly.Events.setGroup(false); }
+      finally { giveUp = null; Blockly.Events.setGroup(false); how.finished?.(); }
       setTimeout(() => { if (document.activeElement === document.body && !giveUp) Blockly.getFocusManager().focusTree(ws); }, 60); // blocks that move about in the page drop the focus, and Ctrl+Z with it
       if (undo) requestAnimationFrame(() => setTimeout(() => setTimeout(() => ws.undo(false)))); // once these events are in the list
     };
@@ -83,25 +81,10 @@ export function createCarrier(host: HTMLElement, ws: Blockly.WorkspaceSvg): Carr
     giveUp = back;
     drag(at, start);
 
-    window.addEventListener("pointermove", (e) => drag({ x: e.clientX, y: e.clientY }, e), on);
-    window.addEventListener("pointerdown", (e) => { eat(e); if (e.button === 1) return; down = true; if (e.button !== 0) back(); }, on);
-    window.addEventListener("pointerup", (e) => {
-      eat(e);
-      if (!down) return;
-      down = false;
-      const stay = first && how.clickHolds && Math.hypot(e.clientX - at.x, e.clientY - at.y) <= DRAG;
-      first = false;
-      if (!stay) drop(e);
-    }, on);
-    window.addEventListener("pointercancel", back, on);
-    window.addEventListener("wheel", eat, { ...on, passive: false });
-    window.addEventListener("keydown", (e) => { if (e.key === "Escape") { eat(e); back(); } }, on);
-    // presses that were not meant for the page. The last click comes after the blocks are down
-    const kinds = ["click", "auxclick", "contextmenu"];
-    const click = (e: Event): void => { eat(e); if (all.signal.aborted) stop(); };
-    const stop = (): void => { for (const k of kinds) window.removeEventListener(k, click, true); };
-    for (const k of kinds) window.addEventListener(k, click, true);
-    all.signal.addEventListener("abort", () => setTimeout(stop, 60));
+    carryPress(start, {
+      pressed: how.pressed, clickHolds: how.clickHolds,
+      move: e => drag({x:e.clientX,y:e.clientY},e), drop, cancel: back,
+    },all.signal);
   }
 
   function ground(): DOMRect {

@@ -187,6 +187,7 @@ body.play #stage-tools { display: none; }
 #scenes { flex: none; display: flex; gap: 8px; overflow: auto hidden; padding: 4px 4px 12px; margin: -4px -4px 0; scroll-padding: 0 4px; scrollbar-width: none; }
 #scenes::-webkit-scrollbar { display: none; }
 .card { position: relative; flex: none; width: var(--s); height: var(--s); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 3px 0; border: 2px solid var(--d); border-radius: 12px; background: #fff; color: var(--ink); }
+.card[data-sort] { touch-action: none; -webkit-touch-callout: none; }
 .card img { flex: none; width: calc(var(--s) - 58px); height: calc(var(--s) - 58px); object-fit: contain; pointer-events: none; }
 .card span { max-width: 100%; font-size: 14px; line-height: 18px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card i, .card small { font-size: 11.5px; line-height: 14px; font-style: normal; color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -223,7 +224,7 @@ body.play #stage-tools { display: none; }
 #locate:disabled { opacity: .64; cursor: default; }
 #locate-who { max-width: 6em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #locate-who:empty { display: none; }
-@container (max-width: 384px) { #locate-who { display: none; } }
+@container (max-width: 480px) { #locate-who { display: none; } }
 @container (max-width: 330px) { #box-title:has(#clone-total:not(:empty)) ~ #flag-scene span { display: none; } }
 @container (max-width: 275px) {
   #flag-scene span { display: none; }
@@ -821,10 +822,32 @@ textarea.la-note-label { outline: 0; border-radius: 5px; box-shadow: inset 0 0 0
 .block-map canvas { width: min(180px, 30vw); height: auto; cursor: crosshair; touch-action: none; }
 .la-sheet .block-map { display: none; }
 
-.place-copies { width: min(680px,94vw); }
-.copy-line { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 10px 0; border-top: 1px solid #0002; }
-.copy-line b { overflow-wrap: anywhere; }
-.copy-line select.field { width: auto; min-width: 92px; max-width: 45%; flex: 1; height: 36px; padding: 3px 6px; }
-.copy-line button.btn { padding: 6px 10px; }
+/* Copies stay beside the stage. The strip follows actor identity and never covers the canvas. */
+.copy-tray, .show-copies #scenes, .show-copies #sprites { display: none; }
+.show-copies .copy-tray { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px; overflow: auto; background: var(--l); border: 2px solid var(--d); border-radius: 9px; }
+.copy-top, .copy-foot { display: flex; align-items: center; gap: 7px; min-height: 36px; font-size: 13px; }
+.copy-top small { flex: 1; font-size: 12px; color: var(--d); }
+.copy-top select { width: 45%; }
+.copy-foot select { flex: 1; }
+.copy-tray select, .copy-foot button { height: 36px; min-width: 0; font: inherit; font-weight: 600; color: var(--ink); padding: 0 7px; border: 1px solid var(--m); background: white; border-radius: 9px; }
+.copy-foot .delete-copy { color: #a42e24; }
+.copy-strip { flex: none; display: flex; gap: 8px; overflow: auto; padding: 4px; scrollbar-width: thin; }
+.copy-tile { flex: 1 0 76px; max-width: 92px; display: grid; align-content: center; justify-items: center; min-width: 0; height: 100px; gap: 2px; font-size: 13px; border: 2px solid var(--m); border-radius: 12px; background: white; }
+.copy-tile { touch-action: none; -webkit-touch-callout: none; }
+.copy-tile img { width: 46px; height: 46px; object-fit: contain; pointer-events: none; }
+.copy-tile small { color: var(--soft); }
+.new-copy { position: sticky; left: 4px; z-index: 1; border: 2px dashed var(--d); color: var(--d); font-weight: bold; }
+.new-copy b { font-size: 28px; line-height: 42px; }
+.copy-tile[aria-pressed="true"] { border-color: var(--ink); outline: 3px solid #ffd43b; background: #fff8d9; }
+.actor-name { display: none; }
+.actor-name span { overflow: hidden; text-overflow: ellipsis; }
+.editing .actor-name:not(:empty) { display: flex; justify-content: center; flex: 1; gap: 3px; text-align: center; margin-inline: 4px; font-size: 13px; font-weight: 650; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#stage.placing-copy { cursor: crosshair; outline: 3px dashed #d29000; }
+@container (max-width: 340px) {
+  .show-copies .copy-tray { padding: 6px; gap: 4px; }
+  .copy-foot, .copy-tray select, .copy-foot button { font-size: 12px; padding-inline: 3px; }
+  .copy-tile { flex-basis: 70px; }
+  #bin { width: 32px; }
+}
 #instances { background: #fff6c4; padding-inline: 6px; }
 @container (max-width: 360px) { #locate-who { max-width: 3em; } #flag-scene span { display: none; } }
