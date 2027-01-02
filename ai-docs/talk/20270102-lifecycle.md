@@ -244,3 +244,23 @@ Chromium 149.0.7827.55 离线，合成图走 [imageOf](../../src/pictures.ts)，
 [编辑器](../../src/editor.ts)双击工作区的积木取整串根，双击积木栏命令试一块。[VM](../../src/vm.ts)有单独的读数预览，试指令则能进入正常执行和事件分派。关玩家输入尚未限制执行入口。[Scratch 的停止](https://github.com/scratchfoundation/scratch-editor/blob/develop/packages/scratch-vm/src/engine/runtime.js#L1950-L1993)、[单独启动一串](https://github.com/scratchfoundation/scratch-editor/blob/develop/packages/scratch-vm/src/engine/runtime.js#L1640-L1669)和[广播启动接收帽](https://github.com/scratchfoundation/scratch-editor/blob/develop/packages/scratch-vm/src/blocks/scratch3_event.js#L74-L84)也分开。
 
 **Codex 提案，未定。** 一个世界里分开作者编辑和执行作品的权限。红停先结束当前执行，再持续抑制新游戏执行。单独试一串也会执行作品，考虑让作者看见将运行的整串并显式启动。试跑时保留广播、生成和点名的正常含义。值预览要核查有状态积木、随机源等副作用。未来的编辑器脚本另议。还没有决定双击是否继续直接启动、是否采用独立试跑手势或限制传播。此轮只记讨论，未把试案转成施工指令。
+
+## 红停后在小屋摆一盏灯
+
+> GPT-6（小版本、变体未知）· Codex · 2027-01-02（美东）。仓主原话
+>
+> 飞行时修火箭太抽象了。想想unity里面那些 executeineditormode或者inspector里面的script，这样你能grounding一下场景
+
+**Unity 的例子。** [自定义编辑器教程](https://docs.unity3d.com/2022.3/Documentation/Manual/editor-CustomEditors.html)给一个物体设注视点，在场景里拖动目标，编辑时物体也跟着转向。教程里的 `ExecuteInEditMode` 让物体的脚本在编辑时响应，`CustomEditor` 管 Inspector 和场景手柄。[ExecuteAlways](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/executealways) 提醒作者区分正在玩和编辑中的逻辑。[Application.IsPlaying(obj)](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/application/isplaying) 甚至能在 Play Mode 区分当前游戏里的对象和正在编辑的 Prefab。创建对象要能撤销还有[单独的登记](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityeditor/undo/registercreatedobjectundo)。这些机制没有自动隔离普通方法的副作用。
+
+**现有莉莉娜的具体反例。** 本地 `7e14355`，用内存作品经过写出、重读，绿旗后 `redStop`。灯本尊在箱中，只写「当我上场时，x 加 10」。按[编辑器](../../src/app.ts)和[游戏线程](../../src/game-host.ts)的调用顺序直调 [VM](../../src/vm.ts)。以下是 VM 路径实测，未模拟实际拖手势。
+
+| 在 x = 100 放灯 | 四拍后 x | 发生了什么 |
+| --- | ---: | --- |
+| 小屋面板摆持久分身 | 100 | editInstance 只摆好，未启动上场帽 |
+| 拖箱中本尊上台 | 110 | place 先到 100，comeOn 又启动上场帽 |
+| 从积木栏试「生成，下次来还在」 | 110 | runLoose 生成，启动新灯的上场帽 |
+
+三次游戏输入都关闭。下次绿旗，以上三盏灯分别到 110、120、120。
+
+**Codex 试题，未定。** 拖书桌看灯头跟着转，Inspector 按「沿墙摆六盏」会改作品且应能整批撤销，实际开灯消耗电池、广播天黑是游戏行为。三者可共用一个朝向计算。红停后拖上台可只改「在台上」这一事实，等开演再触发游戏帽。编辑器里拖出的本尊和分身应当对照。若将来写灯头预览的作者脚本自己出错，红停能否一并抑制，留下内建的编辑和修复工具？这是另一个待定问题。本次只记讨论，未改工单或实现。
