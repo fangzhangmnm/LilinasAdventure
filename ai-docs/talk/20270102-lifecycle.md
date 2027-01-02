@@ -228,3 +228,19 @@ Chromium 149.0.7827.55 离线，合成图走 [imageOf](../../src/pictures.ts)，
 **Codex 整理。** 世界和已经发生的修改可以保留，当前脚本取消，不从等待处续跑。要把「这一下手势归谁」与「游戏可否自己启动」分开。试玩中切去摆放仍能边跑边改，红停后则由作者决定下一次执行。作者明确试一串积木和作品自行监听外部事件可以分开。怎样重新放行、试跑能引发哪些连带动作、将来怎样执行专门的编辑器脚本，均非本次逐项定案。红停也不承诺撤回此前的自我修改，恢复作品另看复位和备份。
 
 **参照与现状。** [Unity ExecuteAlways](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/executealways) 允许特定脚本在编辑时运行，文档提醒区分正在玩的对象和编辑对象。莉莉娜 [ux 46](../workorders/ux.md#第-46-刀) 已经分开指针输入。world 2 在 `9e9ebee` 做了停止与清场分离。长按问题见上一节，仍须覆盖新按键、触屏、手柄、设备输入和异步返回。
+
+## 红停以后双击一下
+
+> GPT-6（小版本、变体未知）· Codex · 2027-01-02（美东）。仓主原话，接上一节。
+
+> 关键是我们现在的架构即使红停做严了，还是一架带magneto的螺旋桨飞机，孩子可能双击了一下一个什么就一大块突然活过来了。这么说红停也许更像一个抑制器，限位器，而不只是断网
+> 妈妈来了你们都不许动
+> 或者失控的时候都停下来停下来
+> 后者比较像scratch原版的语义
+> 关键是我们没有editor和gameplay两个域
+
+**新反例。** 1b1d496 上叠加 world 7 施工中改动，隔离 Chromium 加载本地 `lilinas-adventure-239e3bdf71c8.mjs`。在「广播」下面接「x 增加 1」，三顶接收帽各生成一只分身。红停后双击下方的移动块，分身数从 0 变 3。再红停仍是 3，符合保留现场。在 VM 另测三只出生后各自每拍 x 加 1。在 `redStop()` 后输入关闭的状态，从 `toggleStack` 或 `runLoose` 试广播，第 6 拍三只 x 都是 6，第 24 拍都是 24。发送者早已跑完。没有新按键也会启动。
+
+[编辑器](../../src/editor.ts)双击工作区的积木取整串根，双击积木栏命令试一块。[VM](../../src/vm.ts)有单独的读数预览，试指令则能进入正常执行和事件分派。关玩家输入尚未限制执行入口。[Scratch 的停止](https://github.com/scratchfoundation/scratch-editor/blob/develop/packages/scratch-vm/src/engine/runtime.js#L1950-L1993)、[单独启动一串](https://github.com/scratchfoundation/scratch-editor/blob/develop/packages/scratch-vm/src/engine/runtime.js#L1640-L1669)和[广播启动接收帽](https://github.com/scratchfoundation/scratch-editor/blob/develop/packages/scratch-vm/src/blocks/scratch3_event.js#L74-L84)也分开。
+
+**Codex 提案，未定。** 一个世界里分开作者编辑和执行作品的权限。红停先结束当前执行，再持续抑制新游戏执行。单独试一串也会执行作品，考虑让作者看见将运行的整串并显式启动。试跑时保留广播、生成和点名的正常含义。值预览要核查有状态积木、随机源等副作用。未来的编辑器脚本另议。还没有决定双击是否继续直接启动、是否采用独立试跑手势或限制传播。此轮只记讨论，未把试案转成施工指令。
