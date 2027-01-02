@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- GPT-6（小版本、变体未知）· Codex · 2027-01-02（美东）。独立的接线思想实验。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一个口接两条线 · 莉莉娜</title>
+<style>
+  * {box-sizing:border-box}
+  body {background:#f9f7f1;color:#203236;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+  main {max-width:960px;margin:auto;padding:clamp(14px,4vw,38px)}
+  header,.actions,nav,footer {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  header,footer {justify-content:space-between;color:#566862;font-size:14px}
+  header {padding-bottom:10px;border-bottom:1px solid #b6c9bf}
+  h1 {font-size:clamp(25px,4vw,35px);line-height:1.3;margin:20px 0 6px}
+  p {margin:6px 0 12px}
+  .paper {display:grid;grid-template-columns:1.15fr 1fr;margin-top:18px;background:white;border:1px solid #bed1c7;border-radius:15px;overflow:hidden}
+  figure {margin:0;align-content:center;background:radial-gradient(#ccd8d4 1px,transparent 1.1px) 0 0 / 16px 16px}
+  svg {width:100%;display:block}
+  svg text {font-weight:600;fill:#223942;font-size:16px}
+  .wire {fill:none;stroke:#21695a;stroke-width:4;stroke-linecap:round}
+  .dangling {stroke:#a04626;stroke-dasharray:8 9}
+  .plate {stroke-width:2;stroke:#257969;fill:#c1ede0}
+  .port {stroke:#205b56;stroke-width:3;fill:white}
+  .grey .plate {stroke:#687885;fill:#e1e6ea}
+  .grey .port {stroke:#687885}
+  .absent .plate {stroke:#b46949;stroke-dasharray:4 6;fill:#fff3e9}
+  .absent .port {stroke:#b46949}
+  aside {border-left:1px solid #cad8d2;padding:20px;background:#f3f7f4}
+  #title {font-size:19px;display:block;margin-top:12px;color:#145c4e}
+  #title.warn {color:#994523}
+  .actions {margin-top:14px;gap:10px 20px}
+  button,label {cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;color:inherit}
+  button {background:white;border:1px solid #abc3b8;border-radius:8px;min-height:42px;padding:5px 11px}
+  nav {gap:5px}
+  nav button {padding:5px 9px;font-size:14px}
+  button[aria-pressed=true],#branch {background:#195f53;color:white;border-color:#195f53}
+  button:hover {box-shadow:0 2px 4px #294b3c35}
+  label {gap:6px;min-height:36px}
+  input {width:19px;height:19px;accent-color:#195f53}
+  :focus-visible {outline:3px solid #b96623;outline-offset:3px}
+  small,#feedback {font-size:14px;color:#536662}
+  pre {padding:14px 18px;color:#eef8f6;background:#203136;overflow:auto;font:14px/1.7 ui-monospace,monospace;border-radius:10px;margin:10px 0}
+  .bad {color:#ffb993}
+  details {margin:20px 0 10px}
+  summary {cursor:pointer}
+  footer {border-top:1px solid #baccc4;padding-top:12px;margin-top:20px}
+  @media(max-width:740px) { .paper {grid-template-columns:1fr} aside {border:0;border-top:1px solid #cad8d2;padding:14px} svg {max-height:240px} }
+</style>
+<main>
+  <header><b>莉莉娜的冒险　/　积木原稿</b><span>接线实验　·　2027 年 1 月 2 日</span></header>
+  <h1>一个口能接两条线吗？</h1>
+  <p>先接上。再把这张纸分别交给三种读者。切换读法时，下面的原稿一个字也不动。</p>
+  <div class="paper">
+    <figure><svg viewBox="0 0 412 252" role="img" aria-label="A 的 p 端与 B 的 q 端相连，第二条线可接到 C 的 r 端">
+      <path id="ab" class="wire" d="M116 126 C209 126 199 61 294 61"/>
+      <path id="ac" class="wire" d="M116 126 C209 126 199 191 294 191"/>
+      <g transform="translate(26 96)">
+        <rect class="plate" width="90" height="60" rx="10"/>
+        <text x="20" y="36">A</text><text x="63" y="35">p</text><circle class="port" cx="90" cy="30" r="7"/>
+      </g>
+      <g id="b" transform="translate(294 31)">
+        <rect class="plate" width="90" height="60" rx="10"/>
+        <text x="54" y="36">B</text><text x="15" y="35">q</text><circle class="port" cy="30" r="7"/>
+      </g>
+      <g transform="translate(294 161)">
+        <rect class="plate" width="90" height="60" rx="10"/>
+        <text x="54" y="36">C</text><text x="15" y="35">r</text><circle class="port" cy="30" r="7"/>
+      </g>
+      <text id="label" x="340" y="116" text-anchor="middle"></text>
+    </svg></figure>
+    <aside>
+      <nav aria-label="选择读法"><button>神经网络</button><button>张量网络</button><button>量子线路</button></nav>
+      <div role="status"><b id="title"></b><p id="reason"></p></div>
+      <small>只检查图中几个口的接法。方向和用途由这三种示例读法指定，换一套规则还可以有不同答案。</small>
+    </aside>
+  </div>
+  <div class="actions">
+    <button id="branch"></button>
+    <label><input type="checkbox" id="unknown">卸下 B 的供应商</label>
+    <label><input type="checkbox" id="damage">弄坏 B 所在的行</label>
+  </div>
+  <details open>
+    <summary>一个肚子里的 JSON Lines　·　示意写法</summary>
+    <pre id="raw"></pre>
+    <div id="feedback" role="status"></div>
+  </details>
+  <p>试着弄坏第二行，再拔掉接往 C 的线。A、C 和指往 B 的线仍在，橙色虚框按线头上的地址画出。修回那行，线又能找到 B。</p>
+  <footer>GPT-6（小版本、变体未知）· Codex　/　讨论小样<span>内存演示，未调用语言编译器或读写用户文件</span></footer>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const modes = [...document.querySelectorAll("nav button")];
+  const descriptions = [
+    ["同一个值可以用两次","p 是一次调用的输出，q 和 r 各读一次。这里没有多算一遍 A，也没有复制出第二份权重。"],
+    ["这个轴已经配过对","在普通两两缩并的读法里，p 和 q 已经配对。要让三个张量共用一个指标，需要另写三方关系或显式加一个复制张量。"],
+    ["一根量子位线分叉了","若两条线都要各自拿走同一个未知量子态，这个接法不成立。想让 B、C 先后作用于同一个量子位，就明确写出先后。"]
+  ];
+  const singles = ["p 的输出只交给 q。","p 与 q 配成一对，r 是空着的外腿。轴的维数仍须匹配。","p 到 q 延续一根量子位线。这里只检查它没有分叉。"];
+  let mode = 0, branch = true;
+  function draw() {
+    modes.forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===mode)));
+    const lines = [
+      '{"block":"A","kind":"a","ports":["p"]}',
+      '{"block":"B","kind":"b","ports":["q"]}',
+      '{"block":"C","kind":"c","ports":["r"]}',
+      '{"wire":[["A","p"],["B","q"]]}'
+    ];
+    if(byId("damage").checked) lines[1]=lines[1].slice(0,-1);
+    if(branch) lines.push('{"wire":[["A","p"],["C","r"]]}');
+    const rows=[], raw=byId("raw");
+    raw.replaceChildren();
+    for(const line of lines) {
+      const span=document.createElement("span");
+      span.textContent=line+"\n";
+      try {rows.push(JSON.parse(line))} catch {span.className="bad"}
+      raw.append(span);
+    }
+    const hasB=rows.some(r=>r.block==="B"), grey=byId("unknown").checked;
+    const fanout=rows.filter(r=>r.wire?.some(([id,port])=>id==="A"&&port==="p")).length>1;
+    byId("b").setAttribute("class",!hasB?"absent":grey?"grey":"");
+    byId("ab").setAttribute("class",hasB?"wire":"wire dangling");
+    byId("label").textContent=!hasB?"只知地址":grey?"灰积木":"";
+    byId("ac").style.display=fanout?"":"none";
+    byId("branch").textContent=fanout?"拔掉接往 C 的线":"再接到 C";
+    const [title,reason]=!hasB?["缺了 B 的记录","线里还写着 B.q。读者能列出断点，无法确定 B 的内容。其余记录仍可编辑。"]:
+      grey?["B 的定义不在","原稿写着 B 和它的口 q，能画也能拆。这个示例读者缺了 B 的解释，暂时不能编译整段。"]:
+      fanout?descriptions[mode]:["这个端点没有冲突",singles[mode]];
+    byId("title").textContent=title;
+    byId("title").className=(!hasB||grey||(fanout&&mode!==0))?"warn":"";
+    byId("reason").textContent=reason;
+    byId("feedback").textContent="读出 "+rows.length+" / "+lines.length+" 行。"+(!hasB?"第二行原文仍在。":grey?"供应商缺席，原稿没变。":"每一行都能解开。");
+  }
+  modes.forEach((button,i)=>button.onclick=()=>{mode=i;draw()});
+  byId("branch").onclick=()=>{branch=!branch;draw()};
+  byId("damage").onchange=byId("unknown").onchange=draw;
+  draw();
+</script>
+</html>
