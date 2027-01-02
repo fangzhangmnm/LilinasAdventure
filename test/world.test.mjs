@@ -264,3 +264,33 @@ test("two concurrent waiters restart the same hat, copy of the hat has its own b
   const {vm,read,tick,warnings}=play(p);vm.greenFlag();tick(12);
   assert.deepEqual([read("a"),read("last"),read("z"),read("end"),vm.running,warnings],[8,8,1,1,false,[]]);
 });
+
+import {jump} from "../experiments/world.mjs";
+test("jump: a single pop, jump and score on every downward contact, even if the animation moves first",()=>{
+  for(const direct of [true,false]) for(const early of [true,false]) for(const overlap of [false,true]){
+    const {p,vm,tick,sounds,warnings,read}=play(jump({direct,early,overlap}));
+    const [hammer,girl,tile,layer,title,round]=p.sprites;
+    vm.greenFlag();tick();vm.clickSprite(vm.sprite(hammer.id));tick();
+    const log=[];
+    for(let frame=1;frame<=85;frame++){
+      tick();if(read("count")>log.length)log.push([frame,read("score"),read("jumps"),read("pops"),sounds.length]);
+    }
+    if(!early) console.log({direct,overlap,log});
+    assert.deepEqual(warnings,[]);
+    assert.ok(log.length>=3);
+    log.forEach(([, ...row],i)=>assert.deepEqual(row,[i===0||overlap?1:2,i+1,i+1,i+1]));
+    vm.keyDown("right");tick(70);vm.keyUp("right");
+    const best=overlap?1:2;
+    assert.deepEqual([vm.sprite(title.id).onStage,vm.sprite(round.id).onStage,read("record"),vm.sprite(hammer.id).bubble,vm.sprites.filter(q=>q.clone).length],[true,false,best,"点锤子开局 · 纪录 "+best,0]);
+    vm.clickSprite(vm.sprite(hammer.id));tick(3);
+    assert.deepEqual([read("score"),read("count"),read("record")],[0,0,best]);
+    tick(12);assert.equal(read("score"),1);
+    vm.keyDown("right");tick(50);assert.equal(read("record"),best);
+    assert.deepEqual(warnings,[]);
+  }
+});
+test("the number reported at contact survives the responding platform leaving",()=>{
+  const {p,vm,tick,sounds,read,warnings}=play(jump({retire:true,early:true}));
+  vm.greenFlag(p.sprites[5].id);tick(17);
+  assert.deepEqual([vm.sprites.filter(s=>s.clone).length,read("score"),read("jumps"),sounds.length,warnings],[1,1,1,1,[]]);
+});

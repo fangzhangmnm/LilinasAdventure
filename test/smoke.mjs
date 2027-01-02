@@ -6465,5 +6465,66 @@ both("msgworld", async touch=>{
   assert.equal(await ws(".event_broadcastwait > .la_text").count(),1);
   assert.deepEqual(errors,[]); await context.close();
 });
+async function worldEditor(touch,name) {
+  const u=await open({width:1360,height:900},touch,"zh-CN",process.env.WORLD_URL||server.url);
+  const {page,tap,hand,saved,errors}=u;
+  page.setDefaultTimeout(6500);
+  const idle=(n=780)=>page.waitForTimeout(n);
+  const press=sel=>tap(page.locator(sel));
+  const load=async text=>{
+    await u.openText(text);
+    if(await page.locator("dialog[open] .btn.danger").count()){await press("dialog[open] .btn.danger");await idle(920);}
+    assert.equal(await page.locator("dialog[open]").count(),0,(await page.locator("dialog[open]").allTextContents()).join()+errors.join());
+  };
+  const download=async()=>{
+    const [d]=await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    const text=await readFile(await d.path(),"utf8");
+    assert.equal(JSON.parse(text).formatVersion,"1.103.0");
+    return text;
+  };
+  const stage=async(x=0,y=0)=>{
+    const r=await page.locator("#stage").boundingBox();
+    await hand.press({x:r.x+(x/480+.5)*r.width,y:r.y+(.5-y/360)*r.height},80);
+  };
+  const ws=css=>page.locator(".blocklySvg > .blocklyWorkspace "+css);
+  const number=async(l,n)=>{
+    const r=await l.boundingBox();
+    await hand.press({x:r.x+r.width/2,y:r.y+r.height/2});await idle(330);
+    if(await page.locator("dialog[open] input").count()){
+      await page.locator("dialog[open] input").fill(String(n));await press("dialog[open] .main");
+    } else {await page.keyboard.press("Control+a");await page.keyboard.type(String(n));await page.keyboard.press("Enter");}
+    await idle();
+  };
+  const card=async name=>{await tap(page.locator("#sprites .card",{hasText:name}));await idle(400);};
+  const turn=async name=>{await tap(page.locator("#scenes .tab",{hasText:name}));await idle(450);};
+  const now=async()=>{await idle();return saved();};
+  const value=(p,id)=>p.variables.find(v=>v.id===id).value;
+  await load(await readFile("experiments/outputs/world-"+name+".json","utf8"));
+  return {...u,press,idle,download,load,stage,ws,number,card,turn,now,value};
+}
+both("jumpworld", async touch=>{
+  const u=await worldEditor(touch,"jump");
+  const {page,errors,context,press,idle,download,load,stage,ws,number,card,turn,now,value}=u;
+  await turn("一局");await card("铺台阶的");
+  assert.equal(await ws(".event_received > .la-tile").count(),2,JSON.stringify(errors));
+  await number(ws(".control_cloneabsolute > .la_number").last(),3);
+  const played=async()=>{
+    const start=await page.evaluate(()=>window.heard.length);
+    await press("#flag");await idle(450);await stage();
+    await page.waitForFunction(n=>window.heard.length>=n+3,start,{timeout:8000});
+    await page.keyboard.down("ArrowRight");await press("#stop");await page.keyboard.up("ArrowRight");
+    const p=await now(), q=p.sprites.find(s=>s.name==="莉莉娜"), heard=await page.evaluate(()=>window.heard.length)-start;
+    const counts=["score","jumps","pops","count"].map(k=>value(p,k));
+    console.log("jump",page.url(),touch,counts,heard,q.x,q.y,errors);
+    assert.deepEqual(counts,[3,heard,heard,heard]);
+    const pose=async()=>{const s=(await now()).sprites.find(s=>s.id===q.id);return [s.x,s.y];};
+    await page.keyboard.press("ArrowRight");await stage(q.x,q.y);
+    assert.deepEqual(await pose(),[q.x,q.y]);
+    await u.stageView("game");await idle(330);await stage(q.x,q.y);
+    assert.deepEqual(await pose(),[q.x,q.y+36]);await press("#stop");
+  };
+  await played();const text=await download();await load(text);await played();
+  assert.deepEqual(errors,[]);await context.close();
+});
 process.exitCode = await run(parts, process.argv.slice(2));
 server.close();
