@@ -556,7 +556,12 @@ export declare class Vm {
     /** What a block puts into a variable, as it is. When that is not what the variable was said to hold, it is said. */
     private into;
     private changeList;
-    /** A legal but absent position returns null only for the branch. Invalid inputs have no result in either form. */
+    private dictionary;
+    private key;
+    private changeDict;
+    /** A retained actor keeps its definition even after leaving. Acting is checked at the command itself. */
+    private matchRole;
+    /** A valid miss returns null only for a branch. Invalid inputs have no result in either form. */
     private lookup;
     /** Which one is meant; null, and that is said: there is none. */
     private placeIn;

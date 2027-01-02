@@ -34,7 +34,7 @@ export declare const WHICH = "ACTION", WITH = "WITH_";
 /** How many values a CALL_ACTION hands over. */
 export declare const givesOf: (b: BlockState) => number;
 /** Kinds the author can declare on either side of the call. */
-export declare const PORT_TYPES: readonly ["number", "text", "boolean", "actor", "list"];
+export declare const PORT_TYPES: readonly ["number", "text", "boolean", "actor", "list", "dict"];
 export type PortType = (typeof PORT_TYPES)[number];
 /** A general input accepts any value. Outputs are always named and typed. */
 export type ParamKind = "value" | PortType;
@@ -76,7 +76,7 @@ export declare const isParam: (p: Part) => p is Param;
 export declare const paramsOf: (p: {
     parts: readonly Part[];
 }) => Param[];
-/** A bare socket for actors, lists and a truth value without a default. */
+/** A bare socket for actors, collections and a truth value without a default. */
 export declare function editorFor(q: Param): BlockState | undefined;
 /** An existing numeric literal also fits the ordinary typing slot. Preserve its exact state on undo. */
 export declare const editorKind: (type?: string) => string | undefined;

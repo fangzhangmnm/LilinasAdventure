@@ -37,14 +37,14 @@ export const WHICH = "ACTION", WITH = "WITH_";
 /** How many values a CALL_ACTION hands over. */
 export const givesOf = (b: BlockState): number => Number(obj(b.extraState)?.gives);
 /** Kinds the author can declare on either side of the call. */
-export const PORT_TYPES = ["number", "text", "boolean", "actor", "list"] as const;
+export const PORT_TYPES = ["number", "text", "boolean", "actor", "list", "dict"] as const;
 export type PortType = (typeof PORT_TYPES)[number];
 /** A general input accepts any value. Outputs are always named and typed. */
 export type ParamKind = "value" | PortType;
 const isPortType = (kind: unknown): kind is PortType => PORT_TYPES.some((k) => k === kind);
 /** Values other than booleans share the round parameter reporter. */
 const ROUND = "argument_reporter_string_number";
-export const PARAM_BLOCK: Readonly<Record<ParamKind, string>> = { value: ROUND, number: ROUND, text: ROUND, actor: ROUND, list: ROUND, boolean: "argument_reporter_boolean" };
+export const PARAM_BLOCK: Readonly<Record<ParamKind, string>> = { value: ROUND, number: ROUND, text: ROUND, actor: ROUND, list: ROUND, dict: ROUND, boolean: "argument_reporter_boolean" };
 export const isParamBlock = (type: string): boolean => type === PARAM_BLOCK.value || type === PARAM_BLOCK.boolean;
 /** Sockets of a call are called this and then the id of the parameter. */
 export const ARG = "ARG_";
@@ -75,7 +75,7 @@ export interface Procedure {
 export const isParam = (p: Part): p is Param => "param" in p;
 export const paramsOf = (p: { parts: readonly Part[] }): Param[] => p.parts.filter(isParam);
 
-/** A bare socket for actors, lists and a truth value without a default. */
+/** A bare socket for actors, collections and a truth value without a default. */
 export function editorFor(q: Param): BlockState | undefined {
   if (q.default !== undefined) return shadowFor(q.default);
   return q.kind === "value" || q.kind === "text" || q.kind === "number" ? shadowFor("") : undefined;
@@ -141,7 +141,7 @@ function readParts(list: unknown): Part[] {
     if (p.param === undefined) return typeof p.text === "string" ? { text: p.text } : bad("has a label that is not text");
     if (!word(p.param) || !word(p.name) || !p.name.trim() || (p.kind !== "value" && !isPortType(p.kind))) return bad("has a broken parameter");
     const usual = p.default;
-    if (usual !== undefined && (typeof usual !== (p.kind === "boolean" ? "boolean" : "string") || usual === "" || p.kind === "actor" || p.kind === "list" || (p.kind === "number" && typeof readTyped(String(usual)) !== "number"))) return bad("has a parameter whose default is not one");
+    if (usual !== undefined && (typeof usual !== (p.kind === "boolean" ? "boolean" : "string") || usual === "" || p.kind === "actor" || p.kind === "list" || p.kind === "dict" || (p.kind === "number" && typeof readTyped(String(usual)) !== "number"))) return bad("has a parameter whose default is not one");
     return { param: p.param, name: p.name, kind: p.kind, ...(usual === undefined ? {} : { default: usual as string | boolean }) };
   });
   const ids = parts.filter(isParam).map((p) => p.param);

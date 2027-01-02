@@ -18,7 +18,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, AXIS_NAME, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, SUBS, HABITS, IF, IF_ITEM, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SEQUENCE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ANY_CATEGORY, AT, AXIS_NAME, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, SUBS, HABITS, IF, IF_ITEM, IF_KEY, IF_ROLE, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SEQUENCE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
 import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
@@ -33,6 +33,7 @@ import { ownFile } from "./own-files.ts";
 import { styleOfScience } from "./both-blocks.ts";
 import { type Item, STANDS, SUPPLIERS, type Shelf, originOf, standOfCurve, standOfFn } from "./shelves.ts";
 import { changeTarget, registerSpawnBlocks } from "./spawn-blocks.ts";
+import type { Mark } from "./dummy-looks.ts";
 import { registerDummies } from "./dummies.ts";
 import { registerForBlocks } from "./for-blocks.ts";
 import { registerSumBlocks } from "./sum-blocks.ts";
@@ -103,7 +104,8 @@ class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
     const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
     const held = { value: "" };
-    const field = new MenuField(() => {
+    const Field = (options as { role?: boolean }).role ? RoleField : MenuField;
+    const field = new Field(() => {
       const own = [...(o.fixed ?? []), ...menus[o.menu](held.value)], list = [...(o.of ? withOthers(o.of, held.value, own) : own), ...(o.retired ?? []).filter(([, v]) => v === held.value), ...(o.tail ?? [])];
       return list.length ? list : [["-", NOTHING]];
     });
@@ -142,6 +144,17 @@ class MenuField extends Blockly.FieldDropdown {
       if (id !== null && !this.getSourceBlock()?.isDeadOrDying()) this.setValue(id);
     });
   }
+}
+
+/** Click to select the definition, drag the same name to read the matched instance. */
+class RoleField extends MenuField {
+  private dot = "●";
+  showMark(mark: Mark | null): void {
+    const dot = ["●", "○", "◉", "◎"][Math.min(3, mark && "spot" in mark ? mark.spot : 0)]!;
+    if (dot !== this.dot) { this.dot = dot; this.forceRerender(); }
+  }
+  override initView(): void { super.initView(); this.getSvgRoot()?.classList.add("la-tile"); }
+  protected override getDisplayText_(): string { return `${this.dot} ${super.getDisplayText_()}`; }
 }
 
 /** A number, or a fraction or a complex number that stays as it was typed: 7/7 is easier to tune than 1, and i is i. In a place of a table, left empty, it is taken away; Tab goes to the next place. */
@@ -336,6 +349,8 @@ const DEFS: Json[] = [
   def("control_forever", "control", "end", T.blocks.control_forever, [eol, paces(), { type: "input_dummy", name: PACE_LINE }, body("DO")], paced),
   // their branches come and go: branch-blocks.ts.
   def(IF, "control", "do", T.blocks.control_if, [value("COND", "Boolean")], { mutator: "la_branches" }),
+  def(IF_KEY, "control", "do", T.blocks.control_ifkey, [value("DICT"), value("KEY"), { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
+  def(IF_ROLE, "control", "do", T.blocks.control_ifrole, [value("WHO"), { ...target(), role: true }, { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
   def(IF_ITEM, "control", "do", T.blocks.control_ifitem, [value("LIST"), value("INDEX"), { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
   def(SWITCH, "control", "do", T.blocks.control_switch, [value("VALUE")], { mutator: "la_branches" }),
   def("control_interruptible", "message", "do", T.blocks.control_interruptible, [message, eol, body("DO")]),
@@ -553,6 +568,11 @@ const DEFS: Json[] = [
   def(CONSTANT_BLOCK, "constant", "number", "%1", [constant]),
   def("data_setcell", "state", "do", T.blocks.data_setcell, [cell, value("VALUE")]),
   def("data_changecell", "state", "do", T.blocks.data_changecell, [cell, value("VALUE")]),
+  def("dict_empty", "state", "number", T.blocks.dict_empty),
+  def("dict_set", "state", "do", T.blocks.dict_set, [cell, value("KEY"), value("VALUE")]),
+  def("dict_length", "state", "number", T.blocks.dict_length, [value("DICT")]),
+  def("dict_item", "state", "number", T.blocks.dict_item, [value("DICT"), value("KEY")]),
+  def("dict_delete", "state", "do", T.blocks.dict_delete, [cell, value("KEY")]),
   def("list_empty", "state", "number", T.blocks.list_empty),
   def("list_add", "state", "do", T.blocks.list_add, [value("VALUE"), cell]),
   def("list_length", "state", "number", T.blocks.list_length, [value("LIST")]),

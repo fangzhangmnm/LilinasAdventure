@@ -1,3 +1,4 @@
+import { type DictValue, type Key, type Pair } from "./dictionary.ts";
 import type { Dots } from "./table-picture.ts";
 import { type Complex, type Scalar, type Tensor } from "./tensor/index.ts";
 /** A complex number, or numbers along axes: a vector, a matrix. Plain numbers are never one of these. */
@@ -41,7 +42,8 @@ export type ItemValue = number | string | boolean | Many | Actor | Action | Pict
 export interface ListValue {
     readonly items: readonly ItemValue[];
 }
-export type Value = ItemValue | ListValue;
+export type Value = ItemValue | ListValue | DictValue;
+export declare const isCollection: (v: Value) => v is ListValue | DictValue;
 /** Also works before the tensor prototypes in a message have been restored. */
 export declare const isList: (v: Value) => v is ListValue;
 /** Runtime values only. A tensor that just crossed a thread is plain data until revived().
@@ -55,6 +57,9 @@ export declare function classify(v: Value): {
 } | {
     readonly kind: "boolean";
     readonly value: boolean;
+} | {
+    readonly kind: "dict";
+    readonly value: DictValue;
 } | {
     readonly kind: "list";
     readonly value: ListValue;
@@ -88,12 +93,10 @@ export declare const isPicture: (v: Value) => v is PictureValue;
 export declare function isMany(v: Value): v is Many;
 /** It has axes, so it does not go where one number is asked for. */
 export declare const hasAxes: (v: Value) => v is Tensor | Complex<Tensor>;
-/** Visit each occurrence in order, without copying the list or its items. */
+/** Visit each occurrence in order, without copying the collection or its items. */
 export declare function visitIn(v: Value, visit: (one: ItemValue) => void): void;
-/** Transform a single value or every occurrence in a fresh list. When writing another
-    representation, supply its list constructor too, including for the empty list. */
+export declare function mapIn<T, P, L, D>(v: Value, run: (one: ItemValue) => T, entry: (key: T, value: T) => P, list: (items: T[]) => L, dict: (pairs: P[]) => D): T | L | D;
 export declare function eachIn(v: Value, run: (one: ItemValue) => ItemValue): Value;
-export declare function eachIn<T, L>(v: Value, run: (one: ItemValue) => T, list: (items: T[]) => L): T | L;
 /** Start all the work together and keep the original order, whatever finishes first. */
 export declare function eachInAsync(v: Value, run: (one: ItemValue) => ItemValue | Promise<ItemValue>): Promise<Value>;
 /** What is written on that custom block right now; undefined: there is none any more. Whoever has the definitions says so. */
@@ -116,6 +119,8 @@ export declare const sizeText: (shape: readonly number[]) => string;
 /** Where there is room for a few letters only. */
 export declare function glance(v: Value): string;
 /** What it says when it is said, or put into text. */
+export declare const keyText: (key: Key) => string;
+export declare const pairText: ([key, value]: Pair, show?: typeof glance) => string;
 export declare const textOf: (v: Value) => string;
 /** Where in a text another one begins, in letters (code points), the first being 1; 0: nowhere. Capitals matter, and nothing at all is at the very beginning: as in Python. */
 export declare const findText: (text: string, what: string) => number;

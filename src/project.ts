@@ -145,7 +145,7 @@
 //   procedures_tell and procedures_can: { procedure: command id }, input WHO takes one actor. Only tell has ARG_ inputs and a site for its outputs.
 //     Tell may also have condition: "is" (field TARGET names a sprite definition) or "try" (can receive this command).
 //     With a condition, otherwise: true opens statement ELSE for a miss. Errors never take this branch.
-//   parts are { text } or { param: id, name, kind, default? }. kind is value, number, text, boolean, actor or list. Outputs are typed out parameters,
+//   parts are { text } or { param: id, name, kind, default? }. kind is value, number, text, boolean, actor, list or dict. Outputs are typed out parameters,
 //   never value, never with defaults. procedures_return uses { procedure: id } and ARG_ + output id. default: nonempty text or true or false; only where there is one,
 //     and what the parameter is when the call has no input for it. In a call the shadow for it is a la_text, or a la_truth: field IS, "true" or "false".
 //   procedures_call, procedures_tailcall: extraState { procedure: id of the definition } and one input per parameter, ARG_ and its id. A call whose definition
@@ -157,6 +157,9 @@
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
 //   control_while, control_dountil: inputs COND and DO. The first asks before every round and goes on at yes; the second does DO once, then asks after every round and stops at yes.
 //   control_stop with WHAT "all" and motion_gototarget to "_random_": not offered any more, and they do what they always did.
+//   dict_empty, dict_set (CELL, KEY, VALUE), dict_delete (CELL, KEY), dict_length (DICT), dict_item (DICT, KEY).
+//   A typed KEY stays text. A plugged-in number stays a number. No container can be a key or an item.
+//   control_ifkey uses DICT and KEY, control_ifrole uses WHO and the sprite definition id TARGET. Both bind a hit like control_ifitem.
 //   control_ifitem: LIST and INDEX as in list_item. A hit binds extraState.index to the item for DO only. If extraState.default is true,
 //     ELSE runs on a missing position. Bad inputs run neither arm. A failed direct read skips its consuming statement.
 //   control_if, control_switch: extraState { cases: ids, default: true }; what is not there is none of them, and without either there is no extraState. An if has the inputs COND and DO, a switch
@@ -226,6 +229,7 @@
 //   of it alone, so that two of them are told apart, and `of` the id of the sprite it was cloned from. Nothing can be read of it.
 //   Or { action, receiver }: the id of a custom block and a reference as above to the instance that will execute it.
 //   Or { image, pixelated, unitsPerPixel }: a picture, as they are of a costume, but never an SVG.
+//   Or { dict: [[key, value], ...] }: text, finite number or actor keys, single values. No nested containers.
 //   Or { list }: one after the other, any of the above, but no list.
 // created 2026-12-25 by Claude Code
 import { isTempo } from "./beat.ts";
@@ -245,20 +249,23 @@ import { CHANNEL, CHANNELS, LEAST_SECONDS, MOST_SECONDS, STEP } from "./scope.ts
 import { isSvg, readSvg } from "./svg.ts";
 import { TIMED_BLOCK, parametersOf } from "./timed.ts";
 import { type Complex, type Tensor, flat, fromFlat, fromParts, isComplex, shapeOf } from "./tensor/index.ts";
-import { type Actor, type ItemValue, type PictureValue, type Value, actorIn, classify, eachIn, readFraction, visitIn } from "./values.ts";
+import { type Pair, isKey as isDictKey, position } from "./dictionary.ts";
+import { type Actor, type ItemValue, type PictureValue, type Value, actorIn, classify, mapIn, readFraction, visitIn } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.94.0";
+export const FORMAT_VERSION = "1.95.0";
 
 /** The names of the inputs of a case are these and its id. */
-export const IF_ITEM = "control_ifitem";
+export const IF_ITEM = "control_ifitem", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";
+export const BINDINGS = [IF_ITEM, IF_KEY, IF_ROLE] as const;
+export const isBinding = (type: string): boolean => BINDINGS.some((t) => t === type);
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches { cases?: string[]; default?: true }
-export const isBranching = (type: string): boolean => type === IF || type === SWITCH || type === CHOOSE || type === IF_ITEM;
+export const isBranching = (type: string): boolean => type === IF || type === SWITCH || type === CHOOSE || isBinding(type);
 /** What is always there in one of them, besides the cases. */
-export const headOf = (type: string): readonly string[] => (type === IF_ITEM ? ["LIST", "INDEX", "DO"] : type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
+export const headOf = (type: string): readonly string[] => (type === IF_ITEM ? ["LIST", "INDEX", "DO"] : type === IF_KEY ? ["DICT", "KEY", "DO"] : type === IF_ROLE ? ["WHO", "DO"] : type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -539,7 +546,7 @@ export const NAME_BLOCK = "data_get";
 export const isCellBlock = (type: string): boolean => type === NAME_BLOCK;
 /** They change the list that is in a variable. */
 export const changesList = (type: string): boolean => type === "list_add" || type === "list_replace" || type === "list_delete";
-export const takesCell = (type: string): boolean => type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell" || changesList(type);
+export const takesCell = (type: string): boolean => type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell" || changesList(type) || type === "dict_set" || type === "dict_delete";
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
@@ -581,6 +588,19 @@ const anyNumber = (v: unknown): unknown => (isObj(v) && ["Infinity", "-Infinity"
 /** One of IMAGE_TYPES as a data: address. */
 const isEmbedded = (image: string): boolean => { const kind = IMAGE_TYPES.find((t) => image.startsWith(`data:${t};base64,`)); return !!kind && /^[A-Za-z0-9+/=]+$/.test(image.slice(`data:${kind};base64,`.length)); };
 function readValue(v: unknown, at: string): Value {
+  if (isObj(v) && "dict" in v) {
+    if ("list" in v) return fail(`${at} is both a dictionary and a list`);
+    const pairs = arr(v.dict, `${at} dictionary`).map((row, i): Pair => {
+      const here = `${at} dictionary row ${i}`;
+      if (!Array.isArray(row) || row.length !== 2) return fail(`${here} needs one key and one value`);
+      const key = readItem(row[0], `${here} key`);
+      if (!isDictKey(key)) return fail(`${here} has an invalid key`);
+      return [key, readItem(row[1], `${here} value`)];
+    });
+    const dict = { pairs };
+    for (const [i, [key]] of pairs.entries()) if (position(dict, key) !== i) return fail(`${at} has a duplicate dictionary key at row ${i}`);
+    return dict;
+  }
   if (!isObj(v) || !("list" in v)) return readItem(v, at);
   const items = arr(v.list, `${at} list`).map((x, i) => {
     if (isObj(x) && "list" in x) return fail(`${at} has a list in a list`);
@@ -737,7 +757,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         const wrong = wrongAxes(b), known = new Set(["DO", EVERY, ...(wrong ? [] : axesOf(b).flatMap((q) => [FROM + q, TO + q, STRIDE + q]))]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (wrong ?? odd) fail(`${at} has a ${b.type} whose ${wrong ?? `inputs have one it does not take: ${odd}`}`);
       }
-      if (b.type === FOREACH || b.type === IF_ITEM) {
+      if (b.type === FOREACH || isBinding(b.type)) {
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
         if (b.type === FOREACH && !str(b.fields?.INDEX, `${at} ${b.type} name`).trim()) fail(`${at} has a ${b.type} that does not say what each is called`);
       }
@@ -767,7 +787,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (isBranching(b.type)) {
         const { cases = [], default: otherwise } = isObj(b.extraState) ? b.extraState : {};
         if (!(Array.isArray(cases) && cases.every((q) => typeof q === "string" && q) && new Set(cases).size === cases.length)) return fail(`${at} has a ${b.type} whose cases are not ids, each of them once`);
-        if (b.type === IF_ITEM && cases.length) fail(`${at} has a ${b.type} with extra cases`);
+        if (isBinding(b.type) && cases.length) fail(`${at} has a ${b.type} with extra cases`);
         if (otherwise !== undefined && (otherwise !== true || b.type === CHOOSE)) fail(`${at} has a ${b.type} whose default is not true`);
         const known = new Set([...headOf(b.type), ...cases.flatMap((q: string) => [CASE + q, CASE_DO + q]), ...(otherwise ? [ELSE] : [])]), odd = Object.keys(b.inputs ?? {}).find((k) => !known.has(k));
         if (odd) fail(`${at} has a ${b.type} with something in a branch it does not have: ${odd}`);
@@ -839,6 +859,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
   for (const s of sprites) {
     if (s.parentId !== null && !sprites.some((q) => q.id === s.parentId && q.kind === "scene")) fail(`${s.name} is in a scene that is not in the file`);
     for (const b of walkBlocks(s.scripts.blocks)) {
+      if (b.type === IF_ROLE && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a role condition");
       if (b.type === TELL && b.fields?.TARGET !== undefined && !sprites.some((q) => q.kind === "sprite" && q.id === b.fields?.TARGET)) fail("unknown sprite in a command condition");
       if (!Object.hasOwn(STAGING, b.type)) continue;
       const target = b.fields?.TARGET;
@@ -893,6 +914,7 @@ function writeItem(v: ItemValue, known: (id: string) => boolean, imageOf: (p: Pi
   switch (kind) {
     case "number": return writeNumber(value);
     case "text": case "boolean": return value;
+    case "dict": return fail("a dictionary cannot be an item");
     case "list": return fail("a variable has a list in a list");
     case "actor": return writeActor(value, known);
     case "action": return { action: value.action, receiver: writeActor(value.receiver, known) };
@@ -908,7 +930,7 @@ function writeItem(v: ItemValue, known: (id: string) => boolean, imageOf: (p: Pi
 export function writeProject(p: Project, imageOf: (p: PictureValue) => string = (q) => q.image ?? fail("a picture in a variable was not written")): string {
   const known = (id: string) => p.sprites.some((s) => s.id === id);
   const write = (item: ItemValue) => writeItem(item, known, imageOf);
-  const variables = p.variables.map((v) => ({ ...v, value: eachIn(v.value, write, (list) => ({ list })) }));
+  const variables = p.variables.map((v) => ({ ...v, value: mapIn(v.value, write, (key, value) => [key, value], (list) => ({ list }), (dict) => ({ dict })) }));
   const seen = new Map<string, string>();
   const sprites = p.sprites.map((s) => {
     const blocks = s.scripts.blocks.map((b) => {

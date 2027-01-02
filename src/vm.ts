@@ -63,7 +63,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
@@ -85,7 +85,8 @@ import { belongs } from "./holds.ts";
 import { newId } from "./ids.ts";
 import { type Scalar, ShapeError, at as elementAt, flat, fromFlat, full, isComplex, generated, replaced, scattered, shapeOf, stack, tabulate } from "./tensor/index.ts";
 import { LONGEST_SIDE, dotsOf, maskOf, pictureSize, pictured, pixelsOf, seeThrough } from "./table-picture.ts";
-import { type Actor, type Comparison, type ListValue, type Many, type Kind, type PictureValue, type Value, classify, compare, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
+import { type DictValue, type Key, atKey, isDict, isKey as isDictKey } from "./dictionary.ts";
+import { isCollection, keyText, type Actor, type Comparison, type ListValue, type Many, type Kind, type PictureValue, type Value, classify, compare, glance, hasAxes, isAction, isActor, isEqual, isList, isMany, isPicture, readComplex, readFraction, readAnswer, readNumber, readTyped, sizeText, textOf, countText, findText, replaceText } from "./values.ts";
 
 /** A held key starts its scripts again after this many seconds, like a keyboard repeating. */
 const KEY_REPEAT_DELAY = 0.4;
@@ -253,7 +254,7 @@ export function flatten(blocks: BlockState[]): Program {
       if (prev) prev.next = id; else first = id;
       prev = node;
       // Only a piece in the success arm can keep this item alive across a wait.
-      const item = cur.type === IF_ITEM ? node.index : undefined;
+      const item = isBinding(cur.type) ? node.index : undefined;
       if (item) node.index = undefined;
       for (const [name, c] of Object.entries(cur.inputs ?? {})) {
         const child = c.block ?? c.shadow;
@@ -1482,8 +1483,8 @@ export class Vm {
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
         return;
-      case IF_ITEM: {
-        const found = this.lookup(s, id, n, val);
+      case IF_ITEM: case IF_KEY: case IF_ROLE: {
+        const found = n.type === IF_ROLE ? this.matchRole(s, id, n, val) : this.lookup(s, id, n, val);
         if (found === null) return yield* this.inside(t, id, ELSE);
         return yield* this.inside(t, id, "DO", n.index ? [[n.index, found]] : undefined);
       }
@@ -1596,6 +1597,7 @@ export class Vm {
         return;
       }
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[c.declaration.name, c.value], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
+      case "dict_set": case "dict_delete": return this.changeDict(t, id, n);
       case "list_add": case "list_replace": case "list_delete": return this.changeList(t, id, n);
       case "list_removecurrent": {
         const item = t.program()?.nodes.get(n.inputs.ITEM ?? "");
@@ -1900,11 +1902,50 @@ export class Vm {
     const at = n.type === "list_add" ? list.items.length : this.placeIn(s, id, list, this.input(t, id, "INDEX"));
     const put = n.type === "list_delete" ? undefined : this.input(t, id, "VALUE", true);
     if (at === null) return;
+    if (put !== undefined && isDict(put)) { this.warn(s, id, "nested", T.warnCollectionItem); return; }
     if (put !== undefined && isList(put)) { this.warn(s, id, "nested", T.warnListInList); return; }
     this.cells.splice(cell, list, at, n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
   }
-  /** A legal but absent position returns null only for the branch. Invalid inputs have no result in either form. */
+  private dictionary(s: VmSprite, id: string, got: Value): DictValue {
+    if (isDict(got)) return got;
+    this.warn(s, id, "dict", T.warnNoDict(short(glance(got))));
+    throw NO_ANSWER;
+  }
+  private key(s: VmSprite, id: string, got: Value): Key {
+    if (isDictKey(got)) return got;
+    this.warn(s, id, "key", T.warnBadKey(short(glance(got))));
+    throw NO_ANSWER;
+  }
+  private changeDict(t: Thread, id: string, n: Node): void {
+    const s = t.sprite, cell = this.cell(t, id, n);
+    if (!cell) return;
+    const dict = this.dictionary(s, n.inputs[CELL]!, cell.value);
+    if (!n.inputs.KEY || (n.type === "dict_set" && !n.inputs.VALUE)) { this.warn(s, id, "entry", T.warnEntry); return; }
+    const key = this.key(s, n.inputs.KEY, this.input(t, id, "KEY"));
+    const value = n.type === "dict_set" ? this.input(t, id, "VALUE", true) : undefined;
+    if (value !== undefined && isCollection(value)) { this.warn(s, n.inputs.VALUE!, "nested", T.warnCollectionItem); return; }
+    const changed = this.ownership.change(dict, key, value);
+    if (changed !== dict) this.cells.assign(cell, changed);
+  }
+  /** A retained actor keeps its definition even after leaving. Acting is checked at the command itself. */
+  private matchRole(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Actor | null {
+    if (!n.inputs.WHO) { this.warn(s, id, "actor", T.warnRoleInput); throw NO_ANSWER; }
+    const who = val("WHO");
+    if (!isActor(who)) { this.warn(s, n.inputs.WHO, "actor", T.warnNoActor(short(glance(who)))); throw NO_ANSWER; }
+    const instance = this.whoIs(who);
+    return instance && instance.id === n.fields.TARGET ? who : null;
+  }
+  /** A valid miss returns null only for a branch. Invalid inputs have no result in either form. */
   private lookup(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value | null {
+    if (n.type === IF_KEY || n.type === "dict_item") {
+      if (!n.inputs.DICT || !n.inputs.KEY) { this.warn(s, id, "lookup", T.warnDictInput); throw NO_ANSWER; }
+      const dict = this.dictionary(s, n.inputs.DICT, val("DICT")), key = this.key(s, n.inputs.KEY, val("KEY"));
+      const item = atKey(dict, key);
+      if (item !== undefined) return item;
+      if (n.type === IF_KEY) return null;
+      this.warn(s, id, "key", T.warnNoKey(short(keyText(key))));
+      throw NO_ANSWER;
+    }
     if (!n.inputs.LIST || !n.inputs.INDEX) { this.warn(s, id, "lookup", T.warnLookupInput); throw NO_ANSWER; }
     const list = val("LIST"), given = val("INDEX");
     if (!isList(list)) {
@@ -2038,11 +2079,16 @@ export class Vm {
       case "actor_me": return reference(s);
       case CAN: return n.inputs[WHO] !== undefined && typeof this.receiver(val(WHO), n.ref) !== "string";
       case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
+      case "dict_empty": return { pairs: [] };
+      case "dict_length": {
+        if (!n.inputs.DICT) { this.warn(s, id, "dict", T.warnDictRequired); throw NO_ANSWER; }
+        return this.dictionary(s, n.inputs.DICT, val("DICT")).pairs.length;
+      }
       case "list_empty": return { items: [] };
       case "text_split": { const by = textOf(val("BY")), text = textOf(val("TEXT")); return { items: by === "" ? [...text] : text.split(by) }; }
       case "text_joinlist": { const list = this.listIn(s, id, n, val), by = textOf(val("BY")); return list ? list.items.map(textOf).join(by) : ""; }
       case "list_length": return this.listIn(s, id, n, val)?.items.length ?? NaN;
-      case "list_item": return this.lookup(s, id, n, val)!;
+      case "dict_item": case "list_item": return this.lookup(s, id, n, val)!;
       case "motion_x": return s.x;
       case "motion_y": return s.y;
       case "motion_direction": return s.direction;
@@ -2424,6 +2470,7 @@ export class Vm {
     const name = slotName(slot), words = short(glance(got)), { kind, value } = classify(got);
     const say = (text: string) => this.warn(s, blockId, `slot ${slot}`, text);
     switch (kind) {
+      case "dict": return say(T.warnDictSlot(name, words));
       case "list": return say(T.warnListSlot(name, words));
       case "actor": return say(T.warnActorSlot(name, words));
       case "action": return say(T.warnActionSlot(name, words));

@@ -1,6 +1,6 @@
 // GPT-6（小版本、变体未知）· Codex · 2027-01-01 美东
 // Declarations used by more than one sprite. Only the sprite being edited has a Blockly workspace.
-import { type BlockState, type SpriteState, type Variable, indexOf, isSpawn, variableOf, walkBlocks } from "./project.ts";
+import { type BlockState, type SpriteState, type Variable, IF_ROLE, indexOf, isSpawn, variableOf, walkBlocks } from "./project.ts";
 import { SEVERAL, outsOf } from "./outputs.ts";
 import { ACTION, ARG, CALL_ACTION, CAN, DEFINITION, DO, RECEIVE, RETURN, TELL, TRUTH, WHICH, WHO, WITH, type Actual, type Param, type Procedure, byOrder, callOutputId, callSiteOf, calledBy, editorFor, editorKind, fieldsOf, hasCallRow, isCall, isCallOutput, isDeclaration, isDirected, isParamBlock, paramOf, paramsOf, portProblem, readDo, readProcedure, readsNumber, receiverProblem, recipient, shadowFor, titleOf } from "./procedures.ts";
 import { classify, readTyped, writtenNumber } from "./values.ts";
@@ -126,11 +126,12 @@ export function knownKind(b: BlockState, q: Param, names: ReadonlyMap<string, Ac
       if (!text && q.kind !== "text") return undefined;
       return readsNumber(q) ? classify(readTyped(text)).kind : "text";
     }
+    case "dict_empty": return "dict";
     case "text_split": case "list_empty": return "list";
     case "actor_me": return "actor";
     case ACTION: return "action";
     case "text_joinlist": case "op_join": case "op_format": case "op_substring": case "op_replace": case "op_recase": case "op_part": return "text";
-    case "motion_x": case "motion_y": case "motion_direction": case "actor_x": case "list_length":
+    case "motion_x": case "motion_y": case "motion_direction": case "actor_x": case "list_length": case "dict_length":
     case "op_randomint": case "op_randomreal": case "op_length": case "op_find": case "op_count": return "number";
     case "sensing_touching": case "sensing_touchingcategory": case "sensing_touchingxy": case "sensing_key": case "sensing_mousedown":
     case "sensing_pad": case "microbit_button": case "microbit_tilted":
@@ -148,6 +149,7 @@ export function knownNames(blocks: BlockState[], commands: ReadonlyMap<string, P
       if (p) (b.type === RECEIVE ? hats : procedures).set(p.id, p);
       for (const q of paramsOf(p ?? { parts: readDo(b) })) if (q.kind !== "value") names.set(q.param, q.kind);
     }
+    if (b.type === IF_ROLE && indexOf(b)) names.set(indexOf(b)!, "actor");
     for (const [name, id] of Object.entries(outsOf(b))) {
       const kind = isSpawn(b.type) ? "actor" : SEVERAL.get(b.type)?.outs.find((o) => o.name === name)?.holds;
       if (kind) names.set(id, kind);

@@ -142,6 +142,19 @@ export declare const zh: {
     boardRenameTitle: (untitled: string) => string;
     boardClone: (n: number) => string;
     pictureText: (size: string | null) => string;
+    sampleKey: string;
+    dictText: (n: number) => string;
+    thisRole: (name: string) => string;
+    warnNoDict: (got: string) => string;
+    warnBadKey: (got: string) => string;
+    warnNoKey: (key: string) => string;
+    warnEntry: string;
+    warnDictRequired: string;
+    warnDictInput: string;
+    warnRoleInput: string;
+    warnCollectionItem: string;
+    warnDictOrder: string;
+    warnDictSlot: (slot: string, got: string) => string;
     listText: (n: number) => string;
     listLine: (at: number, text: string) => string;
     listMore: (n: number) => string;
@@ -240,6 +253,7 @@ export declare const zh: {
     addParamText: string;
     /** The default of a parameter, on the page where a block is made; and what it says on a call once it is another. */
     portKinds: {
+        dict: string;
         value: string;
         number: string;
         text: string;
@@ -1253,6 +1267,13 @@ export declare const zh: {
         control_beat: string;
         control_repeat: string;
         control_forever: string;
+        control_ifkey: string;
+        control_ifrole: string;
+        dict_empty: string;
+        dict_set: string;
+        dict_length: string;
+        dict_item: string;
+        dict_delete: string;
         control_ifitem: string;
         control_if: string;
         control_switch: string;
@@ -1704,6 +1725,7 @@ export declare const zh: {
     };
     /** The headings in the palette. */
     sections: {
+        dicts: string;
         lists: string;
         touch: string;
         input: string;

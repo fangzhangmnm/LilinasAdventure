@@ -6,13 +6,14 @@
 // Saved in extraState: see project.ts. created 2026-12-29 by Claude Code
 import * as Blockly from "blockly/core";
 import { step } from "./board-blocks.ts";
-import { DummyField } from "./dummies.ts";
+import { actors } from "./values.ts";
+import { DummyField, type Marked } from "./dummies.ts";
 import { TileDrag } from "./sum-blocks.ts";
 import { Control } from "./controls.ts";
 import { type Outs, CHOOSE } from "./outputs.ts";
 import { type Source, drawOutputs, giveOutputs } from "./output-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { type Branches, CASE, CASE_DO, ELSE, IF, IF_ITEM, SWITCH, headOf } from "./project.ts";
+import { type Branches, CASE, CASE_DO, ELSE, IF, IF_ITEM, IF_KEY, IF_ROLE, isBinding, SWITCH, headOf } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 
@@ -20,6 +21,8 @@ import { T } from "./strings.ts";
 /** `outputs`: it has a row of them, under everything (output-blocks.ts), and no "else". */
 interface Kind { again: string; choice: string; typed: boolean; outputs?: true }
 const KINDS: Readonly<Record<string, Kind>> = {
+  [IF_KEY]: { again: "", choice: "", typed: false },
+  [IF_ROLE]: { again: "", choice: "", typed: false },
   [IF_ITEM]: { again: "", choice: "", typed: false },
   [IF]: { again: T.elseIf, choice: T.elseIf, typed: false },
   [SWITCH]: { again: T.switchCase, choice: T.addCase, typed: true },
@@ -49,7 +52,7 @@ function draw(b: Branching): void {
   const mouth = (name: string): void => { if (!b.getInput(name)) b.appendStatementInput(name); b.moveInputBefore(name, null); };
   const minus = (without: () => Branches): Control => new Control("sign", "−", () => change(b, without()));
   const head = b.appendEndRowInput(HEAD);
-  if (b.type !== IF_ITEM || !shape.default) head.appendField(new Control("sign", "＋", (_, f) => grow(b, f)));
+  if (!isBinding(b.type) || !shape.default) head.appendField(new Control("sign", "＋", (_, f) => grow(b, f)));
   if (want.has("DO")) mouth("DO");
   for (const id of casesOf(shape)) {
     if (!b.getInput(CASE + id)) {
@@ -62,7 +65,7 @@ function draw(b: Branching): void {
   }
   if (outputs) drawOutputs(b);
   if (!want.has(ELSE)) return;
-  const line = b.appendDummyInput(OTHERWISE).appendField(b.type === IF_ITEM ? T.itemMissing : T.otherwise);
+  const line = b.appendDummyInput(OTHERWISE).appendField(b.type === IF_ITEM || b.type === IF_KEY ? T.itemMissing : T.otherwise);
   line.appendField(minus(() => ({ cases: [...casesOf(b.shape)] })));
   mouth(ELSE);
 }
@@ -79,7 +82,7 @@ function change(b: Branching, to: Branches): void {
 }
 /** The plus: one more branch; while there is no "else", it asks which of the two. */
 function grow(b: Branching, at: Blockly.Field): void {
-  if (b.type === IF_ITEM) return change(b, { default: true });
+  if (isBinding(b.type)) return change(b, { default: true });
   const more = (): void => change(b, { ...b.shape, cases: [...casesOf(b.shape), crypto.randomUUID()] });
   if (b.shape.default || KINDS[b.type]!.outputs) { more(); return; }
   const menu = new Blockly.Menu(), pop = Blockly.DropDownDiv;
@@ -117,9 +120,11 @@ export function registerBranchBlocks(): void {
     loadExtraState(this: Lookup, s: Branches & { index: string }) { this.index = s.index; load(this, s); },
   }, function (this: Lookup) {
     if (!this.isInFlyout) this.index = crypto.randomUUID();
-    const tile = new DummyField(T.thisItem, this.getColour());
-    this.getInput("FOUND")!.appendField(tile);
-    this.dummies = () => this.index ? [{ id: this.index, name: T.thisItem, tile, within: "DO", style: "control_dummy" }] : [];
+    const role = this.type === IF_ROLE;
+    const tile = role ? this.getField("TARGET")! as Blockly.Field & Marked : new DummyField(T.thisItem, this.getColour());
+    if (!role) this.getInput("FOUND")!.appendField(tile);
+    const label = () => role ? T.thisRole(actors.nameOf(String(this.getFieldValue("TARGET"))) ?? tile.getText()) : T.thisItem;
+    this.dummies = () => this.index ? [{ id: this.index, name: label(), tile, within: "DO", style: "control_dummy" }] : [];
     this.setDragStrategy(new TileDrag(this));
     begin(this);
   });

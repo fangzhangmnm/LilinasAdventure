@@ -89,7 +89,7 @@ export function editProcedure(title: string, was: Procedure, mode: "local" | "co
         const show = (value?: string | boolean): void => {
           is.remove(); item.usual?.remove(); delete item.usual;
           chip.className = param.kind === "boolean" ? "chip boolean" : "chip value";
-          if (!output && param.kind !== "actor" && param.kind !== "list") {
+          if (!output && param.kind !== "actor" && param.kind !== "list" && param.kind !== "dict") {
             item.usual = usualFor(param.kind, value);
             select.after(is, item.usual);
           }

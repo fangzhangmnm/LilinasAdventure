@@ -66,7 +66,8 @@ import { tableState } from "./table-blocks.ts";
 import { isSame } from "./tensor/index.ts";
 import { answer, answerTable, hush as hushAnswer } from "./reply-bubble.ts";
 import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
-import { type ListValue, type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isList, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
+import { isDict, type DictValue } from "./dictionary.ts";
+import { pairText, type ListValue, type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isList, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
 import { MENU, type Voice } from "./vm.ts";
 
@@ -122,6 +123,9 @@ function snapshot(): Project {
 /** A picture that is looked at, as it is once it is written: what was lost can be seen. */
 /** So many of a list are shown one under the other. */
 const MOST_SHOWN = 20;
+function seeDict({ pairs }: DictValue, at: DOMRect): void {
+  answer([T.dictText(pairs.length), ...pairs.slice(0, MOST_SHOWN).map((p) => pairText(p)), ...(pairs.length > MOST_SHOWN ? [T.listMore(pairs.length - MOST_SHOWN)] : [])].join("\n"), at);
+}
 function seeList({ items }: ListValue, at: DOMRect): void {
   answer([T.listText(items.length), ...items.slice(0, MOST_SHOWN).map((v, i) => T.listLine(i, glance(v))), ...(items.length > MOST_SHOWN ? [T.listMore(items.length - MOST_SHOWN)] : [])].join("\n"), at);
 }
@@ -317,6 +321,7 @@ boards.edit = (id) => void (async () => {
     return;
   }
   if (isPicture(held)) { seePicture(held, $("stage").getBoundingClientRect()); return; } // looked at, and not typed
+  if (isDict(held)) { seeDict(held, $("stage").getBoundingClientRect()); return; }
   if (isList(held)) { seeList(held, $("stage").getBoundingClientRect()); return; }
   const text = await ask(T.boardValueTitle(v.name), textOf(held));
   if (text === null || ((isActor(held) || isAction(held)) && text === textOf(held))) return; // the name of a sprite or of an action, left as it was, is not words
@@ -499,6 +504,7 @@ const editor = createEditor($("blockly"), {
     void runtime.report(block).then((value) => {
       if (value === null) return;
       if (isPicture(value)) { seePicture(value, at); return; }
+      if (isDict(value)) { seeDict(value, at); return; }
       if (isList(value)) { seeList(value, at); return; }
       if (!hasAxes(value)) { answer(textOf(value), at); return; }
       if (who !== openSprite) return;

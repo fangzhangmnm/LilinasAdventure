@@ -7,6 +7,7 @@ import { commands } from "../experiments/outputs/commands.mjs";
 import { conditional } from "../experiments/outputs/conditional.mjs";
 import { declarations } from "../experiments/outputs/declarations.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
+import { work as dictionaryWork } from "../experiments/lists/dictionary.mjs";
 import { work as twoLists } from "../experiments/lists/work.mjs";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -2859,6 +2860,115 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await undo(); assert.deepEqual(await ids(), ["outer-item", "inner-item"]);
     assert.deepEqual(errors, []);
   });
+
+  // GPT-6（小版本、变体未知）· Codex · 2027-01-01 美东 · lists-4/5
+  const checkBinding = async (kind, touch) => {
+    const u = await open({ width: 1500, height: 980 }, touch, touch ? "en-US" : "zh-CN");
+    const { page, hand, saved, tap, take, openText, errors } = u, how = touch ? "touch" : "mouse";
+    page.setDefaultTimeout(6500);
+    const wait = () => page.waitForTimeout(720);
+    const load = async (p) => {
+      await openText(writeProject(p));
+      const sure = page.locator("dialog[open] .btn.danger"); if (await sure.count()) await tap(sure);
+      await wait();
+    };
+    const ws = ".blocklySvg > .blocklyWorkspace", on = (s) => page.locator(ws + " " + s);
+    const at = (id, css) => on('[data-id="' + id + '"] > ' + css).first();
+    const plug = async (el) => { const r = await el.boundingBox(); return { x: r.x + 11, y: r.y + r.height / 2 }; };
+    const takeFrom = async (id, dest) => { await hand.drag(await plug(at(id, ".la-tile")), await plug(dest)); await wait(); };
+    const flag = async () => { await tap(page.locator("#flag")); await wait(); };
+    const undo = async () => { await tap(page.locator("#undo")); await wait(); };
+    const blocks = async () => (await saved()).sprites[0].scripts.blocks;
+    const value = async (id) => (await saved()).variables.find((v) => v.id === id).value;
+    const reload = async () => { await page.reload(); await page.waitForSelector("#app:not([inert])"); await wait(); };
+    const actor = kind === "role", type = actor ? "control_ifrole" : "control_ifkey";
+    const p = dictionaryWork(), [girl, slime] = p.sprites;
+    girl.name = "编剧"; slime.name = "史莱姆";
+    const fields = ["seen", "scores", "kept"];
+    p.variables = p.variables.filter((v) => fields.includes(v.id) || v.spriteId !== null);
+    p.variables.find((v) => v.id === "scores").value = { pairs: [["7", 70], [7, 77]] };
+    girl.scripts.blocks = [imports(580, ...fields)];
+    await load(p);
+    await take(touch ? "Control" : "控制", type, { x: 514, y: 220 });
+    await wait();
+    const fresh = (await blocks()).find((b) => b.type === type);
+    assert.ok(fresh.extraState.index);
+    await tap(at(fresh.id, ".la-sign")); await wait();
+    assert.equal((await blocks()).find((b) => b.type === type).extraState.default, true);
+    if (actor) {
+      await tap(at(fresh.id, ".blocklyDropdownField"));
+      await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "史莱姆" })); await wait();
+      assert.equal((await blocks()).find((b) => b.type === type).fields.TARGET, slime.id);
+    } else {
+      await take(touch ? "Vars" : "变量", "dict_set", { x: 520, y: 480 }); await wait();
+      const setter = (await blocks()).find((b) => b.type === "dict_set");
+      assert.equal(setter.inputs.KEY.shadow.type, "la_text");
+      await tap(at(setter.id, ".la_text").locator("text").first());
+      if (touch) { await page.locator("dialog[open] input").fill("7"); await tap(page.locator("dialog[open] .btn.main")); }
+      else { await page.locator("input.blocklyHtmlInput").fill("7"); await page.keyboard.press("Enter"); }
+      await wait();
+      assert.equal((await blocks()).find((b) => b.type === "dict_set").inputs.KEY.shadow.fields.TEXT, "7");
+      if (!touch) {
+        await u.category("自制积木"); await tap(page.locator(".blocklyFlyoutButton", { hasText: "制作新的积木" }));
+        const dialog = page.locator("dialog.procedure[open]"), fields = dialog.locator(".chip input:not(.usual)"), types = dialog.locator(".port-type");
+        await fields.first().fill("交还"); await tap(dialog.locator(".adders .btn", { hasText: "数字或文字" }));
+        await fields.nth(1).fill("原表"); await types.first().selectOption("dict");
+        await tap(dialog.getByText("＋ 输出", { exact: true })); await fields.nth(2).fill("抄件"); await types.nth(1).selectOption("dict");
+        assert.equal(await dialog.locator(".usual").count(), 0);
+        await tap(dialog.locator(".btn.main")); await wait(); await reload();
+        const signature = (await blocks()).find((b) => b.type === "procedures_definition").extraState;
+        assert.deepEqual([signature.parts[1].kind, signature.outputs[0].kind], ["dict", "dict"]);
+      }
+    }
+    const text = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } });
+    const write = (id, variable) => ({ type: "data_setcell", id, inputs: { CELL: { block: get(variable) }, VALUE: text("?") } });
+    const one = write("one", "seen"), two = write("two", "kept");
+    one.next = { block: two };
+    const check = { id: "source", type, fields: actor ? { TARGET: girl.id } : {}, extraState: { index: "chosen", default: true },
+      inputs: { ...(actor ? { WHO: { block: { type: "actor_me" } } } : { DICT: { block: get("scores") }, KEY: text("7") }),
+        DO: { block: one }, ELSE: { block: write("miss", "seen") } } };
+    girl.scripts.blocks.push({ type: "event_onstage", x: 44, y: 44, id: "hat", next: { block: check } });
+    await load(p);
+    for (const id of ["one", "two"]) await takeFrom("source", at(id, ".la_text"));
+    const wires = async () => [...walkBlocks((await blocks()).filter((b) => b.id === "hat"))].filter((b) => b.type === "op_index").map((b) => b.extraState.index);
+    assert.deepEqual(await wires(), ["chosen", "chosen"]);
+    if (actor) {
+      const picked = at("one", ".op_index");
+      assert.match(await picked.textContent(), /编剧/);
+      await tap(at("source", ".blocklyDropdownField")); await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem", { hasText: "史莱姆" })); await wait();
+      assert.match(await picked.textContent(), /史莱姆/);
+      await undo(); assert.match(await picked.textContent(), /编剧/);
+    }
+    await takeFrom("source", at("miss", ".la_text"));
+    assert.equal(await on('[data-id="miss"] > .op_index').count(), 0);
+    assert.equal((await blocks()).filter((b) => b.type === "op_index").length, 1); await undo();
+    await flag();
+    for (const id of ["seen", "kept"]) assert.deepEqual(await value(id), actor ? { actor: girl.id } : 70);
+    await reload(); assert.deepEqual(await wires(), ["chosen", "chosen"]);
+    await page.screenshot({ path: `tmp/${kind}-wired-${how}.png` });
+    await hand.drag(await plug(at("one", ".op_index")), await plug(at("miss", ".la_text"))); await wait();
+    assert.deepEqual(await wires(), ["chosen"]); await undo(); assert.deepEqual(await wires(), ["chosen", "chosen"]);
+    await tap(page.locator("#redo")); await wait(); assert.deepEqual(await wires(), ["chosen"]); await undo();
+    await load(dictionaryWork()); await flag();
+    const reads = async (key) => { await page.keyboard.press(key); await wait(); return await value("seen"); };
+    if (actor) {
+      assert.equal(await reads("9"), "30 / -115");
+      assert.notDeepEqual(await value("chosen"), await value("kept"));
+      assert.equal(await reads("0"), "没认成史莱姆");
+      await reload(); assert.ok((await value("kept")).lost); await flag(); assert.equal(await reads("9"), "30 / -115");
+    } else {
+      assert.equal(await reads("1"), "没找到"); assert.equal(await reads("2"), 0); assert.equal(await reads("3"), 12);
+      assert.equal(await reads("4"), "没找到"); assert.equal(await reads("5"), "没找到");
+      assert.ok(await on(".dict_item.la-warned").count());
+      assert.equal(await reads("6"), "文字 / 数字"); assert.equal(await reads("7"), "32 / 5"); assert.equal(await reads("8"), "32 / 77");
+      await reload(); assert.deepEqual((await value("scores")).dict, [["7", "文字"], [7, "数字"]]);
+      assert.deepEqual((await value("damage")).dict.map(([k, x]) => [!!k.lost, x]), [[true, 32], [true, 5]]);
+    }
+    await page.screenshot({ path: `tmp/${kind}-demo-${how}.png` });
+    assert.deepEqual(errors, []);
+  };
+  both("dictionary", (touch) => checkBinding("dictionary", touch));
+  both("role", (touch) => checkBinding("role", touch));
 
   // ---- lists: put together by hand, then experiments/lists/work.mjs ----
   both("lists", async (touch) => {

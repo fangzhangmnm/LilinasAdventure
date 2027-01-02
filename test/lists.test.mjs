@@ -196,7 +196,7 @@ test("walking keeps only runtime positions and releases them on completion, brea
     if (end === "stop") vm.stopAll();
     run(vm, 5);
     assert.equal(vm.cells.walks.has(cell), false, end);
-    assert.equal(vm.ownership.lists.size, 1, end);
+    assert.equal(vm.ownership.collections.size, 1, end);
     assert.deepEqual(vm.list("a"), end === "complete" ? [] : [4, 5], end);
     assert.deepEqual(vm.told, []);
   }

@@ -1,19 +1,20 @@
 // Runtime ownership of values in one VM. The page and a saved file own no part of it.
 // GPT-6 (minor version and variant unknown) · Codex · 2026-12-31
+import { type DictValue, type Key, type Pair, editPair, position } from "./dictionary.ts";
 import type { Holders } from "./holders.ts";
-import { actorIn, eachIn, isAction, isList, visitIn, type ItemValue, type ListValue, type Value } from "./values.ts";
+import { actorIn, eachIn, isAction, isCollection, visitIn, type ItemValue, type ListValue, type Value } from "./values.ts";
 
 type Actors = Pick<Holders<unknown>, "get" | "hold" | "letGo">;
 
-/** Each owner of a list counts once. The list itself owns its items once, even when many have the list. */
+/** Each collection holds its own items once, including the keys. A copy shares it until a write. */
 export class ValueHolds {
-  private readonly lists = new Map<ListValue, number>();
+  private readonly collections = new Map<ListValue | DictValue, number>();
   private readonly actors: Actors;
   constructor(actors: Actors) { this.actors = actors; }
 
-  /** Take a copy of an outside list before changing it here. An actor that has gone cannot be brought back. */
+  /** Take a copy of an outside collection before changing it here. An actor that has gone cannot be brought back. */
   known(v: Value): Value {
-    if (isList(v) && this.lists.has(v)) return v;
+    if (isCollection(v) && this.collections.has(v)) return v;
     return eachIn(v, this.knownItem);
   }
   private knownItem = (v: ItemValue): ItemValue => {
@@ -32,23 +33,39 @@ export class ValueHolds {
   };
   /** True only if there will be something to release. */
   hold(v: Value): boolean {
-    if (!isList(v)) return this.holdItem(v);
-    const n = this.lists.get(v) ?? 0;
-    this.lists.set(v, n + 1);
+    if (!isCollection(v)) return this.holdItem(v);
+    const n = this.collections.get(v) ?? 0;
+    this.collections.set(v, n + 1);
     if (!n) visitIn(v, this.holdItem);
     return true;
   }
   release(v: Value): void {
-    if (!isList(v)) return this.releaseItem(v);
-    const n = this.lists.get(v);
+    if (!isCollection(v)) return this.releaseItem(v);
+    const n = this.collections.get(v);
     if (!n) return;
-    if (n > 1) { this.lists.set(v, n - 1); return; }
-    this.lists.delete(v);
+    if (n > 1) { this.collections.set(v, n - 1); return; }
+    this.collections.delete(v);
     visitIn(v, this.releaseItem);
+  }
+  /** Undefined deletes. Do not release a departing actor between two uses of the same key. */
+  change(dict: DictValue, key: Key, value?: ItemValue): DictValue {
+    const at = position(dict, key);
+    if (at === undefined && value === undefined) return dict;
+    const put: Pair | undefined = value === undefined ? undefined : [key, value];
+    if (this.collections.get(dict) !== 1) {
+      const copy = { pairs: dict.pairs.slice() };
+      editPair(copy, at, put);
+      return copy;
+    }
+    const old = at === undefined ? undefined : dict.pairs[at];
+    if (put) { this.holdItem(put[0]); this.holdItem(put[1]); }
+    editPair(dict, at, put);
+    if (old) { this.releaseItem(old[0]); this.releaseItem(old[1]); }
+    return dict;
   }
   /** A shared list stays as it was. Its replacement takes ownership when assigned to the variable. */
   splice(list: ListValue, at: number, many: number, put: readonly ItemValue[]): ListValue {
-    if (this.lists.get(list) !== 1) {
+    if (this.collections.get(list) !== 1) {
       const items = list.items.slice();
       items.splice(at, many, ...put);
       return { items };

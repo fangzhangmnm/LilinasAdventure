@@ -11,7 +11,7 @@ import { DummyField, type Dummy, type Giver, type Piece } from "./dummies.ts";
 import { type Outs, SEVERAL, freshOuts, outsOf } from "./outputs.ts";
 import { isHolds } from "./holds.ts";
 import { CALL, TELL, type Answer, type Param, callOutputId, callOutputOf, callSiteOf, hasCallRow, isCallOutput } from "./procedures.ts";
-import { type BlockState, FOREACH, IF_ITEM, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
+import { type BlockState, FOREACH, BINDINGS, isBinding, INDEX_BLOCK, indexOf, walkBlocks } from "./project.ts";
 import { T } from "./strings.ts";
 import { type Sum, TileDrag, giveLetter, letterOf } from "./sum-blocks.ts";
 
@@ -29,7 +29,7 @@ function sourcesOn(ws: Blockly.Workspace): Map<string, Source> {
   const all = new Map<string, Source>();
   for (const type of SEVERAL.keys()) for (const b of ws.getBlocksByType(type, false) as Source[]) if (!b.isInsertionMarker()) for (const id of Object.values(b.outs ?? {})) { all.set(id, b); seen.add(id); }
   for (const b of callsOn(ws)) if (!b.isInsertionMarker()) for (const d of b.dummies?.() ?? []) all.set(d.id, b);
-  for (const b of ws.getBlocksByType(IF_ITEM, false) as Source[]) if (!b.isInsertionMarker()) {
+  for (const type of BINDINGS) for (const b of ws.getBlocksByType(type, false) as Source[]) if (!b.isInsertionMarker()) {
     for (const { id } of b.dummies?.() ?? []) { all.set(id, b); seen.add(id); }
   }
   return all;
@@ -44,7 +44,7 @@ const underHat = (root: Blockly.Block): boolean => !root.previousConnection && !
 function fits(source: Blockly.Block | undefined, b: Blockly.Block, within: string | null = null): boolean {
   if (!source) return false;
   // A branch binding cannot be parked in a detached expression outside that branch.
-  if (source.type === IF_ITEM) return reaches(source, b, "DO");
+  if (isBinding(source.type)) return reaches(source, b, "DO");
   const root = b.getRootBlock();
   return reaches(source, b, within) || (root !== source.getRootBlock() && !underHat(root));
 }
@@ -91,7 +91,7 @@ export function outputsAbove(b: Blockly.Block): Param[] {
 /** Copies on their way to another sprite: a piece whose block does not come along is left behind. */
 export function withoutLost(blocks: BlockState[]): void {
   const sites = new Set([...walkBlocks(blocks)].filter((b) => hasCallRow(b.type)).map(callSiteOf));
-  const here = new Set([...walkBlocks(blocks)].flatMap((b) => b.type === FOREACH || b.type === IF_ITEM ? [indexOf(b)] : Object.values(outsOf(b))));
+  const here = new Set([...walkBlocks(blocks)].flatMap((b) => b.type === FOREACH || isBinding(b.type) ? [indexOf(b)] : Object.values(outsOf(b))));
   for (const b of [...walkBlocks(blocks)]) for (const [name, at] of Object.entries(b.inputs ?? {})) {
     const id = at.block?.type === INDEX_BLOCK ? indexOf(at.block) : undefined;
     if (!id || (!fromOutput(id) && b.type !== "list_removecurrent") || here.has(id)) continue;

@@ -1,12 +1,13 @@
+import { type DictValue, type Key } from "./dictionary.ts";
 import type { Holders } from "./holders.ts";
 import { type ItemValue, type ListValue, type Value } from "./values.ts";
 type Actors = Pick<Holders<unknown>, "get" | "hold" | "letGo">;
-/** Each owner of a list counts once. The list itself owns its items once, even when many have the list. */
+/** Each collection holds its own items once, including the keys. A copy shares it until a write. */
 export declare class ValueHolds {
-    private readonly lists;
+    private readonly collections;
     private readonly actors;
     constructor(actors: Actors);
-    /** Take a copy of an outside list before changing it here. An actor that has gone cannot be brought back. */
+    /** Take a copy of an outside collection before changing it here. An actor that has gone cannot be brought back. */
     known(v: Value): Value;
     private knownItem;
     private holdItem;
@@ -14,6 +15,8 @@ export declare class ValueHolds {
     /** True only if there will be something to release. */
     hold(v: Value): boolean;
     release(v: Value): void;
+    /** Undefined deletes. Do not release a departing actor between two uses of the same key. */
+    change(dict: DictValue, key: Key, value?: ItemValue): DictValue;
     /** A shared list stays as it was. Its replacement takes ownership when assigned to the variable. */
     splice(list: ListValue, at: number, many: number, put: readonly ItemValue[]): ListValue;
 }
