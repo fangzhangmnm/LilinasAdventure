@@ -29,7 +29,7 @@ export function breaksOut(first: BlockState): boolean {
 /** What a piece stands for, a parameter or the letter of a loop. */
 export const nameIn = (b: BlockState): string | undefined => (isParamBlock(b.type) ? paramOf(b) : b.type === INDEX_BLOCK ? indexOf(b) : undefined);
 /** Nothing hangs below these. */
-const isEnd = (b: BlockState): boolean => isExit(b) || b.type === BREAK || /^control_(forever|stop|deleteclone)$/.test(b.type);
+const isEnd = (b: BlockState): boolean => isExit(b) || b.type === BREAK || /^control_(forever|stop)$/.test(b.type);
 /** Without the "exit" it may end in. */
 function withoutExit(first: BlockState): BlockState | null {
   const all = stackOf(first);

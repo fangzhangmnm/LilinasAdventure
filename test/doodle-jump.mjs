@@ -34,8 +34,7 @@ export function doodleJump() {
   const speed = { id: "v-speed", name: "速度", value: 0, shown: false, spriteId: lilina.id };
   const next = { id: "v-next", name: "下一个", value: 0, shown: false, spriteId: platform.id };
   const score = { id: "v-score", name: "分数", value: 0, shown: true, spriteId: null };
-  const kid = { id: "v-kid", name: "是克隆体", value: 0, shown: false, spriteId: platform.id, atBirth: true };
-  p.variables = [score, speed, next, kid];
+  p.variables = [score, speed, next];
 
   lilina.scripts.blocks = [at(40, 40, [
     b("event_onstage"), set(speed, 0), set(score, 0), b("motion_goto", { X: 0, Y: -100 }), b("camera_goto", { X: 0, Y: 0 }),
@@ -50,11 +49,11 @@ export function doodleJump() {
       b("control_if", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)), DO: [b("looks_say", { TEXT: "再来！" }), play(over, "sound_playuntildone"), b("control_stop", {}, { WHAT: "all" })] }),
     ] }, { PACE: "frame" }),
   ])];
-  const another = () => b("control_clone", { [`GIVE_${kid.id}`]: b("la_number", {}, { NUM: 1 }) }, { TARGET: "_self_" });
+  const another = () => b("control_clone", {}, { TARGET: "_self_" });
   platform.scripts.blocks = [
     at(40, 40, [b("event_onstage"), Object.assign(b("control_if", {
-      COND: op("op_equals", get(kid), 1),
-      DO: [b("looks_show"), b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("control_deleteclone")],
+      COND: b("actor_isclone"),
+      DO: [b("looks_show"), b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("scene_leave", {}, { TARGET: "_self_" })],
       ELSE: [
         b("looks_hide"), set(next, -150), b("motion_goto", { X: 0, Y: -150 }), another(),
         b("control_forever", { DO: [

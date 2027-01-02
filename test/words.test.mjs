@@ -10,6 +10,13 @@ import { EXPLAINS } from "../src/words/explains.ts";
 import { KEYWORD_LETTERS } from "../src/formula-rules.ts";
 import { KEYWORDS, wordFor } from "../src/keywords.ts";
 
+test("toy cards show exact counts up to four digits and use local units above that", () => {
+  assert.deepEqual([1, 9999].map(zh.cloneBadge), ["分身 1", "分身 9999"]);
+  assert.deepEqual([1, 9999].map(en.cloneBadge), ["1 clone", "9999 clones"]);
+  assert.deepEqual([10000, 12000, 250000000].map(zh.cloneBadge), ["分身 1万", "分身 1.2万", "分身 2.5亿"]);
+  assert.deepEqual([10000, 12000, 2500000].map(en.cloneBadge), ["10K clones", "12K clones", "2.5M clones"]);
+});
+
 const han = /\p{Script=Han}/u;
 /** Every word of a table with where it is; what is a function is called with something plain. */
 function* wordsOf(w, at = "") {

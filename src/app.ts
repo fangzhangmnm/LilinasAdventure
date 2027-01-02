@@ -31,7 +31,7 @@ import { askPictures, askSize } from "./picture-sheet.ts";
 import { type Chosen, close as closePicture, aboutImage, costumeOf, imageOf, instead, open as openPicture, turnedRound } from "./pictures.ts";
 import { learnDeclarations } from "./procedure-blocks.ts";
 import { checkWires, syncDeclarations } from "./procedure-links.ts";
-import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, GIVE, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, givenBy, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
+import { BOARD, type BlockState, CONSTANT_BOARD, type Costume, type FramesPerSecond, birthParams, IMPORT_BOARD, NAME_BLOCK, NOTHING, type Project, type Sound, type SpriteState, type Variable, cellsOf, importsOf, isBoard, isNewerMinor, isSpawn, parseProject, sameName, nameOf, addInOrder, reorder, numberOf, numbersIn, hasLetter, variableOf, walkBlocks, writeProject } from "./project.ts";
 import { initPwaShell } from "./pwa-shell.ts";
 import { openExport, saveBeforeUpdate } from "./export-window.ts";
 import { chooseGame, switchGame } from "./choose-game.ts";
@@ -259,28 +259,6 @@ function ownLike(v: Variable, spriteId: string, scripts: BlockState[]): Variable
   putOnBoard(made.id, v.id, scripts);
   return made;
 }
-/** Blocks that came to this sprite from another one. Where they make a new one of "myself" that is another sprite now, so what is filled in goes to
-    its own variables of the same names, which can then be given at birth here as well. `scripts`: those of this sprite. Returns whether there was anything. */
-function ownBirths(blocks: BlockState[], spriteId: string, scripts: BlockState[]): boolean {
-  let some = false;
-  if (project.sprites.find((s) => s.id === spriteId)?.kind !== "sprite") return some;
-  for (const b of walkBlocks(blocks)) if (isSpawn(b.type) && b.fields?.TARGET === MENU.self) {
-    const to = new Map<string, string>();
-    for (const id of givenBy(b)) {
-      const v = variables.get(id);
-      if (!v || v.spriteId === null || v.spriteId === spriteId) continue;
-      const own = ownLike(v, spriteId, scripts);
-      own.atBirth = true;
-      to.set(GIVE + id, GIVE + own.id);
-    }
-    if (!to.size) continue;
-    some = true;
-    const now = (name: string): string => to.get(name) ?? name, x = b.extraState as { breaks?: string[] } | undefined;
-    b.inputs = Object.fromEntries(Object.entries(b.inputs!).map(([name, q]) => [now(name), q]));
-    if (x?.breaks) b.extraState = { ...x, breaks: x.breaks.map(now) };
-  }
-  return some;
-}
 /** Blocks pasted from another sprite that use that sprite's own variable: this sprite gets one of its own instead. */
 const pasted = new Map<string, string>();
 
@@ -380,8 +358,9 @@ const withHeld = (list: SpriteState[], held: string): [string, string][] => {
 };
 menus.descendants = () => project.sprites.some((s) => s.id === openSprite && s.kind !== "sprite") ? [[T.menu.stopFamily, "tree"]] : [];
 menus.sprites = () => project.sprites.filter((s) => s.kind === "sprite").map((s) => [longName(s), s.id]);
-births.of = (target) => [...variables.values()].filter((v) => v.atBirth && v.spriteId === (target === MENU.self ? openSprite : target));
-births.nameOf = (id) => variables.get(id)?.name;
+births.canDeclare = () => project.sprites.some((s) => s.id === openSprite && s.kind === "sprite");
+births.of = (target) => birthParams(project.sprites.find((s) => s.id === (target === MENU.self ? openSprite : target))?.scripts.blocks ?? []);
+births.isSelf = (target) => target === MENU.self || target === openSprite;
 menus.stagers = (held) => withHeld([...project.sprites.filter((s) => s.kind === "sprite" && s.parentId === openScene()), ...scenes()], held);
 menus.scenes = (held) => [...withHeld(scenes(), held), ...(held === NOTHING ? [[NOTHING, NOTHING] as [string, string]] : [])];
 menus.costumes = () => {
@@ -451,7 +430,7 @@ const editor = createEditor($("blockly"), {
   unfolded(keys) { look = { ...look, unfolded: keys }; writeView(look); },
   shelf(at) { look = { ...look, shelf: at }; clearTimeout(lookTimer); lookTimer = window.setTimeout(() => writeView(look), 300); },
   scripts(scripts) {
-    const foreign = ownBirths([...scripts.blocks], openSprite, scripts.blocks), repoint = foreign || pasted.size > 0;
+    const repoint = pasted.size > 0;
     if (repoint) for (const b of walkBlocks(scripts.blocks)) { const id = pasted.get(variableOf(b) ?? ""); if (id) b.fields!.VAR = { id }; }
     for (const [from, id] of pasted) putOnBoard(id, from, scripts.blocks);
     pasted.clear();
@@ -476,10 +455,10 @@ const editor = createEditor($("blockly"), {
       if (by) { sayTaken(by); return false; }
       const who = name === undefined && v.spriteId === null ? importers(v.id) : [];
       if (who.length) { toast(T.sharedKept(who.map(nameOf), v.name)); return false; }
-      const user = name === undefined ? userOf((b) => variableOf(b) === v.id, openSprite) ?? userOf((b) => givenBy(b).includes(v.id)) : undefined;
+      const user = name === undefined ? userOf((b) => variableOf(b) === v.id, openSprite) : undefined;
       if (user) { toast(T.variableKept(v.name, nameOf(user))); return false; }
     }
-    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.atBirth ? { atBirth: true } : {}), ...(v.holds ? { holds: v.holds } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); variables.delete(v.id); }
+    for (const v of seen) if (!names.has(v.id)) { owners.set(v.id, { spriteId: v.spriteId, ...(v.holds ? { holds: v.holds } : {}), ...(v.constant ? { constant: true, shown: false, value: v.value } : {}) }); variables.delete(v.id); }
     for (const [id, name] of names) {
       const v = variables.get(id);
       if (v && seen.includes(v)) v.name = name;
@@ -525,7 +504,6 @@ const editor = createEditor($("blockly"), {
       if (!v || v.spriteId !== openSprite) continue;
       b.fields!.VAR = { id: ownLike(v, to, s.scripts.blocks).id };
     }
-    ownBirths([copy!], to, s.scripts.blocks);
     for (const b of walkBlocks([copy!])) if (isSpawn(b.type) && b.extraState) { const { more: _, ...kept } = b.extraState as { more?: string[] }; if (Object.keys(kept).length) b.extraState = kept; else delete b.extraState; } // follows from what is in it
     while (s.scripts.blocks.some((b) => Math.abs((b.x ?? 0) - (copy!.x ?? 0)) < 20 && Math.abs((b.y ?? 0) - (copy!.y ?? 0)) < 20)) { copy!.x = (copy!.x ?? 0) + 40; copy!.y = (copy!.y ?? 0) + 40; }
     s.scripts = { ...s.scripts, blocks: [...s.scripts.blocks, copy!] };
@@ -623,7 +601,7 @@ function showHint(): void {
 }
 
 /** What changes on the cards while scripts run, by sprite and scene; `said`: what is on them now. */
-const cards = new Map<string, { card: HTMLElement; img: HTMLImageElement; state: HTMLElement; pos: HTMLElement; costume: string; said: string }>();
+const cards = new Map<string, { card: HTMLElement; img: HTMLImageElement; state: HTMLElement; pos: HTMLElement; badge: HTMLElement; count: number; costume: string; said: string }>();
 /** The same on the cards of the scenes. */
 let played: { scene: string; state: HTMLElement; lit: boolean | null }[] = [];
 const colourOf = (scene: SpriteState): string => scene.colour ?? PLAIN;
@@ -740,10 +718,10 @@ function sceneCard(s: SpriteState, i: number): HTMLElement {
   return b;
 }
 function spriteCard(s: SpriteState): HTMLElement {
-  const b = card(s, ""), img = face(""), state = el("i"), pos = el("small");
+  const b = card(s, ""), img = face(""), state = el("i"), pos = el("small"), badge = el("b", "clone-count");
   b.dataset.sort = "";
-  b.append(img, el("span", "", s.name), state, pos);
-  cards.set(s.id, { card: b, img, state, pos, costume: "", said: "" });
+  b.append(img, el("span", "", s.name), state, pos, badge);
+  cards.set(s.id, { card: b, img, state, pos, badge, count: 0, costume: "", said: "" });
   return b;
 }
 function addCard(label: string, run: () => void): HTMLElement {
@@ -830,7 +808,13 @@ createCardDrag($("sprites"), $("scenes"), {
     settled = false;
   },
 });
+let lastTotal = 0;
 function paintCards(): void {
+  // Keep the number in sight even when the sprite's card is scrolled away or in a different box.
+  if (lastTotal !== runtime.now.clones) {
+    lastTotal = runtime.now.clones;
+    $("clone-total").textContent = lastTotal ? T.cloneCount(lastTotal, true) : "";
+  }
   for (const p of played) {
     const lit = spriteOf(p.scene).onStage;
     if (p.lit !== lit) { p.lit = lit; p.state.textContent = lit ? T.played : T.notPlayed; }
@@ -846,6 +830,12 @@ function paintCards(): void {
   for (const [id, c] of cards) {
     const s = spriteOf(id), state = !s.onStage ? T.inBox : s.visible ? T.onStage : T.onStageHidden, pos = T.pos(String(Math.round(s.x)), String(Math.round(s.y)));
     if (c.costume !== s.costumeId) { if (id === openSprite) pageNow?.wears(s.costumeId); c.costume = s.costumeId; showPicture(c.img, images.get(s.costumeId)!.src, masks.get(s.costumeId)!.pixelated); c.img.className = isBlank(masks.get(s.costumeId)!) ? "blank" : ""; }
+    const count = runtime.now.cloneCounts.get(id) ?? 0;
+    if (count !== c.count) {
+      c.count = count;
+      c.badge.textContent = count ? T.cloneBadge(count) : "";
+      if (count) c.card.title = T.cloneCount(count); else c.card.removeAttribute("title");
+    }
     if (c.said === state + pos) continue;
     c.said = state + pos;
     c.card.classList.toggle("out", s.onStage);
@@ -1105,17 +1095,6 @@ function pageOf(s: SpriteState, page: "looks" | "sounds"): SpritePage {
         catch { toast(T.soundFailed(f.name)); }
       }
     },
-    ...(s.kind === "sprite" ? {
-      births: () => [...variables.values()].filter((v) => v.spriteId === s.id && !v.constant).map((v) => ({ id: v.id, name: v.name, on: !!v.atBirth })),
-      setBirth(id, on) {
-        const v = variables.get(id)!, user = on ? undefined : userOf((b) => givenBy(b).includes(id));
-        if (user) { toast(T.birthKept(v.name, nameOf(user))); return false; }
-        if (on) v.atBirth = true; else delete v.atBirth;
-        openScripts(openSprite); // the blocks that make one of it have a socket more, or less
-        changed();
-        return true;
-      },
-    } : {}),
     ...(s.kind === "scene" ? { colour: { now: colourOf(s), set: (c) => { s.colour = c; redraw(); } } } : {}),
     ...(s.kind === "scene" && scenes().length === 1 ? { stays: T.lastScene } : {}),
     removeSprite: () => void removeSprite(s),

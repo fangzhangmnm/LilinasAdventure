@@ -121,7 +121,7 @@ test("a positive answer cannot outlive a clone. No fallback to seven or the orig
   const p = pair(), [a, other] = p.sprites, cmd = send(piece("eight"));
   a.scripts.blocks = [flag(spawn(other.id, "seven", 7), spawn(other.id, "eight", 8),
     when(ask(piece("eight")), up(1), wait(), wait(), when(ask(piece("eight")), up(100)), cmd, up(2)))];
-  other.scripts.blocks = [hat(move(100)), flag(when(b("op_equals", { A: x(), B: 8 }), wait(), b("control_deleteclone")))];
+  other.scripts.blocks = [hat(move(100)), flag(when(b("op_equals", { A: x(), B: 8 }), wait(), b("scene_leave", {}, { TARGET: "_self_" })))];
   const { vm, maker, spike, clones, warnings } = play(p);
   const eight = clones.find((s) => s.x === 8);
   run(vm, 5);

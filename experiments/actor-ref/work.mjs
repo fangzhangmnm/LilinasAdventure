@@ -24,13 +24,13 @@ export const LOOK = "look", WHO = "who", look = (v) => b("procedures_call", { [`
 const define = (...bs) => stack(b("procedures_definition", {}, {}, { extraState: { id: LOOK, parts: [{ text: "查看" }, { param: WHO, name: "谁", kind: "value" }] } }), ...bs);
 export const param = () => b("argument_reporter_string_number", {}, {}, { extraState: { param: WHO } });
 
-/** 1 查看（选中），2 让选中的那一只走到 40，3 让它删除自己，4 再生一只，5 场景重新上场，6 选莉莉娜自己。 */
+/** 1 查看（选中），2 让选中的那一只走到 40，3 让它让我下场，4 再生一只，5 场景重新上场，6 选莉莉娜自己。 */
 export function work() {
   const p = newProject(), [lilina] = p.sprites, scene = p.sprites.find((s) => s.kind === "scene"), art = STARTER_ART.find((a) => a.name === "史莱姆"), sound = freshSound();
   const costumes = art.costumes.map((c) => ({ ...c, shapes: [] })), slime = freshSprite(art.name, scene.id, costumes.map((c) => c.id), [sound.id], { y: -110 });
   p.costumes.push(...costumes); p.sounds.push(sound);
   p.sprites = [lilina, slime, ...p.sprites.filter((s) => s.kind !== "sprite")];
-  p.messages = [{ id: "walk", name: "走到 40" }, { id: "leave", name: "删除自己" }];
+  p.messages = [{ id: "walk", name: "走到 40" }, { id: "leave", name: "让我下场" }];
   p.variables = [{ id: "picked", name: "选中", value: 0, shown: true, spriteId: null }];
   const imports = (id) => at(40, 40, b("data_importboard", {}, {}, { id, extraState: { cells: ["picked"] } })), told = (MESSAGE) => stack(b("event_received", {}, { MESSAGE }));
   const born = (x, y) => b("control_cloneabsolute", { X: x, Y: y }, { TARGET: slime.id }), say = (MESSAGE) => b("event_broadcast", { MESSAGE: b("la_message", {}, { MESSAGE }) });
@@ -46,7 +46,7 @@ export function work() {
     imports("i2"),
     at(40, 180, stack(b("event_click"), set("picked", me()))),
     at(40, 320, stack(told("walk"), when(same(get("picked"), me()), b("motion_setx", { X: 40 })))),
-    at(40, 480, stack(told("leave"), when(same(get("picked"), me()), b("control_deleteclone")))),
+    at(40, 480, stack(told("leave"), when(same(get("picked"), me()), b("scene_leave", {}, { TARGET: "_self_" })))),
   ];
   return p;
 }

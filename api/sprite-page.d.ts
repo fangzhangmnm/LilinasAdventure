@@ -49,14 +49,6 @@ export interface SpritePageHooks {
     builtInSounds: readonly Sound[];
     /** Stop what `hear` started. */
     hush: () => void;
-    /** Of a sprite: its own variables, and which of them can be given to a new one of it. */
-    births?: () => {
-        id: string;
-        name: string;
-        on: boolean;
-    }[];
-    /** Returns whether it is so now. */
-    setBirth?: (id: string, on: boolean) => boolean;
     /** Of the app: what belongs to the project, and the collision categories of all of it. */
     project?: () => HTMLElement[];
     categories?: {

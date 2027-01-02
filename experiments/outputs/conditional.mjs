@@ -2,7 +2,7 @@
 // node experiments/outputs/conditional.mjs tmp/条件点名.json
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { at, b, game, gap, get, param, stack, word } from "../hand-over/work.mjs";
+import { onStage, copyParam, at, b, game, gap, get, param, stack, word } from "../hand-over/work.mjs";
 import { piece, receive, spawn, tell } from "./commands.mjs";
 import { parseProject, writeProject } from "../../src/project.ts";
 
@@ -25,7 +25,7 @@ export function conditional() {
   const paint = (s, png) => Object.assign(p.costumes.find((c) => c.id === s.costumeId), { name: s.name, image: "data:image/png;base64," + png });
   paint(slime, "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAn0lEQVR4nGNgGAxATNPrPwxTx7Cd0/7f/v+BcgNhhmW+2Ua6YcjewoZJNgjkChAGeQ0Zw8SJMhibQTA+NgzyPk5D0Q3DZxBRhsIMJMUwnAYiuw49jIgRxzCUJgbC0tf/7j4wJmQgTB2GgTDDYAZiDScchqO4EGYosusowRgGEnIlQdchGyhS0YQqQQYGm4EcjiABSjDWtEgJJqqgGBQAAA4qWsaKUrCeAAAAAElFTkSuQmCC");
   paint(box, "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAnklEQVR4nGNgoAUQ0/T6Tw2MYuDuu29R8Ls5rv//32nFi5HVYzUQRod0LAUbSAgj68FqIMggEK621CMKI+vBMBBkI0gRzDt7kozAfBANwzA+TA3MYJBenAYia0A2BJccQQPxGYrNMBCboAuxGYDNMKINxGYotnAdOAOJ8TLRBtIkUqiabKiWsKme9WhaOIAwsldxYWT1GAZStYClJgAAY932xiq2Ew4AAAAASUVORK5CYII=");
-  p.variables = [{ id: "serial", name: "编号", value: "", spriteId: slime.id, shown: false, atBirth: true }];
+  p.variables = [{ id: "serial", name: "编号", value: "", spriteId: slime.id, shown: false }];
   const make = (s, id, x, name) => {
     const block = spawn(s.id, id, x);
     block.inputs.Y.shadow.fields.NUM = s === box ? -36 : 36;
@@ -40,7 +40,7 @@ export function conditional() {
     attempt("try", piece("box"), "10", say("没接到"))))];
   slime.scripts.blocks = [
     at(30, 32, hit(report(b("op_join", { A: get("serial"), B: "  −" })), b("motion_changey", { DY: param("damage") }))),
-    at(30, 226, stack(b("event_onstage"), say(get("serial")))),
+    at(30, 226, stack(onStage({ serial: "编号" }), copyParam("serial"), say(get("serial")))),
     at(30, 380, b("data_board", {}, { TITLE: "" }, { cells: ["serial"] }))];
   box.scripts.blocks = [at(30, 32, hit(report("木箱  −"), b("motion_changey", { DY: param("damage") })))];
   return p;

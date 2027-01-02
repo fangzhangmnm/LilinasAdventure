@@ -341,6 +341,8 @@ test("find and centre use the picked clone, even with a boxed original and a nam
   const { show, touch, frame, order } = onStage(u, s.id, maker.id);
   await u.start(g); show(true); order.greenFlag(null); await frame(); await frame(); await frame();
   assert.equal(u.runtime.now.clones, 2);
+  assert.deepEqual([...u.runtime.now.cloneCounts], [[slime.id, 2]]);
+  assert.equal("cloneCounts" in slime, false);
   const pick = async (x, y) => { touch("down", x, y); touch("up", x, y); await frame(); return target; };
   const a = await pick(30, 60), b2 = await pick(80, -20);
   assert.equal(a.id, slime.id); assert.notEqual(a.actor, b2.actor);
@@ -355,6 +357,8 @@ test("find and centre use the picked clone, even with a boxed original and a nam
   order.stopAll(); order.greenFlag(null); await frame(); await frame();
   order.centre(a); order.find(b2); await frame();
   assert.equal(u.runtime.now.clones, 2); assert.equal(centred, 1);
+  order.stopAll(); await frame();
+  assert.equal(u.runtime.now.cloneCounts.size, 0);
   assert.deepEqual([s.camera.x, s.camera.y], [30, 60], "a new clone with the same number is a different target");
 });
 

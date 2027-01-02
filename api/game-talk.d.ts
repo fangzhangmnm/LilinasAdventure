@@ -163,6 +163,8 @@ export interface Standing {
     }[];
     messagesShown: boolean;
     clones: number;
+    /** Live clones by original, across all scenes. */
+    cloneCounts: ReadonlyMap<string, number>;
     /** The scripts of the open sprite that are running, by the block on top. */
     tops: ReadonlySet<string>;
     /** What the clone that is looked at has of its own, by variable; null: none is looked at, or it is gone. */

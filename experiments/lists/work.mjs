@@ -19,15 +19,15 @@ export const define = (id, name, ...bs) => stack(b("procedures_definition", {}, 
 export const swap = (id) => b("procedures_do", { ARG_kept: item(get(id), 0), DO: stack(put(id, 0, item(get(id), last(id))), put(id, last(id), param("kept"))) }, {}, { extraState: { parts: [{ param: "kept", name: "暂存", kind: "value" }] } });
 const at = (x, y, block) => Object.assign(block, { x, y });
 
-/** 1 查看队伍，2 查看追击，3 队伍的首项加到追击末尾，4 队伍首末换位，5 追击的首项走到 40，6 删掉队伍的末项，7 追击的首项再登记一次，8 删掉追击的首项，9 追击的首项删除自己，0 把备用设为队伍、再删掉队伍的首项。 */
+/** 1 查看队伍，2 查看追击，3 队伍的首项加到追击末尾，4 队伍首末换位，5 追击的首项走到 40，6 删掉队伍的末项，7 追击的首项再登记一次，8 删掉追击的首项，9 追击的首项让我下场，0 把备用设为队伍、再删掉队伍的首项。 */
 export function work() {
   const p = newProject(), [lilina] = p.sprites, scene = p.sprites.find((s) => s.kind === "scene"), art = STARTER_ART.find((a) => a.name === "史莱姆"), sound = freshSound();
   const costumes = art.costumes.map((c) => ({ ...c, shapes: [] })), slime = freshSprite(art.name, scene.id, costumes.map((c) => c.id), [sound.id], { y: -110 });
   p.costumes.push(...costumes); p.sounds.push(sound);
   p.sprites = [lilina, slime, ...p.sprites.filter((s) => s.kind !== "sprite")];
-  p.messages = [{ id: "walk", name: "走到 40" }, { id: "leave", name: "删除自己" }];
+  p.messages = [{ id: "walk", name: "走到 40" }, { id: "leave", name: "让我下场" }];
   const shared = [["team", "队伍"], ["chase", "追击"], ["spare", "备用"], ["seen", "读到"]];
-  p.variables = [...shared.map(([id, name]) => ({ id, name, value: id === "seen" ? "" : { items: [] }, shown: true, spriteId: null })), { id: "born", name: "队员号", value: 0, shown: false, spriteId: slime.id, atBirth: true }];
+  p.variables = [...shared.map(([id, name]) => ({ id, name, value: id === "seen" ? "" : { items: [] }, shown: true, spriteId: null })), { id: "born", name: "队员号", value: 0, shown: false, spriteId: slime.id }];
   const imports = (id, ...cells) => at(40, 40, b("data_importboard", {}, {}, { id, extraState: { cells } })), told = (MESSAGE) => stack(b("event_received", {}, { MESSAGE })), say = (MESSAGE) => b("event_broadcast", { MESSAGE: b("la_message", {}, { MESSAGE }) });
   const born = (x, y, number) => b("control_cloneabsolute", { X: x, Y: y, GIVE_born: number }, { TARGET: slime.id });
   // Q 查追击的首项，R 随机选队员读两次，X 逐项移除追击的第一笔登记。
@@ -47,9 +47,9 @@ export function work() {
   ];
   slime.scripts.blocks = [
     imports("i2", "team", "chase"), at(40, 180, b("data_board", {}, { TITLE: "" }, { extraState: { cells: ["born"] } })),
-    at(40, 300, stack(b("event_onstage"), when(b("op_gt", { A: get("born"), B: 0 }), add("team", me())))),
+    at(40, 300, stack(b("event_onstage", {}, { BIRTH_born: "队员号" }, { extraState: { birth: ["born"] } }), set("born", letter("born")), when(b("op_gt", { A: get("born"), B: 0 }), add("team", me())))),
     at(40, 500, stack(told("walk"), when(same(item(get("chase"), 0), me()), b("motion_setx", { X: 40 })))),
-    at(40, 680, stack(told("leave"), when(same(item(get("chase"), 0), me()), b("control_deleteclone")))),
+    at(40, 680, stack(told("leave"), when(same(item(get("chase"), 0), me()), b("scene_leave", {}, { TARGET: "_self_" })))),
   ];
   return p;
 }

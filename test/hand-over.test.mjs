@@ -101,7 +101,8 @@ function withScripts(heroBlocks, hammerBlocks = []) {
   const p = healing(), [hero, hammer] = p.sprites;
   hero.onStage = true;
   const boards = (s) => s.scripts.blocks.filter((q) => q.type === "data_board" || q.type === "data_importboard");
-  hero.scripts.blocks = [...boards(hero), ...heroBlocks];
+  hero.scripts.blocks = [...boards(hero), ...heroBlocks, stack(b("event_onstage", {}, { BIRTH_number: "编号" }, { birth: ["number"] }),
+    set("number", b("op_index", {}, {}, { index: "number" })))];
   hammer.scripts.blocks = [...boards(hammer), ...hammerBlocks];
   return p;
 }
@@ -133,7 +134,7 @@ test("the original invokes the clone's action, even from a list, with the origin
 });
 test("as a parameter an action keeps the departed clone alive, but cannot call its replacement", () => {
   const p = healing(), [hero, hammer] = p.sprites;
-  hero.scripts.blocks.push(stack(b("event_click"), b("control_deleteclone")));
+  hero.scripts.blocks.push(stack(b("event_click"), b("scene_leave", {}, { TARGET: "_self_" })));
   const vm = play(p), ended = []; vm.onEnd = (s) => ended.push(s);
   vm.greenFlag(); ticks(vm, 2);
   const [seven] = clones(vm), first = vm.reads("next");

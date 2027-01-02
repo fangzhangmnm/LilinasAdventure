@@ -5284,12 +5284,18 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const label = await on(".control_if .actor_isclone").first().textContent();
     assert.equal(label.replace(/\u00a0/g, " "), touch ? "am I a clone?" : "我是克隆体吗？");
     await tap(page.locator("#flag")); await page.waitForTimeout(800);
+    const badge = page.locator("#sprites .card .clone-count");
+    assert.equal(await badge.textContent(), touch ? "1 clone" : "分身 1");
+    assert.equal(await badge.isVisible(), true);
+    assert.equal(await page.locator("#clone-total").textContent(), touch ? "1 clone total" : "共 1 个分身");
     await page.screenshot({ path: `tmp/clonecheck-${touch ? "touch" : "mouse"}.png` });
     assert.equal(await on(".la-warned").count(), 0); assert.deepEqual(u.errors, []);
+    await tap(page.locator("#stop")); await badge.waitFor({ state: "hidden" });
+    assert.equal(await page.locator("#clone-total").textContent(), "");
     await u.context.close();
   });
 
-  // ---- what a new one is given at birth: said at the sprite, filled in on the block that makes one ----
+  // ---- spawn arguments: declared on the hat and filled in on the block that makes the clone ----
   both("spawnout", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, saved, openText } = u, how = touch ? "touch" : "mouse";
     const p = twoBirths(), blocks = [...walkBlocks(p.sprites[0].scripts.blocks)];
@@ -5338,9 +5344,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const { page, hand, tap, edit, turn, take, saved, openText, errors, context } = await open({ width: 1440, height: 900 }, touch), how = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", p = newProject(), [lilina, hammer] = p.sprites;
     const v = (id, name, s, more = {}) => ({ id, name, value: 0, shown: false, spriteId: s?.id ?? null, ...more });
-    p.variables = [v("L", "层", lilina), v("W", "宽", lilina), v("S", "速度", hammer, { atBirth: true }), v("A", "大家的", null)];
+    p.variables = [v("L", "层", lilina), v("W", "宽", lilina), v("S", "速度", hammer), v("A", "大家的", null)];
     const kept = (id, ...cells) => ({ id, type: "data_board", x: 40, y: 420, extraState: { cells } });
-    lilina.scripts.blocks = [{ id: "F", type: "event_onstage", x: 40, y: 60, next: { block: { id: "C", type: "control_clone", extraState: { outs: { actor: "born" } }, fields: { TARGET: "_self_" } } } }, kept("BL", "L", "W")]; hammer.scripts.blocks = [kept("BH", "S")];
+    lilina.scripts.blocks = [{ id: "F", type: "event_onstage", x: 40, y: 60, extraState: { alias: "铺平台" }, next: { block: { id: "C", type: "control_clone", extraState: { outs: { actor: "born" } }, fields: { TARGET: "_self_" } } } }, kept("BL", "L", "W")]; hammer.scripts.blocks = [kept("BH", "S"), { id: "FH", type: "event_onstage", x: 40, y: 620, fields: { BIRTH_S: "速度" }, extraState: { birth: ["S"] } }];
     const load = async (q) => { await openText(typeof q === "string" ? q : writeProject(q)); if (await page.locator("dialog[open] .btn.danger").count()) { await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700); } };
     const now = async () => { await page.waitForTimeout(800); return saved(); }, block = async (id = "C", s = 0) => [...walkBlocks((await now()).sprites[s].scripts.blocks)].find((b) => b.id === id);
     const words = (id = "C") => page.evaluate(([w, q]) => [...document.querySelectorAll(`${w} [data-id="${q}"] > g > text`)].map((t) => t.textContent.trim()), [WS, id]);
@@ -5348,39 +5354,60 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const pick = async (name) => { await hand.press(await middle(page.locator(`${WS} [data-id="C"] > .blocklyDropdownField:not(.la-swap)`).first())); await page.waitForTimeout(300); await tap(page.locator(".blocklyMenuItem", { hasText: name })); await page.waitForTimeout(400); };
     const type = async (text) => { await hand.press(await middle(socket().first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/spawn-type-${how}.png` });
       if (await page.locator("dialog input").count()) { await page.locator("dialog input").fill(text); await tap(page.locator("dialog .btn.main")); } else { await page.keyboard.type(text); await page.keyboard.press("Enter"); } await page.waitForTimeout(250); };
-    const tick = async (name) => { await tap(page.locator("#page .option", { hasText: name })); await page.waitForTimeout(300); }, ticked = () => page.locator("#page .option input").evaluateAll((l) => l.map((i) => i.checked));
-    const done = async () => { await turn("scripts"); await page.waitForTimeout(300); };
-
-    // nothing is said yet: the block is as it was, and its own variables are offered in the window of the sprite, the shared one not
+    // The interface starts on the hat. No board entry or costume setting is required.
     await load(p); assert.equal(await socket().count(), 0);
-    await edit("莉莉娜"); assert.deepEqual([await page.locator("#page .option").allTextContents(), await ticked()], [["层", "宽"], [false, false]]);
-    await page.locator("#page .option").first().scrollIntoViewIfNeeded(); await tick("层"); await page.screenshot({ path: `tmp/spawn-sheet-${how}.png` }); await done();
-    assert.deepEqual((await now()).variables.map((q) => q.atBirth), [true, undefined, true, undefined]);
-    assert.equal(await socket().count(), 1); assert.ok((await words()).includes("层")); assert.match(await socket().textContent(), /照原型/);
+    const hat = (part) => page.locator(WS + ' [data-id="F"] > ' + part);
+    const hit = async (l) => { await hand.press(await middle(l)); await page.waitForTimeout(350); };
+    await hit(hat(".la-sign").first());
+    assert.equal(await socket().count(), 1);
+    const savedHat = await block("F");
+    assert.deepEqual(errors, []);
+    assert.equal(savedHat.extraState.alias, "铺平台");
+    assert.ok(savedHat.extraState.birth);
+    const [arg] = savedHat.extraState.birth, slot = "GIVE_" + arg;
+    await hit(hat(".la-tile"));
+    if (await page.locator("dialog[open] input").count()) {
+      await page.locator("dialog[open] input").fill("层"); await tap(page.locator("dialog[open] .btn.main"));
+    } else { await page.locator(".blocklyHtmlInput").fill("层"); await page.keyboard.press("Enter"); }
+    assert.equal((await block("F")).fields["BIRTH_" + arg], "层");
+    assert.equal((await now()).variables.length, 4);
+    assert.ok((await words()).includes("层")); assert.match(await socket().textContent(), /0/);
+    await hand.drag(await middle(hat(".la-tile")), await middle(socket()));
+    assert.equal((await block()).inputs[slot].block.extraState.index, arg);
+    await tap(page.locator("#undo")); assert.equal((await block()).inputs[slot].block, undefined);
     // typed, undone, and typed again
-    await type("3"); assert.equal((await block()).inputs.GIVE_L.shadow.fields.TEXT, "3");
-    await tap(page.locator("#undo")); assert.equal((await block()).inputs.GIVE_L.shadow.fields.TEXT, "");
-    await tap(page.locator("#redo")); assert.equal((await block()).inputs.GIVE_L.shadow.fields.TEXT, "3");
+    await type("3"); assert.equal((await block()).inputs[slot].shadow.fields.TEXT, "3");
+    await tap(page.locator("#undo")); assert.equal((await block()).inputs[slot].shadow.fields.TEXT, "");
+    await tap(page.locator("#redo")); assert.equal((await block()).inputs[slot].shadow.fields.TEXT, "3");
     await page.screenshot({ path: `tmp/spawn-${how}.png` });
-    // while it is filled in it cannot be taken back
-    await edit("莉莉娜"); await page.locator("#page .option").first().scrollIntoViewIfNeeded(); await tick("层"); assert.match(await page.locator("#toast").textContent(), /还填着「层」/); assert.deepEqual(await ticked(), [true, false]); await done();
+    // Removing the argument exposes the unbound value. Undo restores the same identity and wire.
+    await hit(hat(".la-sign").last());
+    assert.equal((await block()).inputs[slot].shadow.fields.TEXT, "3");
+    assert.equal(await page.locator(WS + ' [data-id="C"].la-lost').count(), 1);
+    await tap(page.locator("#undo")); assert.equal((await block("F")).extraState.birth[0], arg);
+    assert.equal((await block()).inputs[slot].shadow.fields.TEXT, "3");
     // somebody else is picked: other variables, and what was typed is there again when undone
     await pick("锤子"); let b = await block(); assert.deepEqual([b.fields.TARGET, Object.keys(b.inputs).sort()], [hammer.id, ["GIVE_S"]]); assert.ok((await words()).includes("速度"));
-    await tap(page.locator("#undo")); b = await block(); assert.deepEqual([b.fields.TARGET, b.inputs.GIVE_L.shadow.fields.TEXT, b.inputs.GIVE_S], ["_self_", "3", undefined]);
+    await tap(page.locator("#undo")); b = await block(); assert.deepEqual([b.fields.TARGET, b.inputs[slot].shadow.fields.TEXT, b.inputs.GIVE_S], ["_self_", "3", undefined]);
     // a block in the socket is put down next to it, not lost, and undo puts it back
     { const r = await socket().boundingBox(); await take("运算", "op_randomint", { x: r.x + 4, y: r.y + 2 }); }
-    b = await block(); assert.equal(b.inputs.GIVE_L.block?.type, "op_randomint"); const filled = b.inputs;
+    b = await block(); assert.equal(b.inputs[slot].block?.type, "op_randomint"); const filled = b.inputs;
     await pick("锤子"); let q = await now(); assert.deepEqual(q.sprites[0].scripts.blocks.map((t) => t.type).sort(), ["data_board", "event_onstage", "op_randomint"]);
     await tap(page.locator("#undo")); assert.deepEqual((await block()).inputs, filled); assert.equal((await now()).sprites[0].scripts.blocks.length, 2);
     // stored, opened and loaded again it is the same, and there is nothing in the file about how it looks
     assert.deepEqual((await block()).extraState, { outs: { actor: "born" } });
-    const stored = (await now()).sprites[0].scripts; await load(JSON.stringify(await saved())); assert.deepEqual((await now()).sprites[0].scripts.blocks[0].next.block.inputs.GIVE_L.block, filled.GIVE_L.block);
+    const stored = (await now()).sprites[0].scripts; await load(JSON.stringify(await saved())); assert.deepEqual((await now()).sprites[0].scripts.blocks[0].next.block.inputs[slot].block, filled[slot].block);
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(500); assert.ok((await words()).includes("层")); assert.equal(stored.blocks.length, 2);
-    // given to another sprite, "myself" is that one: it gets a variable of the same name that can be given as well
+    // given to another sprite, "myself" is that one: the copied hat gets a new input id and takes its self-spawn with it
     { const r = await page.locator(`${WS} [data-id="F"] > .blocklyPath`).boundingBox(); const card = page.locator("#sprites .card", { hasText: "锤子" }); await hand.carry({ x: r.x + 6, y: r.y + 30 }, async (move) => move(await middle(card))); }
-    q = await now(); const own = q.variables.find((t) => t.name === "层" && t.spriteId === hammer.id), theirs = [...walkBlocks(q.sprites[1].scripts.blocks)].find((t) => t.type === "control_clone");
-    assert.ok(own?.atBirth, "declared there too"); assert.equal(theirs.inputs[`GIVE_${own.id}`].block.type, "op_randomint"); assert.equal(theirs.inputs.GIVE_L, undefined); assert.equal(q.sprites[0].scripts.blocks.length, 2);
-    assert.deepEqual(q.sprites[1].scripts.blocks.filter((t) => t.type === "data_board").map((t) => t.extraState.cells), [["S", own.id]], "on the board of the same title there");
+    q = await now();
+    const copy = q.sprites[1].scripts.blocks.find((t) => t.type === "event_onstage" && t.next);
+    const [other] = copy.extraState.birth;
+    assert.notEqual(other, arg);
+    assert.equal(copy.fields["BIRTH_" + other], "层");
+    const theirs = copy.next.block;
+    assert.equal(theirs.inputs["GIVE_" + other].block.type, "op_randomint"); assert.equal(theirs.inputs[slot], undefined);
+    assert.deepEqual(q.sprites[1].scripts.blocks.filter((t) => t.type === "data_board").map((t) => t.extraState.cells), [["S"]]);
     await tap(page.locator("#sprites .card", { hasText: "锤子" })); await page.waitForTimeout(400); assert.equal(await page.locator(`${WS} .la-lost`).count(), 0);
     // the palette: one hat for coming on stage; its block that makes one has the sockets of who is open
     await page.locator(".blocklyToolboxCategory", { hasText: "生命周期" }).click(); await page.waitForTimeout(500);
@@ -5390,6 +5417,9 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   });
 
   // ---- boards of variables: what one sprite or clone has, seen, changed and taken to the scripts ----
+  const copyInitialHp = () => ({ type: "event_onstage", x: 60, y: 850, fields: { BIRTH_H: "初始血量" }, extraState: { birth: ["H"] },
+    next: { block: { type: "control_if", inputs: { COND: { block: { type: "actor_isclone" } },
+      DO: { block: { type: "data_setcell", inputs: { CELL: { block: { type: "data_get", fields: { VAR: { id: "H" } } } }, VALUE: { block: { type: "op_index", extraState: { index: "H" } } } } } } } } } });
   both("board", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText, errors, context, stageView } = u, how = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", p = newProject(), [lilina] = p.sprites;
@@ -5487,10 +5517,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     // ---- clones: each has its own, and the board shows the one that was tapped on the stage ----
     const q = newProject(), [she, hammer] = q.sprites, number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } });
     const spawn = (x, y, hp, next) => ({ type: "control_cloneabsolute", extraState: { outs: { actor: `born-${hp}` } }, fields: { TARGET: "_self_" }, inputs: { X: number(x), Y: number(y), GIVE_H: { shadow: { type: "la_birthvalue", fields: { TEXT: String(hp) } } } }, ...(next ? { next: { block: next } } : {}) });
-    q.variables = [{ ...v("H", "血量", she, 10), atBirth: true }];
+    q.variables = [v("H", "血量", she, 10)];
     she.scripts.blocks = [
       { type: "data_board", id: "B", x: 60, y: 320, extraState: { cells: ["H"] } },
-      { type: "event_onstage", x: 60, y: 40, next: { block: { type: "control_if", inputs: { COND: { block: { type: "op_equals", inputs: { A: { block: { type: "data_get", fields: { VAR: { id: "H" } } } }, B: words("10") } } }, DO: { block: spawn(0, 120, 7, spawn(150, 120, 4)) } } } } },
+      { type: "event_onstage", x: 60, y: 40, next: { block: { type: "control_if", inputs: { COND: { block: { type: "op_not", inputs: { A: { block: { type: "actor_isclone" } } } } }, DO: { block: spawn(0, 120, 7, spawn(150, 120, 4)) } } } } },
+      copyInitialHp(),
     ];
     await load(q);
     await tap(page.locator("#flag")); await page.waitForTimeout(500); await stageView("editor"); await page.waitForTimeout(300);
@@ -5706,10 +5737,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const u = await open({ width: 1440, height: 900 }, touch), { page, hand, tap, take, saved, openText, errors, context, stageView } = u, how = touch ? "touch" : "mouse";
     const WS = ".blocklySvg > .blocklyWorkspace", p = newProject(), [she, hammer] = p.sprites, number = (NUM) => ({ shadow: { type: "la_number", fields: { NUM } } }), words = (TEXT) => ({ shadow: { type: "la_text", fields: { TEXT } } });
     const spawn = (x, hp, next) => ({ type: "control_cloneabsolute", extraState: { outs: { actor: `born-${hp}` } }, fields: { TARGET: "_self_" }, inputs: { X: number(x), Y: number(120), GIVE_H: { shadow: { type: "la_birthvalue", fields: { TEXT: String(hp) } } } }, ...(next ? { next: { block: next } } : {}) });
-    p.variables = [{ id: "H", name: "当前血量", value: 10, shown: false, spriteId: she.id, atBirth: true }];
+    p.variables = [{ id: "H", name: "当前血量", value: 10, shown: false, spriteId: she.id }];
     she.scripts.blocks = [
-      { id: "B", type: "data_board", x: 60, y: 260, extraState: { cells: ["H"] } },
-      { type: "event_onstage", x: 60, y: 40, next: { block: { type: "control_if", inputs: { COND: { block: { type: "op_equals", inputs: { A: { block: { type: "data_get", fields: { VAR: { id: "H" } } } }, B: words("10") } } }, DO: { block: spawn(0, 7, spawn(150, 4)) } } } } },
+      { id: "B", type: "data_board", x: 60, y: 360, extraState: { cells: ["H"] } },
+      { type: "event_onstage", x: 60, y: 40, next: { block: { type: "control_if", inputs: { COND: { block: { type: "op_not", inputs: { A: { block: { type: "actor_isclone" } } } } }, DO: { block: spawn(0, 7, spawn(150, 4)) } } } } },
+      copyInitialHp(),
     ];
     const now = async () => { await page.waitForTimeout(800); return saved(); }, blocks = async (s = 0) => (await now()).sprites[s].scripts.blocks;
     const middle = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
@@ -5718,7 +5750,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await openText(writeProject(p)); if (await page.locator("dialog[open] .btn.danger").count()) { await tap(page.locator("dialog[open] .btn.danger")); await page.waitForTimeout(700); }
 
     // a board out of the palette, and a constant on it with the plus
-    await take("变量", "data_constantboard", { x: 700, y: 220 }); // clear of the scripts
+    await take("变量", "data_constantboard", { x: 700, y: 415 }); // clear of the scripts
     const C = (await blocks()).find((b) => b.type === "data_constantboard").id, on = (what, id = C) => page.locator(`${WS} [data-id="${id}"] > ${what}`);
     const values = (id) => on(".la-value", id).allTextContents(), make = async (name) => { await hand.press(await middle(on(".la-sign"))); await page.waitForTimeout(300); await type(name); };
     const edit = async (text) => { await hand.press(await middle(on(".la-value").first())); await page.waitForTimeout(300); await page.screenshot({ path: `tmp/constants-edit-${how}.png` }); await type(text); };
@@ -5737,7 +5769,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
 
     // its name dragged off reads it; it goes where a value goes, and not where it is said what is changed
     await take("变量", "data_setcell", { x: 640, y: 660 });
-    const word = async (text) => (await page.locator(`${WS} .data_setcell > g > text`, { hasText: text }).boundingBox()), set = async () => (await blocks()).find((b) => b.type === "data_setcell");
+    const word = async (text) => (await page.locator(`${WS} .blocklyBlockCanvas > .data_setcell > g > text`, { hasText: text }).boundingBox()), set = async () => (await blocks()).find((b) => b.type === "data_setcell");
     const target = async () => { const r = await word("让"); return { x: r.x + r.width + 22, y: r.y + 8 }; };
     await hand.drag(await middle(on(".la-cell")), await target());
     assert.equal((await set()).inputs.CELL, undefined); assert.equal((await blocks()).filter((b) => b.type === "data_constant").length, 1, "it lies beside it");
@@ -5757,7 +5789,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.deepEqual([await look(0), await look(150)], [["10", "7"], ["10", "4"]]);
     await edit("12"); assert.deepEqual([await look(0), await look(150)], [["12", "7"], ["12", "4"]]);
     await page.screenshot({ path: `tmp/constants-${how}.png` });
-    await hand.twice(await u.grip("data_setcell", WS)); await page.waitForTimeout(400); // that runs on the sprite itself
+    await hand.twice(await u.grip("data_setcell", WS + " .blocklyBlockCanvas >")); await page.waitForTimeout(400); // that runs on the sprite itself
     await tap(page.locator("#sprites .card", { hasText: "莉莉娜" })); await page.waitForTimeout(300); assert.deepEqual([...await values(), ...await values("B")], ["12", "12"]);
     await edit("15"); assert.deepEqual([...await values(), ...await values("B")], ["15", "12"]);
 
@@ -5767,7 +5799,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     { const r = await word("抄"), h = await page.locator("#blockly").boundingBox(), to = await middle(on(".la-cell")); assert.ok(Math.abs(r.y - h.y - h.height / 2) < 40, "the place that uses it is in the middle"); // and back again
       await page.mouse.move(h.x + h.width - 60, h.y + 60); await page.mouse.wheel(to.x - was.x, to.y - was.y); await page.waitForTimeout(300); }
     assert.ok((await now()).variables.some((v) => v.id === base.id));
-    await cell("改名"); await type("满血"); assert.equal((await now()).variables.find((v) => v.id === base.id).name, "满血"); assert.match(await page.locator(`${WS} .data_setcell`).textContent(), /满血/);
+    await cell("改名"); await type("满血"); assert.equal((await now()).variables.find((v) => v.id === base.id).name, "满血"); assert.match(await page.locator(`${WS} .blocklyBlockCanvas > .data_setcell`).textContent(), /满血/);
 
     // kept, and changed again after loading; found by typing
     await page.reload(); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(600);
@@ -5777,14 +5809,14 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("#undo"));
 
     // to another sprite: a constant of its own, with the number, on a board of constants
-    await hand.carry(await u.grip("data_setcell", WS), async (move) => move(await middle(page.locator("#sprites .card", { hasText: "锤子" }))));
+    await hand.carry(await u.grip("data_setcell", WS + " .blocklyBlockCanvas >"), async (move) => move(await middle(page.locator("#sprites .card", { hasText: "锤子" }))));
     const file = await now(), theirs = file.variables.find((v) => v.spriteId === hammer.id && v.constant);
     assert.deepEqual([theirs.name, theirs.value], ["满血", 20]);
     assert.deepEqual(file.sprites[1].scripts.blocks.filter((b) => b.type === "data_constantboard").map((b) => b.extraState), [{ cells: [theirs.id] }]);
     assert.equal(file.sprites[1].scripts.blocks.find((b) => b.type === "data_setcell").inputs.VALUE.block.fields.VAR.id, theirs.id);
 
     // nothing reads it any more: deleted, and undo brings it back with its number
-    await hand.press(await u.grip("data_setcell", WS)); await page.keyboard.press("Delete"); await page.waitForTimeout(300);
+    await hand.press(await u.grip("data_setcell", WS + " .blocklyBlockCanvas >")); await page.keyboard.press("Delete"); await page.waitForTimeout(300);
     await cell("删除常量"); assert.deepEqual(await values(), []); assert.ok(!(await now()).variables.some((v) => v.id === base.id));
     await tap(page.locator("#undo")); await page.waitForTimeout(300); assert.deepEqual(await values(), ["20"]); assert.equal((await now()).variables.find((v) => v.id === base.id).constant, true);
     assert.deepEqual(errors, []);
@@ -5918,7 +5950,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.screenshot({ path: `tmp/scene-blocks-${how}.png` });
     await tap(page.locator(".blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownField:not(.la-swap) .blocklyDropdownRect, .blocklySvg > .blocklyWorkspace .scene_enter .blocklyDropdownField:not(.la-swap)").first());
     await page.waitForTimeout(300);
-    assert.deepEqual((await page.locator(".blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["自己", "我所在的场景", "舞台", "场景"], "nobody is in a scene with it");
+    assert.deepEqual((await page.locator(".blocklyMenuItem").allTextContents()).map((t) => t.trim()), ["我", "我所在的场景", "舞台", "场景"], "nobody is in a scene with it");
     await tap(page.locator(".blocklyMenuItem").last());
     q = await now();
     assert.equal(q.sprites.find((s) => s.kind === "app").scripts.blocks[0].fields.TARGET, scene);

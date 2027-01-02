@@ -4,9 +4,8 @@
 // Rules (as in Scratch unless noted): every loop goes round once per tick; the flag, clicks and messages restart a script,
 // a key press does not restart one that is still running; the sprite in front starts first; what a script starts
 // (a message, a clone) still runs in the same tick; the flag does not reset positions.
-// "When I come on stage" is one hat for all of that: the flag, being called on, and being made. The two it came from, one for each, still run as they did.
-// Clones share the scripts of the sprite they come from and have their own pose and their own values of its variables. These are as the original has them,
-// but for those the block that makes one says; they are all there before anything of it runs.
+// "When I come on stage" runs for the flag, being called on, and being made. Each hat declares its own locals.
+// Clones share scripts and copy the original's members. The arguments go to the hat. A script can copy them to members.
 // Sounds: a sprite and its clones share one player for each sound, so starting it again, or from another clone, cuts it off;
 // volume and effects belong to the one who plays; "until done" ends with the clone, a started sound plays on.
 // Not in Scratch: a sound played with a pitch of its own has a player for each pitch, so that several can be heard at once. Looping one that loops already lets it go on.
@@ -64,7 +63,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, birthIds, ON_STAGE, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
@@ -108,9 +107,6 @@ export const MAX_SIZE = 100000;
 
 /** Fixed words in menus. Everything else in a menu is an id. */
 export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", anyone: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_", otherZone: "_otherzone_" } as const;
-
-/** Coming on stage, whichever way; and the two hats from before, one for being there when the flag is pressed or being called on, one for being made. */
-const ON_STAGE = "event_onstage";
 
 /** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
 export interface Tone { volume: number; pitch: number; pan: number }
@@ -196,6 +192,8 @@ interface Node {
   locals: readonly Param[];
   /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
   cases: readonly string[];
+  /** Parameters actually read below this hat. */
+  birth?: Set<string>;
   /** Of a table of numbers: how long its axes are. */
   shape: readonly number[];
   /** Of a table: the places that something was put into, in the order of the places. */
@@ -210,7 +208,7 @@ interface Node {
 /** A custom block and the hat it is defined under. */
 interface Defined extends Procedure { topId: string }
 /** `scopes`: the block of each, by the id its buttons know it by. */
-export interface Program { nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined>; receivers: Map<string, Defined | null>; scopes: Map<string, string> }
+export interface Program { birth: Set<string>; nodes: Map<string, Node>; tops: string[]; procedures: Map<string, Defined>; receivers: Map<string, Defined | null>; scopes: Map<string, string> }
 
 const NO_LOCALS: readonly Param[] = [], NO_CASES: readonly string[] = [], NO_AXES: readonly number[] = [], NO_PLACES: readonly Place[] = [];
 const placesOf = (b: BlockState): readonly Place[] => { const shape = shapeOfTable(b); return Object.keys(b.inputs ?? {}).flatMap((input) => { const at = placeNamed(input, shape); return at ? [{ input, at }] : []; }).sort((a, z) => inOrder(a.at, z.at)); };
@@ -228,6 +226,7 @@ export function flatten(blocks: BlockState[]): Program {
   });
   // A spawn, call or lookup with no wire must not keep a departed sprite alive while its maker waits.
   // Only a read further down the same script counts, including in a nested input.
+  const birth = new Set<string>();
   const pending = new Map<string, () => void>(), sites: string[] = [];
   const rows = new Map<string, Record<string, string>>();
   let made = 0;
@@ -263,6 +262,10 @@ export function flatten(blocks: BlockState[]): Program {
         if (child) node.inputs[name] = add(child, id);
         if (item && name === "DO") pending.delete(item);
       }
+      for (const key of birthIds(cur)) {
+        birth.add(key);
+        pending.set(key, () => (node.birth ??= new Set()).add(key));
+      }
       const initial = node.outs;
       if (initial.actor) {
         node.outs = {};
@@ -282,7 +285,7 @@ export function flatten(blocks: BlockState[]): Program {
     pending.clear();
     return top;
   });
-  return { nodes, tops, procedures, receivers, scopes };
+  return { birth, nodes, tops, procedures, receivers, scopes };
 }
 
 /** Moving a wait above a completed step could run that step twice. Compare the path
@@ -642,7 +645,7 @@ export class Vm {
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
     for (const s of gone) this.holders.letGo(s.actor);
   }
-  /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
+  /** Still there. A clone goes when it leaves the stage, when its scene is over and when everything stops. */
   has(s: VmSprite): boolean { return this.sprites.includes(s); }
 
   /** The sprite itself, never a clone. */
@@ -855,13 +858,13 @@ export class Vm {
   }
   private hushMicrobit(): void { if (this.microbitLoud) { this.microbitLoud = false; this.nextMicrobitSound(); this.tellMicrobit(HUSH); } }
 
-  /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
-  private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: readonly [string, Value][]): Actor {
-    const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map([...of.own, ...given]), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
+  /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. Only the on-stage scripts get the arguments. */
+  private clone(of: VmSprite, by: VmSprite, x: number, y: number, given: ReadonlyMap<string, Value>): Actor {
+    const c: VmSprite = { ...of, actor: newId(), x, y, clone: true, bubble: null, speech: { ...of.speech }, look: { ...of.look }, emphasis: null, parent: this.sceneOf(by), onStage: true, own: new Map(of.own), memory: new Map(), heard: new Map(), young: by.young ? 2 : 1, born: ++this.made };
     this.sprites.splice(this.sprites.indexOf(of), 0, c);
     this.holders.add(c.actor, c);
     for (const v of c.own.values()) this.ownership.hold(v);
-    this.startHats([ON_STAGE], [c], true, undefined, true);
+    this.startHats([ON_STAGE], [c], true, undefined, given);
     return reference(c);
   }
   private remove(s: VmSprite): void {
@@ -938,7 +941,7 @@ export class Vm {
     this.startHats(["event_key"], this.present(this.sprites), false, (n) => n.fields.KEY === key || n.fields.KEY === MENU.any);
   }
   /** Starts every script under a hat like these, and returns them. One that is still going starts over in its old place. */
-  private startHats(types: readonly string[], sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true, born = false): Thread[] {
+  private startHats(types: readonly string[], sprites: readonly VmSprite[], restart: boolean, match: (n: Node) => boolean = () => true, born?: ReadonlyMap<string, Value>): Thread[] {
     const place = new Map<VmSprite, Map<string, number>>();
     // a clone was just born: nothing of it can be there yet
     if (!born) this.threads.forEach((t, i) => {
@@ -955,20 +958,23 @@ export class Vm {
         if (!n || !types.includes(n.type) || !match(n)) continue;
         const i = place.get(s)?.get(top), old = i === undefined ? undefined : this.threads[i];
         if (old && !old.dead && !restart) continue;
-        const t = this.thread(s, top, () => this.programs.get(s.id), false);
+        const t = this.thread(s, top, () => this.programs.get(s.id), false, born);
         if (old) { this.end(old); this.threads[i!] = t; } else this.threads.push(t);
         started.push(t);
       }
     }
     return started;
   }
-  private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean): Thread {
+  private thread(sprite: VmSprite, topId: string, program: () => Program | undefined, loose: boolean, born?: ReadonlyMap<string, Value>): Thread {
     const t: Thread = {
       owner: sprite, topId, loose, calls: [], mouths: [], executing: false, breaking: false, due: 0, dueIn: -1, dead: false,
       get sprite() { return this.calls[this.calls.length - 1]!.sprite; },
       program: () => t.calls[t.calls.length - 1]?.program(),
     };
-    t.calls.push({ sprite, run: this.stack(t, topId), program, values: new CallValues(this.ownership), procedure: null, until: null, loops: 0 });
+    const values = new CallValues(this.ownership), keys = program()?.nodes.get(topId)?.birth;
+    // Hold at scheduling time, including when the caller replaces the source before the hat gets a turn.
+    if (keys) values.bind([...keys].map((key) => [key, born?.get(key) ?? 0] as const));
+    t.calls.push({ sprite, run: this.stack(t, topId), program, values, procedure: null, until: null, loops: 0 });
     return t;
   }
   /** One frame of one script. The calls are a list and not generators inside generators, so that depth costs no JavaScript stack. */
@@ -1524,11 +1530,6 @@ export class Vm {
         if (n.outs.actor) this.give(t, n, [born ?? NaN]);
         return;
       }
-      case "control_deleteclone":
-        if (!s.clone) return;
-        this.remove(s);
-        yield; // never resumed
-        return;
       case "control_stopscripts": {
         const tree = n.fields.WHO === "tree";
         this.stopFor((q) => q === s || (tree && (s.kind === "app" || (s.kind === "scene" && q.parent === s))));
@@ -1567,7 +1568,9 @@ export class Vm {
       case "scene_enter": case "scene_leave": {
         const who = n.fields.TARGET === MENU.self ? s : n.fields.TARGET === MENU.scene ? this.sceneOf(s) : this.original(n.fields.TARGET);
         if (!who && s.kind !== "app") this.nobody(s, id); else if (!who || who.kind === "app") this.warn(s, id, "app", T.warnAppStays);
-        else if (n.type === "scene_enter") this.bringOn(who); else this.takeOff(who);
+        else if (n.type === "scene_enter") this.bringOn(who);
+        else if (who.clone) this.remove(who);
+        else this.takeOff(who);
         if (t.unwind) yield; // the caller survives this departure
         return;
       }
@@ -1752,14 +1755,16 @@ export class Vm {
     return params.map((q) => [q.param, n.inputs[ARG + q.param] !== undefined ? this.input(t, id, ARG + q.param, readsNumber(q)) : usualOf(q) ?? (q.kind === "boolean" ? this.sorry(t.sprite, id) : "")]);
   }
 
-  /** What a block that makes a new one of `of` says its variables begin with. */
-  private given(t: Thread, id: string, n: Node, of: VmSprite): [string, Value][] {
-    const out: [string, Value][] = [];
+  /** Evaluate once in the caller. The hat, never the sprite, owns the argument. */
+  private given(t: Thread, id: string, n: Node, of: VmSprite): Map<string, Value> {
+    const out = new Map<string, Value>(), known = this.programs.get(of.id)?.birth;
     for (const [name, child] of Object.entries(n.inputs)) {
-      const q = name.startsWith(GIVE) ? t.program()?.nodes.get(child) : undefined;
+      if (!name.startsWith(GIVE)) continue;
+      const q = t.program()?.nodes.get(child);
       if (!q || (q.type === BIRTH_VALUE && q.fields.TEXT === "")) continue;
-      const v = this.variables.get(name.slice(GIVE.length));
-      if (v?.atBirth && v.spriteId === of.id) out.push([v.id, this.into(t.sprite, id, v, this.input(t, id, name, true))]); else this.warn(t.sprite, id, name, T.warnNotAtBirth(v?.name));
+      const key = name.slice(GIVE.length);
+      if (known?.has(key)) out.set(key, this.input(t, id, name, true));
+      else this.warn(t.sprite, id, name, T.warnNotAtBirth);
     }
     return out;
   }

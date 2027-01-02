@@ -28,9 +28,9 @@ export function filters(hz, { custom = false, replaceX = false, reverse = false 
   const game = newProject(), [lilina, hammer] = game.sprites;
   lilina.onStage = false;
   game.variables = ["number", "X", "Y", "out"].map(id => variable(lilina.id, id));
-  game.variables[0].atBirth = true;
   hammer.scripts.blocks = [stack(b("event_onstage"), born(lilina.id, 7), born(lilina.id, 8))];
-  const blocks = [board("number", "X", "Y", "out")];
+  const blocks = [board("number", "X", "Y", "out"),
+    stack(b("event_onstage", {}, { BIRTH_number: "编号" }, { extraState: { birth: ["number"] } }), set("number", b("op_index", {}, {}, { extraState: { index: "number" } })))];
   if (custom) blocks.push(define("滤波", "信号", set("out", low(param("信号")))));
   const route = (axis, x) => custom
     ? [call("滤波", "信号", x), set(axis, get("out"))]

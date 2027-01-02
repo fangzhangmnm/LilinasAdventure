@@ -144,6 +144,8 @@ export declare const zh: {
     paletteEdge: string;
     boardRename: string;
     boardRenameTitle: (untitled: string) => string;
+    cloneBadge: (n: number) => string;
+    cloneCount: (n: number, total?: boolean) => string;
     boardClone: (n: number) => string;
     pictureText: (size: string | null) => string;
     sampleKey: string;
@@ -753,14 +755,8 @@ export declare const zh: {
     warnFollowsScreen: string;
     warnSceneStays: string;
     warnNoClone: string;
-    warnNotAtBirth: (name?: string) => string;
     warnNoCell: string;
     warnConstant: string;
-    asOriginal: string;
-    births: string;
-    birthsBody: string;
-    noBirths: string;
-    birthKept: (name: string, sprite: string) => string;
     sumFrom: string;
     sumTo: string;
     sumEach: string;
@@ -1173,6 +1169,9 @@ export declare const zh: {
     };
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
     subsAnd: string;
+    warnNotAtBirth: string;
+    birthMore: string;
+    birthLess: string;
     blocks: {
         datetime_zone: string;
         datetime_now: string;
@@ -1326,7 +1325,6 @@ export declare const zh: {
         actor_costumenumber: string;
         actor_costumename: string;
         actor_isclone: string;
-        control_deleteclone: string;
         scene_enter: string;
         scene_leave: string;
         scene_switch: string;

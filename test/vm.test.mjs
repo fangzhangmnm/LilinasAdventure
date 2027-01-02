@@ -407,16 +407,19 @@ test("clones: same scripts, own pose, own values, gone on stop", () => {
   vm.stopAll(); assert.equal(count(vm), 2);
 });
 
-test("touching any clone counts; deleting a clone ends its scripts and never deletes the sprite itself", () => {
+test("leaving removes this clone only; the same block lets the original leave and return", () => {
   const vm = make([], [flag(block("motion_goto", { X: 900, Y: 0 }), block("control_clone", {}, { TARGET: "_self_" })),
-    stack(block("born"), block("motion_goto", { X: 40, Y: 0 }), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
+    stack(block("born"), block("motion_goto", { X: 40, Y: 0 }), block("control_wait", { SECS: 0.1 }), block("scene_leave", {}, { TARGET: "_self_" }))]);
   const touch = block("sensing_touching", {}, { TARGET: "B" });
   vm.greenFlag(); vm.tick();
   assert.equal(vm.report("A", touch), true);
   run(vm, 3);
   assert.equal(vm.report("A", touch), false); assert.equal(count(vm), 2); assert.equal(vm.running, false);
-  vm.runLoose("B", block("control_deleteclone")); vm.tick();
-  assert.equal(count(vm), 2);
+  assert.ok(vm.inPlay(vm.sprite("B")));
+  vm.runLoose("B", block("scene_leave", {}, { TARGET: "_self_" })); vm.tick();
+  assert.equal(count(vm), 2); assert.equal(vm.inPlay(vm.sprite("B")), false);
+  const original = vm.sprite("B");
+  vm.comeOn("B"); assert.equal(vm.sprite("B"), original); assert.equal(vm.inPlay(original), true);
 });
 
 test("more than 300 clones, and clones that clone themselves still leave every frame finite", () => {
@@ -657,7 +660,7 @@ test("volume and effects: within bounds, heard at once, all in one frame, copied
 });
 
 test("a clone that goes takes along what it was waiting for, not what it started", () => {
-  const [vm, played] = withSound([flag(clone()), stack(block("born"), playIt(sound("s1")), playOut(sound("s2"))), stack(block("born"), block("control_wait", { SECS: 0.1 }), block("control_deleteclone"))]);
+  const [vm, played] = withSound([flag(clone()), stack(block("born"), playIt(sound("s1")), playOut(sound("s2"))), stack(block("born"), block("control_wait", { SECS: 0.1 }), block("scene_leave", {}, { TARGET: "_self_" }))]);
   vm.greenFlag(); run(vm, 10);
   assert.deepEqual(played.map((v) => [v.id, v.stopped]), [["s1", false], ["s2", true]]);
 });

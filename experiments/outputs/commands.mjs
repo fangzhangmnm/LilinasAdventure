@@ -2,7 +2,7 @@
 // node experiments/outputs/commands.mjs path.json
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { at, b, call, define, game, gap, get, param, stack, word } from "../hand-over/work.mjs";
+import { onStage, copyParam, at, b, call, define, game, gap, get, param, stack, word } from "../hand-over/work.mjs";
 import { parseProject, writeProject } from "../../src/project.ts";
 
 export const receive = (id, parts, ...body) => stack(b("procedures_receive", {}, {}, { id, parts }), ...body);
@@ -19,7 +19,7 @@ export function commands() {
   const art = p.costumes.find((c) => c.id === spike.costumeId);
   Object.assign(art, { name: "地刺", pixelated: true, unitsPerPixel: 3,
     image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAlklEQVR4nGNgIAIoK1r/B2Fi1BIFqGogyKD//7//j5l7hzqGUtVAmGEwA70SF1JmKMzAhU9/Um4gsuuQDSTbUGTXUWwguuvQDSTZUHTXUWQgNtfBDCTLUGyuI9tAXK7DZSBBQ3G5jiwD8bkOn4E4DQUJYjOILANhxROlGOHVi55UwWBDYQbeTdEEC4BoUjBMD9xAansZAMFWJZculSbdAAAAAElFTkSuQmCC" });
-  p.variables = [{ id: "serial", name: "序号", spriteId: spike.id, value: 0, shown: false, atBirth: true }];
+  p.variables = [{ id: "serial", name: "序号", spriteId: spike.id, value: 0, shown: false }];
   const born = (id, x, number) => {
     const block = spawn(spike.id, id, x);
     block.inputs.GIVE_serial = { shadow: b("la_birthvalue", {}, { TEXT: String(number) }) };
@@ -31,7 +31,7 @@ export function commands() {
   spike.scripts.blocks = [
     at(36, 32, receive("height", height(), call("move", { y: param("h") }))),
     at(36, 184, define("move", [word("移到高度"), gap("y", "高度", "number")], b("motion_sety", { Y: param("y") }))),
-    at(36, 336, stack(b("event_onstage"), b("looks_say", { TEXT: b("op_join", { A: get("serial"), B: b("op_join", { A: " 号 · y = ", B: b("motion_y") }) }) }))),
+    at(36, 336, stack(onStage({ serial: "序号" }), copyParam("serial"), b("looks_say", { TEXT: b("op_join", { A: get("serial"), B: b("op_join", { A: " 号 · y = ", B: b("motion_y") }) }) }))),
     at(36, 480, b("data_board", {}, { TITLE: "" }, { cells: ["serial"] })),
   ];
   return p;

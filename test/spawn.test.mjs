@@ -22,7 +22,7 @@ const wait = (SECS) => block("control_wait", { SECS });
 
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks = [], more = {}) => ({ id, name: id, kind: "sprite", parentId: "S", onStage: true, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
-const own = (id, spriteId, value = 0, more = { atBirth: true }) => ({ id, name: `名${id}`, value, shown: false, spriteId, ...more }), shared = (id) => own(id, null, 0, {});
+const own = (id, spriteId, value = 0, more = {}) => ({ id, name: `名${id}`, value, shown: false, spriteId, ...more }), shared = (id) => own(id, null, 0, {});
 function make(cast, variables, app = [], scene = []) {
   const sprites = [...cast, sprite("S", scene, { kind: "scene", parentId: null, visible: false, camera: { x: 0, y: 0, zoom: 100, angle: 0 } }), sprite("Q", app, { kind: "app", parentId: null, visible: false })];
   const vm = new Vm({ sprites, variables, messages: [], messagesShown: true, sounds: [], framesPerSecond: 30, beatsPerMinute: 120 }, new Map([["c1", mask]]), () => 0.5, { play: () => ({ done: true, set() {}, stop() {} }) });
@@ -55,52 +55,55 @@ test("am I a clone? One on-stage script makes exactly one clone and tells the tw
   }
 });
 
-test("what is given is there before any script of the new one, for all three blocks; the rest is as the original has it now", () => {
-  const seen = (n) => onstage(add("sum", block("op_multiply", { A: n, B: plus(get("a"), get("b")) })));
+// GPT-6 (minor version and variant unknown) · Codex · 2027-01-01
+const hat = (ids, ...body) => stack({ ...block("event_onstage", {}, Object.fromEntries(ids.map(id => ["BIRTH_" + id, id]))), extraState: { birth: ids } }, ...body);
+const arg = (index) => ({ ...block("op_index"), extraState: { index } });
+test("all three spawns bind only the chosen hat's arguments. A member changes only when the author copies", () => {
   for (const [type, place] of [["control_clone", {}], ["control_clonerelative", { X: 5, Y: 6 }], ["control_cloneabsolute", { X: 5, Y: 6 }]]) {
-    const vm = make([sprite("A", [seen(1), seen(1000)], { onStage: false }), sprite("B", [onstage(set("sum", 0), block(type, { ...place, ...give({ a: 7 }) }, { TARGET: "A" }))], { x: 1 })], [own("a", "A", 1), own("b", "A", 20), shared("sum")]);
-    vm.greenFlag(); run(vm, 2); assert.equal(value(vm, "sum"), 27 * 1001, type);
+    const child = sprite("A", [hat(["a"], add("sum", plus(arg("a"), get("b"))), wait(.1), set("a", arg("a"))),
+      hat(["other"], add("sum", block("op_multiply", { A: 1000, B: plus(arg("other"), get("b")) })))], { onStage: false });
+    const vm = make([child, sprite("B", [onstage(block(type, { ...place, ...give({ a: 7, other: 8 }) }, { TARGET: "A" }))], { x: 1 })], [own("a", "A", 1), own("b", "A", 20), shared("sum")]);
+    vm.greenFlag(); run(vm, 2); assert.equal(value(vm, "sum"), 28027, type);
     const [c] = clones(vm, "A"); assert.deepEqual([c.x, c.y], { control_clone: [1, 0], control_clonerelative: [6, 6], control_cloneabsolute: [5, 6] }[type]);
-    assert.deepEqual([value(vm, "a"), c.own.get("a"), c.own.get("b")], [1, 7, 20], "the original keeps its own"); assert.deepEqual(vm.told, []);
+    assert.deepEqual([c.own.get("a"), c.own.get("b")], [1, 20]);
+    run(vm, 5); assert.deepEqual([value(vm, "a"), c.own.get("a")], [1, 7]); assert.deepEqual(vm.told, []);
   }
 });
 
-test("by value, worked out by the one that makes it; one generation says to the next how far to go", () => {
-  const vm = make([sprite("A", [onstage(when(lt(get("k"), 3), clone("_self_", { k: plus(get("k"), 1) }), add("k", 100)))])], [own("k", "A", 0)]);
+test("recursive self spawn reads the local, and callers work out both arguments before the new one begins", () => {
+  const vm = make([sprite("A", [hat(["k"], set("k", arg("k")), when(lt(arg("k"), 3), clone("_self_", { k: plus(arg("k"), 1) }), add("k", 100)))])], [own("k", "A", 0)]);
   vm.greenFlag(); run(vm, 10);
   assert.deepEqual(clones(vm, "A").map((c) => c.own.get("k")).sort((a, b) => a - b), [3, 101, 102]); assert.equal(value(vm, "k"), 100); assert.deepEqual(vm.told, []);
   for (const c of clones(vm, "A")) assert.equal(vm.report("A", block("actor_isclone"), c), true, "every generation");
-  // two values that go by each other: both are read before there is a new one
-  const swap = make([sprite("A", [onstage(when(lt(get("a"), 2), clone("_self_", { a: get("b"), b: get("a") })))])], [own("a", "A", 1), own("b", "A", 2)]);
+  const swap = make([sprite("A", [hat(["a", "b"], when(block("actor_isclone"), set("a", arg("a")), set("b", arg("b"))), when(lt(get("a"), 2), clone("_self_", { a: get("b"), b: get("a") })))])], [own("a", "A", 1), own("b", "A", 2)]);
   swap.greenFlag(); run(swap, 5); assert.deepEqual(clones(swap, "A").map((c) => [c.own.get("a"), c.own.get("b")]), [[2, 1]]);
 });
 
-test("nothing typed is as the original; typed text is read like the text in data_setcell; an empty text can be given as a block", () => {
-  const given = (v) => { const vm = make([sprite("A", [], { onStage: false }), sprite("B", [onstage(clone("A", { a: v }))])], [own("a", "A", "原来")]); vm.greenFlag(); run(vm, 2); assert.deepEqual(vm.told, []); return clones(vm, "A")[0].own.get("a"); };
-  assert.equal(given(typed("")), "原来"); assert.equal(given(typed("7/7")), 1); assert.equal(given(typed("红")), "红"); assert.equal(given(text("")), "");
+test("blank means 0, typed values follow assignment and a text block can pass an empty string", () => {
+  const given = (v) => { const vm = make([sprite("A", [hat(["a"], set("a", arg("a")))], { onStage: false }), sprite("B", [onstage(clone("A", { a: v }))])], [own("a", "A", "原来")]); vm.greenFlag(); run(vm, 2); assert.deepEqual(vm.told, []); return clones(vm, "A")[0].own.get("a"); };
+  assert.equal(given(typed("")), 0); assert.equal(given(typed("7/7")), 1); assert.equal(given(typed("红")), "红"); assert.equal(given(text("")), "");
   const same = (() => { const vm = make([sprite("A", [onstage(set("a", text("12")))])], [own("a", "A")]); vm.greenFlag(); run(vm, 2); return value(vm, "a"); })();
   assert.equal(given(typed("12")), same);
-  const inputs = { [`${GIVE}a`]: { shadow: typed("") }, [`${GIVE}b`]: { shadow: typed("0") }, [`${GIVE}c`]: { shadow: typed(""), block: text("") }, X: { shadow: num(1) } };
+  const inputs = { [GIVE+"a"]: { shadow: typed("") }, [GIVE+"b"]: { shadow: typed("0") }, [GIVE+"c"]: { shadow: typed(""), block: text("") }, X: { shadow: num(1) } };
   assert.deepEqual(givenBy({ type: "control_clonerelative", inputs }), ["b", "c"]);
 });
 
-test("a variable that is not said at birth, is somebody else's or is gone gets nothing, and that is told", () => {
-  const vm = make([sprite("A", [], { onStage: false }), sprite("B", [onstage(clone("A", { p: 5, x: 5, s: 5, gone: 5 }))])], [own("p", "A", 1, {}), own("x", "B", 1), shared("s")]);
+test("a dangling slot cannot set a member, a shared value or another sprite's parameter", () => {
+  const vm = make([sprite("A", [], { onStage: false }), sprite("B", [hat(["x"], clone("A", { p: 5, x: 5, s: 5, gone: 5 }))])], [own("p", "A", 1), own("x", "B", 1), shared("s")]);
   vm.greenFlag(); run(vm, 2);
   const [c] = clones(vm, "A"); assert.equal(c.own.get("p"), 1); assert.equal(c.own.has("x"), false); assert.deepEqual([value(vm, "x"), value(vm, "s")], [1, 0]);
-  assert.equal(vm.told.length, 4); assert.match(vm.told[0], /名p/);
+  assert.equal(vm.told.length, 4);
 });
 
-test("in the file: said at the variable, only of a sprite's own; what is given comes back as it was", () => {
-  const p = newProject(), [a] = p.sprites, scene = p.sprites.find((s) => s.kind === "scene"), known = new Set(["event_onstage", "control_clone", "data_board", BIRTH_VALUE]);
-  const v = { id: "v", name: "层", value: 1, shown: false, spriteId: a.id, atBirth: true }, hat = block("event_onstage");
-  const make = { type: "control_clone", id: "c", extraState: { outs: { actor: "new" } }, fields: { TARGET: "_self_" }, inputs: { [`${GIVE}v`]: { shadow: { type: BIRTH_VALUE, id: "t", fields: { TEXT: "2" } } } } };
-  p.variables = [v]; a.scripts.blocks = [stack(hat, make), { type: "data_board", id: "B", extraState: { cells: ["v"] } }];
-  const back = parseProject(writeProject(p), known);
-  assert.equal(back.formatVersion, FORMAT_VERSION); assert.deepEqual(back.variables, [v]); assert.deepEqual(back.sprites[0].scripts, a.scripts);
-  assert.equal(new Vm(back, new Map(), () => 0.5, { play: () => ({ done: true, set() {}, stop() {} }) }).state().variables[0].atBirth, true, "it is saved from there");
-  const refused = (more, why) => { p.variables = [{ ...v, ...more }]; assert.throws(() => parseProject(writeProject(p), known), why); };
-  refused({ atBirth: false }, /atBirth is not true/); refused({ spriteId: null }, /not a sprite's own/); refused({ spriteId: scene.id }, /not a sprite's own/);
+test("a hat without a board declares inputs. Validate the id, name and uniqueness on reopen", () => {
+  const p = newProject(), [a] = p.sprites;
+  const make = { type: "control_clone", id: "c", extraState: { outs: { actor: "new" } }, fields: { TARGET: "_self_" }, inputs: { GIVE_v: { shadow: { type: BIRTH_VALUE, id: "t", fields: { TEXT: "2" } } } } };
+  a.scripts.blocks = [hat(["v"], make)];
+  const back = parseProject(writeProject(p));
+  assert.equal(back.formatVersion, FORMAT_VERSION); assert.deepEqual(back.variables, []); assert.deepEqual(back.sprites[0].scripts, a.scripts);
+  a.scripts.blocks.push(hat(["v"])); assert.throws(() => parseProject(writeProject(p)), /same id/);
+  a.scripts.blocks = [hat([""])]; assert.throws(() => parseProject(writeProject(p)), /birth/);
+  a.scripts.blocks = [hat(["v"])]; delete a.scripts.blocks[0].fields.BIRTH_v; assert.throws(() => parseProject(writeProject(p)), /birth/);
 });
 
 test("what a variable was said to hold is in the file, for any but a constant", () => {
@@ -137,7 +140,7 @@ test("LD40: Hammer registers two births before the hats run, then uses the first
   const maker = onstage(spawn("control_clone", "a", give({ B: 7 })), spawn("control_clonerelative", "b", { X: 30, Y: 0, ...give({ B: 8 }) }),
     append("all", out("a")), append("all", out("b")), append("other", out("a")),
     set("count", block("list_length", { LIST: get("all") })), set("first", where(item("all", 0))), set("second", where(item("all", 1))), set("already", get("started")));
-  const vm = make([sprite("Hammer", [maker], { x: 10 }), sprite("Lilina", [onstage(add("started", 1))], { onStage: false })],
+  const vm = make([sprite("Hammer", [maker], { x: 10 }), sprite("Lilina", [hat(["B"], set("B", arg("B")), add("started", 1))], { onStage: false })],
     [own("B", "Lilina"), list("all"), list("other"), ...["count", "first", "second", "started", "already"].map(shared)]);
   vm.greenFlag(); run(vm);
   assert.deepEqual(["count", "first", "second", "already", "started"].map((id) => value(vm, id)), [2, 10, 40, 0, 2]);
@@ -168,12 +171,30 @@ test("each iteration gives its own actor; a failed spawn warns and gives NaN bet
   }
 });
 
+test("an on-stage local holds a departed sibling through a wait, then lets go even on stop", () => {
+  for (const stop of [false, true]) {
+    const maker = onstage(spawn("control_clone", "one"), clone("Reader", { who: out("one") }));
+    const vm = make([sprite("Hammer", [maker], { x: 30 }),
+      sprite("Lilina", [onstage(block("scene_leave", {}, { TARGET: "_self_" }))], { onStage: false }),
+      sprite("Reader", [hat(["who"], block("control_waitframes", { FRAMES: 2 }), set("x", where(arg("who"))))], { onStage: false })], [shared("x")]);
+    const ended = [];
+    vm.onEnd = (s) => ended.push(s.id);
+    vm.greenFlag(); run(vm);
+    assert.equal(clones(vm, "Lilina").length, 0);
+    assert.deepEqual(ended, []);
+    if (stop) vm.stopAll(); else run(vm, 4);
+    assert.equal(value(vm, "x"), stop ? 0 : 30);
+    assert.equal(ended.filter(id => id === "Lilina").length, 1);
+    assert.deepEqual(vm.told, []);
+  }
+});
+
 test("only a wired output holds a departed actor across a wait; the scope or a stop releases it", () => {
   for (const mode of ["unused", "read", "stop"]) {
     const after = set("x", where(out("one")));
     const maker = onstage(spawn("control_clone", "one"), block("control_waitframes", { FRAMES: 2 }), ...(mode === "unused" ? [] : [after]));
     const vm = make([sprite("Hammer", mode === "unused" ? [maker, after] : [maker], { x: 30 }),
-      sprite("Lilina", [onstage(block("control_deleteclone"))], { onStage: false })], [shared("x")]);
+      sprite("Lilina", [onstage(block("scene_leave", {}, { TARGET: "_self_" }))], { onStage: false })], [shared("x")]);
     const ended = [];
     vm.onEnd = (s) => ended.push(s.id);
     vm.greenFlag(); run(vm);

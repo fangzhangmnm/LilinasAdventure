@@ -78,8 +78,8 @@ test("it leaves the stage and can be read as long as somebody has it; a new one 
     assert.deepEqual(vm.told, []);
   }
 });
-test("nothing after it deletes itself is done, and what was on its way through its scripts is let go of", () => {
-  const p = slimeGame([received("go", when(same(get("picked"), me()), b("control_deleteclone"), b("motion_changex", { DX: 100 })))]);
+test("nothing after the clone leaves the stage is done, and what was on its way through its scripts is let go of", () => {
+  const p = slimeGame([received("go", when(same(get("picked"), me()), b("scene_leave", {}, { TARGET: "_self_" }), b("motion_changex", { DX: 100 })))]);
   p.messages.push({ id: "go", name: "go" });
   const { vm, one } = begun(p); vm.clickSprite(one); run(vm); send(vm, "go");
   assert.equal(one.x, 30); assert.equal(vm.reads(), "30");

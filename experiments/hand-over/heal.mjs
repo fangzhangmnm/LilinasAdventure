@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { BIRTH_VALUE, GIVE, writeProject } from "../../src/project.ts";
 import { newProject } from "../../src/starter.ts";
-import { LATER, action, at, b, call, define, gap, get, param, set, stack, word } from "./work.mjs";
+import { LATER, action, onStage, copyParam, at, b, call, define, gap, get, param, set, stack, word } from "./work.mjs";
 
 const wait = (FRAMES) => b("control_waitframes", { FRAMES });
 const join = (A, B) => b("op_join", { A, B });
@@ -24,12 +24,12 @@ export function healing() {
   Object.assign(lilina, { onStage: false, size: 78 });
   Object.assign(hammer, { x: -12, y: -98, size: 78 });
   const cell = (id, name, spriteId) => ({ id, name, spriteId, value: 0, shown: false });
-  p.variables = [cell("next", "递给锤子", null), { ...cell("number", "编号", lilina.id), atBirth: true },
+  p.variables = [cell("next", "递给锤子", null), cell("number", "编号", lilina.id),
     cell("hp", "血量", lilina.id), cell("mine", "血量", hammer.id)];
   lilina.scripts.blocks = [
     at(36, 32, shared()), at(376, 32, board("number", "hp")),
     at(36, 210, heal("heal", "hp", announce())),
-    at(36, 430, stack(b("event_onstage"), set("hp", 0), announce(),
+    at(36, 430, stack(onStage({ number: "编号" }), copyParam("number"), set("hp", 0), announce(),
       b("control_if", { COND: b("op_equals", { A: get("number"), B: 8 }), DO: wait(2) }),
       set("next", action("heal")))),
   ];

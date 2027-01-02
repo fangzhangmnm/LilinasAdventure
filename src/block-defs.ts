@@ -241,7 +241,7 @@ const effect = choice("EFFECT", [[T.menu.pitch, "pitch"], [T.menu.pan, "pan"]]);
 const look = choice("LOOK", [[T.menu.ghost, "ghost"], [T.menu.brightness, "brightness"], [T.menu.hue, "hue"], [T.menu.saturation, "saturation"], [T.menu.stretch, "stretch"], [T.menu.pixelate, "pixelate"], [T.menu.mosaic, "mosaic"], [T.menu.whirl, "whirl"], [T.menu.fisheye, "fisheye"]]);
 /** Colours of the family's library (20260730 ColorNames, Open Color): dark ones to write with, light ones to write on. In the file they are what they are, and not a name. */
 const COLOURS_OF_SPEECH = (["#212529", "#ffffff", "#868e96", "#e03131", "#e8590c", "#fcc419", "#2f9e44", "#0c8599", "#1971c2", "#6741d9", "#f06595", "#ffe3e3", "#fff3bf", "#d3f9d8", "#d0ebff", "#e5dbff", "#ffdeeb"] as const).map((k): [string, string] => [T.speechColours[k], k]);
-const stager: Json = menu("TARGET", "stagers", [[T.menu.myself, MENU.self], [T.menu.myScene, MENU.scene]]);
+const stager: Json = menu("TARGET", "stagers", [[T.menu.stopMe, MENU.self], [T.menu.myScene, MENU.scene]]);
 const MOUSE: [string, string] = [T.menu.mouse, MENU.mouse];
 
 const tile: Json = { type: "la_tile", name: "INDEX", text: "" };
@@ -268,10 +268,10 @@ const DEFS: Json[] = [
   // what stands in the socket of a keyword that is a choice: keywords.ts
   ...[...CHOICES].map(([name, all]): Json => ({ type: keyType(name), message0: "%1", args0: [choice(PICK, all.map((k) => [T.habits[name]![k]!, k]))], output: "String", style: "value_block", classes: "key_block" })),
 
-  // what stands in the socket for a variable given at birth: spawn-blocks.ts
+  // what stands in the socket for a spawn argument: spawn-blocks.ts
   { type: BIRTH_VALUE, message0: "%1", args0: [{ type: "la_birth", name: "TEXT", text: "" }], output: "String", style: "value_block" },
 
-  def("event_onstage", "lifecycle", "hat", T.blocks.event_onstage, [flag]),
+  def("event_onstage", "lifecycle", "hat", T.blocks.event_onstage, [flag], { mutator: "la_onstage" }),
   def("event_key", "sensing", "hat", T.blocks.event_key, [choice("KEY", KEYS)]),
   def("event_click", "sensing", "hat", T.blocks.event_click),
   def("event_clickbutton", "sensing", "hat", T.blocks.event_clickbutton, [choice("BUTTON", [[T.menu.leftButton, "left"], [T.menu.middleButton, "middle"], [T.menu.rightButton, "right"]])]),
@@ -387,7 +387,6 @@ const DEFS: Json[] = [
   def("actor_me", "lifecycle", "number", T.blocks.actor_me),
   ...ACTOR_READS.map((type) => def(type, "lifecycle", "number", T.blocks[type], [value("WHO")])),
   def("actor_isclone", "lifecycle", "boolean", T.blocks.actor_isclone),
-  def("control_deleteclone", "lifecycle", "end", T.blocks.control_deleteclone),
 
   // not in Scratch: scene.md
   def("scene_enter", "lifecycle", "do", T.blocks.scene_enter, [stager]),

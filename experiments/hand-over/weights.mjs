@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { writeProject } from "../../src/project.ts";
 import { newProject } from "../../src/starter.ts";
 import { born } from "./heal.mjs";
-import { action, at, b, define, get, press, set, stack, word } from "./work.mjs";
+import { action, onStage, copyParam, at, b, define, get, press, set, stack, word } from "./work.mjs";
 
 const say = (...pieces) => b("looks_say", { TEXT: pieces.reduce((A, B) => b("op_join", { A, B })) });
 const announce = () => say(get("number"), " 号　w = ", get("w"));
@@ -23,11 +23,11 @@ export function weights() {
   p.messages = [{ id: "step", name: "请锤子训练" }];
   const variable = (id, name, spriteId, value = 5) => ({ id, name, spriteId, value, shown: false });
   p.variables = [variable("g", "共用 g", null), variable("next", "递给锤子", null, 0),
-    { ...variable("number", "编号", lilina.id, 0), atBirth: true },
+    variable("number", "编号", lilina.id, 0),
     variable("w", "w", lilina.id), variable("mine", "w", hammer.id)];
   lilina.scripts.blocks = [
     at(36, 32, imports()), at(390, 32, board("number", "w")),
-    at(36, 240, stack(b("event_onstage"), set("w", 5), announce())),
+    at(36, 240, stack(onStage({ number: "编号" }), copyParam("number"), set("w", 5), announce())),
     at(500, 240, stack(b("event_click"), set("next", action("learn")),
       b("event_broadcast", { MESSAGE: b("la_message", {}, { MESSAGE: "step" }) }))),
     at(36, 480, define("learn", [word("训练我")],

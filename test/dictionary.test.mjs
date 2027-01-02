@@ -213,7 +213,7 @@ test("a role picks once, survives a change of selection, reads live positions an
 test("a retained departed actor matches a role but cannot receive a command after waiting. Releasing the binding ends it", () => {
   const p = conditional(), [maker, slime] = p.sprites;
   const move = (DX) => b("motion_changex", { DX });
-  slime.scripts.blocks = [hit(move(100)), ...slime.scripts.blocks.filter((q) => q.type === "data_board"), flag(b("control_deleteclone"))];
+  slime.scripts.blocks = [hit(move(100)), ...slime.scripts.blocks.filter((q) => q.type === "data_board"), flag(b("scene_leave", {}, { TARGET: "_self_" }))];
   maker.scripts.blocks = [flag(spawn(slime.id, "seven", 7), wait(2), role(letter("seven"), slime.id, "picked",
     stack(wait(), move(xOf(letter("picked"))), tell("hit", letter("picked"), { damage: 4 })), move(1000)))];
   const { vm, tick, ended, warnings } = play(reopen(p)); tick(5);

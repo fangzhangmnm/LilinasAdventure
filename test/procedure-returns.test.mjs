@@ -131,7 +131,7 @@ const spawn = (x) => b("control_cloneabsolute", { X: x, Y: 0 }, { TARGET: "other
 const born = (site) => index(site.extraState.outs.actor);
 const xOf = (WHO) => b("actor_x", { WHO });
 const append = (cell, VALUE) => b("list_add", { CELL: get(cell), VALUE });
-const drop = () => flag(b("control_deleteclone"));
+const drop = () => flag(b("scene_leave", {}, { TARGET: "_self_" }));
 
 test("exchange the two actor numbers twice. A returned roster can be edited independently and still holds the same actors", () => {
   const one = spawn(7), two = spawn(8);

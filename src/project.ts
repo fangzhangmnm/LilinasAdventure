@@ -178,10 +178,9 @@
 //   event_broadcastself: the input MESSAGE of event_broadcast; only the sprite or clone that sends it hears it.
 //   control_clone, control_clonerelative, control_cloneabsolute: field TARGET, the id of a sprite, or "_self_". The new one is born in the scene of whoever runs
 //     the block: where that one is, that far from it (inputs X and Y, along the axes of the scene, whichever way it faces), or at X and Y of the scene.
-//     All else it has is as TARGET has it at that moment, but for the variables it is given a value for: input GIVE_ and the id of one of TARGET's own variables
-//     that says atBirth. What is in there is worked out by whoever runs the block, all of it before the new one is there, and that is there before any script of it
-//     begins. A la_birthvalue is typed into like the la_text in data_setcell; with nothing typed in it, as without the input, the variable is as TARGET has it.
-//     For any other variable the input does nothing. Output "actor" is a reference to this new one, or NaN if none was made.
+//     Members are copied from TARGET. GIVE_<id> supplies an argument of an event_onstage hat. The caller evaluates each once before
+//     spawning. Missing arguments and blank la_birthvalue shadows give 0. Output "actor" names the new one, or NaN if none was made.
+//     A hat declares extraState.birth (ordered ids) and fields BIRTH_<id> (labels). Only its own stack can read them with op_index.
 //   actor_x, actor_y, actor_direction, actor_size, actor_costumenumber and actor_costumename read WHO in its own coordinates.
 //   Costume numbers start at 1. looks_costumename reads the same name on the executing sprite.
 //   actor_isclone: true if the one running this script was spawned, including by another clone.
@@ -268,7 +267,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.101.0";
+export const FORMAT_VERSION = "1.102.0";
 
 /** All read the same WHO socket and can be swapped without losing the target. */
 export const ACTOR_READS = ["actor_x", "actor_y", "actor_direction", "actor_size", "actor_costumenumber", "actor_costumename"] as const;
@@ -462,10 +461,8 @@ export interface Variable {
   shown: boolean;
   /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
   spriteId: string | null;
-  /** Whoever makes a new one of that sprite can say what this begins with. Only a sprite's own can have it; not there: it cannot be said. */
-  atBirth?: true;
   /** A constant: a number that belongs to one kind of sprite. It is the same for the sprite and all its clones, whoever makes the project changes it on its board,
-      and scripts only read it. It has no readout (shown is false) and is not said at birth. */
+      and scripts only read it. It has no readout (shown is false). */
   constant?: true;
   /** What it was said to hold (holds.ts). Not there: anything. Something else can be in it all the same, and is not changed. Not on a constant, which is always a number. */
   holds?: Holds;
@@ -513,12 +510,16 @@ export const DIRECTORS = "control_settempo";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export const STAGING: Readonly<Record<string, readonly string[]>> = { scene_enter: ["_self_", "_scene_"], scene_leave: ["_self_", "_scene_"], scene_switch: [NOTHING] };
 
-/** The blocks that make a new one of a sprite, and their sockets for the variables of that sprite: this and the id of the variable. */
+/** Each on-stage hat declares its own arguments. Only the label can change on rename. */
+export const ON_STAGE = "event_onstage", BIRTH_NAME = "BIRTH_";
+export const birthIds = (b: BlockState): readonly string[] => b.type === ON_STAGE ? (b.extraState as { birth?: string[] } | undefined)?.birth ?? [] : [];
+export const birthParams = (blocks: readonly BlockState[]) => blocks.flatMap((b) => birthIds(b).map((id) => ({ id, name: String(b.fields?.[BIRTH_NAME + id]) })));
+
 export const isSpawn = (type: string): boolean => SPAWNS.some((t) => t === type);
 export const GIVE = "GIVE_";
-/** What stands in such a socket to be typed into. Nothing typed: as the original has it. */
+/** What stands in such a socket to be typed into. Nothing typed gives 0. */
 export const BIRTH_VALUE = "la_birthvalue";
-/** The variables, by id, that a block like that gives a value to. */
+/** The arguments with a supplied value, by id. */
 export const givenBy = (b: BlockState): string[] => (isSpawn(b.type) ? Object.entries(b.inputs ?? {}).flatMap(([name, { block, shadow }]) =>
   (name.startsWith(GIVE) && (block ?? (shadow && !(shadow.type === BIRTH_VALUE && shadow.fields?.TEXT === ""))) ? [name.slice(GIVE.length)] : [])) : []);
 
@@ -567,7 +568,7 @@ export const takesCell = (type: string): boolean => type === "op_weight" || type
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */
 export const needsScene = (type: string): boolean => /^(?:motion|looks|camera)_/.test(type) || NEEDS_SCENE.has(type);
-const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_clone", "control_clonerelative", "control_cloneabsolute", "control_deleteclone", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, RAY, "sensing_mousex", "sensing_mousey"]);
+const NEEDS_SCENE: ReadonlySet<string> = new Set(["event_click", "event_clickbutton", "control_clone", "control_clonerelative", "control_cloneabsolute", "sensing_touching", "sensing_touchingcategory", "sensing_touchingxy", RAYCAST, RAY, "sensing_mousex", "sensing_mousey"]);
 
 const RAYS: ReadonlySet<string> = new Set([RAYCAST, RAY]);
 
@@ -711,14 +712,13 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     const at = `variable ${i + 1}`;
     if (!isObj(v)) return fail(`${at} is broken`);
     const value = readValue(v.value, at);
-    if (v.atBirth !== undefined && v.atBirth !== true) fail(`${at} atBirth is not true`);
     if (v.constant !== undefined) {
       if (v.constant !== true) fail(`${at} constant is not true`);
       num(value, `${at}, a constant, value`);
-      if (v.spriteId === null || v.shown !== false || v.atBirth) fail(`${at} is a constant and is shared, shown or said at birth`);
+      if (v.spriteId === null || v.shown !== false) fail(`${at} is a constant and is shared, shown or both`);
     }
     if (v.holds !== undefined && (!isHolds(v.holds) || v.constant)) fail(`${at} holds something else than it can`);
-    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.atBirth ? { atBirth: true } : {}), ...(v.constant ? { constant: true } : {}), ...(isHolds(v.holds) ? { holds: v.holds } : {}) };
+    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.constant ? { constant: true } : {}), ...(isHolds(v.holds) ? { holds: v.holds } : {}) };
   });
   unique(variables.map((v) => v.id), "variables");
 
@@ -788,6 +788,11 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         if (!isObj(b.extraState) || !str(b.extraState.index, `${at} ${b.type} index`)) fail(`${at} has a ${b.type} without an index`);
         if (b.type === FOREACH && !str(b.fields?.INDEX, `${at} ${b.type} name`).trim()) fail(`${at} has a ${b.type} that does not say what each is called`);
       }
+      if (b.type === ON_STAGE && b.extraState !== undefined) {
+        if (!isObj(b.extraState)) fail(`${at} has an invalid birth declaration`);
+        const args = (b.extraState as { birth?: unknown }).birth;
+        if (args !== undefined && (!Array.isArray(args) || !args.every((id) => typeof id === "string" && id && typeof b.fields?.[BIRTH_NAME + id] === "string" && String(b.fields[BIRTH_NAME + id]).trim()))) fail(`${at} has invalid birth parameters`);
+      }
       if (SEVERAL.has(b.type)) { const wrong = wrongOuts(b); if (wrong) fail(`${at} has a ${b.type} whose ${wrong}`); }
       const sum = hasLetter(b.type);
       if (sum || b.type === INDEX_BLOCK) {
@@ -844,7 +849,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
         if (!(Array.isArray(cells) && cells.every((q) => typeof q === "string"))) fail(`${at} has a board whose cells are not ids of variables`);
       }
     }
-    unique([...walkBlocks(blocks)].flatMap((b) => Object.values(outsOf(b))), `${at}, outputs,`);
+    unique([...walkBlocks(blocks)].flatMap((b) => [...Object.values(outsOf(b)), ...birthIds(b)]), `${at}, outputs,`);
     unique([...walkBlocks(blocks)].flatMap((b) => (b.type === SCOPE ? plotOf(b)! : [])), `${at}, scopes,`);
     const size = num(s.size, `${at} size`);
     const { kind } = s;
@@ -901,7 +906,6 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       fail(who.lost ? `variable ${name} has a sprite in it that is lost and is in the file` : `variable ${name} has a sprite in it that is not in the file`);
     }
   });
-  for (const v of variables) if (v.atBirth && !sprites.some((s) => s.id === v.spriteId && s.kind === "sprite")) fail(`variable ${v.name} is said at birth, but is not a sprite's own`);
   for (const s of sprites) {
     const names = variables.filter((v) => v.spriteId === null || v.spriteId === s.id).map((v) => v.name);
     if (new Set(names).size !== names.length) fail(`${s.name} has two variables with the same name`);

@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { BIRTH_VALUE, GIVE, writeProject } from "../../src/project.ts";
 import { newProject } from "../../src/starter.ts";
-import { action, at, b, call, define, gap, get, param, press, set, stack, word } from "../hand-over/work.mjs";
+import { action, onStage, copyParam, at, b, call, define, gap, get, param, press, set, stack, word } from "../hand-over/work.mjs";
 
 const imports = (...cells) => b("data_importboard", {}, {}, { cells });
 const board = (...cells) => b("data_board", {}, { TITLE: "" }, { cells });
@@ -29,8 +29,8 @@ export function work() {
     cell("who", "甲", lilina.id), cell("then", "乙", lilina.id), cell("step", "丙", lilina.id),
     cell("copy", "甲的名单", lilina.id), cell("now", "甲的 x", lilina.id),
     cell("current", "选中的 x", lilina.id), cell("count", "副本项数", lilina.id), cell("total", "原表项数", lilina.id),
-    { ...cell("number", "编号", hammer.id), atBirth: true },
-    { ...cell("received", "出生时的名单", hammer.id), atBirth: true },
+    cell("number", "编号", hammer.id),
+    cell("received", "出生时的名单", hammer.id),
   ];
 
   // 只靠上场帽交出角色和动作，不依赖生成积木的新输出。
@@ -60,7 +60,7 @@ export function work() {
   ];
   hammer.scripts.blocks = [
     at(32, 32, imports("selected", "offered", "original")), at(520, 280, board("number", "received")),
-    at(32, 280, stack(b("event_onstage"), set("selected", b("actor_me")), set("offered", action("walk")),
+    at(32, 280, stack(onStage({ number: "编号", received: "名单" }), copyParam("number"), copyParam("received"), set("selected", b("actor_me")), set("offered", action("walk")),
       add(b("actor_me")), announce())),
     at(32, 600, define("walk", [word("走一步")], move(1), announce())),
     at(32, 820, stack(b("event_received", {}, { MESSAGE: "move" }), move(2), announce())),

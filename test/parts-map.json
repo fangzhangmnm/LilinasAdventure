@@ -90,7 +90,7 @@
     "src/full-screen.ts": ["player", "stage"],
     "src/geometry.ts": ["collision"],
     "src/gif.ts": ["film"],
-    "src/hat-alias.ts": ["alias"],
+    "src/hat-alias.ts": ["alias", "spawn"],
     "src/page-text.ts": ["english"],
     "src/palette.ts": ["palette", "shelftop"],
     "src/shelf-top.ts": ["shelftop", "find"],

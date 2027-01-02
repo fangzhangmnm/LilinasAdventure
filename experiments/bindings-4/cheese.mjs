@@ -43,7 +43,7 @@ function setup() {
   ];
   slime.scripts.blocks = [
     board("bag", "number"), imports("coins", "entered"),
-    stack(b("event_click"), b("control_deleteclone")),
+    stack(b("event_click"), b("scene_leave", {}, { TARGET: "_self_" })),
     define("step", [word("走一步")], set("entered", 1), wait(), set("entered", 2)),
     stack(b("event_key", {}, { KEY: "2" }), b("motion_changex", { DX: 1 })),
   ];

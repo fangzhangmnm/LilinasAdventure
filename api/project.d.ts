@@ -3,7 +3,7 @@ import { type Holds } from "./holds.ts";
 import { type PictureValue, type Value } from "./values.ts";
 export declare const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export declare const FORMAT_VERSION = "1.101.0";
+export declare const FORMAT_VERSION = "1.102.0";
 /** All read the same WHO socket and can be swapped without losing the target. */
 export declare const ACTOR_READS: readonly ["actor_x", "actor_y", "actor_direction", "actor_size", "actor_costumenumber", "actor_costumename"];
 /** The names of the inputs of a case are these and its id. */
@@ -172,10 +172,8 @@ export interface Variable {
     shown: boolean;
     /** The one sprite it belongs to (each clone then has a value of its own), or null: shared by every sprite. */
     spriteId: string | null;
-    /** Whoever makes a new one of that sprite can say what this begins with. Only a sprite's own can have it; not there: it cannot be said. */
-    atBirth?: true;
     /** A constant: a number that belongs to one kind of sprite. It is the same for the sprite and all its clones, whoever makes the project changes it on its board,
-        and scripts only read it. It has no readout (shown is false) and is not said at birth. */
+        and scripts only read it. It has no readout (shown is false). */
     constant?: true;
     /** What it was said to hold (holds.ts). Not there: anything. Something else can be in it all the same, and is not changed. Not on a constant, which is always a number. */
     holds?: Holds;
@@ -225,12 +223,18 @@ export declare const counted: (pace: unknown) => boolean;
 export declare const DIRECTORS = "control_settempo";
 /** The blocks that bring someone on stage or take them off, and what stands in their menu besides an id. */
 export declare const STAGING: Readonly<Record<string, readonly string[]>>;
-/** The blocks that make a new one of a sprite, and their sockets for the variables of that sprite: this and the id of the variable. */
+/** Each on-stage hat declares its own arguments. Only the label can change on rename. */
+export declare const ON_STAGE = "event_onstage", BIRTH_NAME = "BIRTH_";
+export declare const birthIds: (b: BlockState) => readonly string[];
+export declare const birthParams: (blocks: readonly BlockState[]) => {
+    id: string;
+    name: string;
+}[];
 export declare const isSpawn: (type: string) => boolean;
 export declare const GIVE = "GIVE_";
-/** What stands in such a socket to be typed into. Nothing typed: as the original has it. */
+/** What stands in such a socket to be typed into. Nothing typed gives 0. */
 export declare const BIRTH_VALUE = "la_birthvalue";
-/** The variables, by id, that a block like that gives a value to. */
+/** The arguments with a supplied value, by id. */
 export declare const givenBy: (b: BlockState) => string[];
 /** The board that some of a sprite's own variables are kept on, and what is written on it. */
 export declare const BOARD = "data_board";

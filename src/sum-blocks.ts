@@ -12,7 +12,7 @@ import { plotOf } from "./plot.ts";
 import { readyCalls } from "./procedure-blocks.ts";
 import { outsOf } from "./outputs.ts";
 import { renewProcedures } from "./procedures.ts";
-import { AXIS_NAME, type BlockState, FOREACH, isBinding, SUBS, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
+import { AXIS_NAME, BIRTH_NAME, birthIds, GIVE, isSpawn, type BlockState, FOREACH, isBinding, SUBS, FROM, INDEX_BLOCK, LETTERED, SCOPE, SIZE, STRIDE, TO, WHERE, WHERE_NAME, axesOf, hasLetter, indexOf, linesOf, numberOf, numbersIn, walkBlocks } from "./project.ts";
 import { readySpawns } from "./spawn-blocks.ts";
 
 /** An oscilloscope has it with the rest of what it is. */
@@ -56,6 +56,25 @@ export class TileDrag extends LinesDrag {
     what is copied keeps its own unless it is one of those. */
 export function freshCopy(states: BlockState[], taken: ReadonlySet<number>): BlockState[] {
   const copy = structuredClone(states), all = [...walkBlocks(copy)], fresh = new Map<string, string>(), used = new Set(taken);
+  // The copied hat owns fresh locals, including self-spawns wired to its own parameters.
+  for (const b of all) {
+    const ids = birthIds(b);
+    if (!ids.length) continue;
+    const birth = ids.map((id) => {
+      const next = crypto.randomUUID();
+      fresh.set(id, next);
+      b.fields![BIRTH_NAME + next] = b.fields![BIRTH_NAME + id];
+      delete b.fields![BIRTH_NAME + id];
+      return next;
+    });
+    b.extraState = { ...(b.extraState as object), birth };
+  }
+  for (const b of all) if (isSpawn(b.type) && b.fields?.TARGET === "_self_" && b.inputs) {
+    const to = (k: string) => k.startsWith(GIVE) && fresh.has(k.slice(GIVE.length)) ? GIVE + fresh.get(k.slice(GIVE.length)) : k;
+    b.inputs = Object.fromEntries(Object.entries(b.inputs).map(([k, v]) => [to(k), v]));
+    const x = b.extraState as { breaks?: string[] } | undefined;
+    if (x?.breaks) x.breaks = x.breaks.map(to);
+  }
   for (const b of all) if (hasLetter(b.type) || b.type === FOREACH || isBinding(b.type)) fresh.set(indexOf(b)!, crypto.randomUUID());
   for (const b of all) {
     const own = b.type === SUBS ? linesOf(b) : axesOf(b);

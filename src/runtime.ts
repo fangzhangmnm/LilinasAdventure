@@ -131,7 +131,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
   /** How many orders there were, how many of them the game has heard, and what the count was when this game came and when what went wrong was forgotten. */
   let orders = 0, heard = 0, came = 0, forgot = 0;
   const order = new Proxy({} as Orders, { get: (_, name) => (...given: unknown[]): void => { input.turn(++orders); (input as unknown as Record<string, (...given: unknown[]) => void>)[name as string]!(...given); if (name === "forgetWrong") forgot = orders; } });
-  const now: Standing = { running: false, sprites: [], variables: [], messagesShown: false, clones: 0, tops: new Set(), own: null, carried: null, eye: STILL, where: null };
+  const now: Standing = { running: false, sprites: [], variables: [], messagesShown: false, clones: 0, cloneCounts: new Map(), tops: new Set(), own: null, carried: null, eye: STILL, where: null };
   let round: Round = { told: false, ran: false, rows: [] };
   let showing = PLAYED, shown = "";
   input.begin(canvas.transferControlToOffscreen(), !!hooks.slow);
@@ -305,7 +305,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
       came = orders;
       if (!shown) show(PLAYED);
       game.pictures = new Map(); // they are over there now
-      Object.assign(now, { running: false, clones: 0, tops: new Set(), own: null, carried: null, eye: STILL, where: null });
+      Object.assign(now, { running: false, clones: 0, cloneCounts: new Map(), tops: new Set(), own: null, carried: null, eye: STILL, where: null });
     },
     start() {
       hearPointer(); hearKeys();

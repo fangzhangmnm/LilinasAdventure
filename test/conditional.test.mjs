@@ -127,7 +127,7 @@ test("lost references miss both. A retained, departed clone is still recognisabl
     s.onStage = false; p.variables[0].value.of = s.id;
     const site = attempt(mode, lost ? get("gone") : piece("eight"), die(), up(100), s.id);
     a.scripts.blocks = [b("data_board", {}, { TITLE: "" }, { cells: ["gone"] }), flag(spawn(s.id, "eight", 8), wait(), wait(), site, move(1))];
-    s.scripts.blocks = [hit(move(10)), flag(b("control_deleteclone"))];
+    s.scripts.blocks = [hit(move(10)), flag(b("scene_leave", {}, { TARGET: "_self_" }))];
     const { vm, maker, draws, warnings } = play(p, 7), error = !lost && mode === "is";
     assert.equal(draws(), 0); assert.deepEqual([maker.x, maker.y], [1, error ? 0 : 100]);
     assert.equal(warnings.length, error ? 1 : 0);

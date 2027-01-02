@@ -18,6 +18,10 @@ const show = (id) => block("data_showcell", { CELL: name(id) }), hide = (id) => 
 const clone = (hp) => block("control_clone", { [GIVE + "hp"]: typed(String(hp)) }, { TARGET: "_self_" });
 const when = (COND, ...DO) => block("control_if", { COND, DO: stack(...DO) }), equals = (A, B) => block("op_equals", { A, B });
 
+const hpHat = (...spawn) => stack({ ...block("event_onstage", {}, { BIRTH_hp: "初始血量" }), extraState: { birth: ["hp"] } },
+  when(block("actor_isclone"), set("hp", { ...block("op_index"), extraState: { index: "hp" } })),
+  when(equals(name("hp"), text("10")), ...spawn));
+
 const mask = makeMask(32, 32, new Uint8Array(1024).fill(1), 3);
 const sprite = (id, blocks = [], more = {}) => ({ id, name: id, kind: "sprite", parentId: "S", onStage: true, costumeIds: ["c1"], costumeId: "c1", soundIds: [], volume: 100, x: 0, y: 0, direction: 90, rotationStyle: "all", size: 100, visible: true, scripts: { languageVersion: 0, blocks }, ...more });
 const own = (id, spriteId, value = 0, more = {}) => ({ id, name: id, value, shown: false, spriteId, ...more });
@@ -86,7 +90,7 @@ test("a borrowed cell follows the existing actor holds, including replacement of
 });
 
 test("each has its own: the sprite 10, its clones 7 and 4; changed by hand one at a time, and only the sprite itself is saved", () => {
-  const vm = make([sprite("A", [onstage(when(equals(name("hp"), text("10")), clone(7), clone(4)))])], [own("hp", "A", 10, { atBirth: true }), own("all", null, 1)]);
+  const vm = make([sprite("A", [hpHat(clone(7), clone(4))])], [own("hp", "A", 10), own("all", null, 1)]);
   vm.greenFlag(); run(vm);
   const hp = vm.variables.get("hp"), a = vm.sprite("A"), [seven, four] = clones(vm, "A").sort((p, q) => p.born - q.born);
   assert.deepEqual([vm.valueIn(a, hp), vm.valueIn(seven, hp), vm.valueIn(four, hp)].map(Number), [10, 7, 4]);
@@ -104,7 +108,7 @@ test("each has its own: the sprite 10, its clones 7 and 4; changed by hand one a
 });
 
 test("set, change, show and hide do it to the variable in their socket, each in whoever runs them", () => {
-  const vm = make([sprite("A", [onstage(when(equals(name("hp"), text("10")), clone(7))), key("a", set("hp", text("3")), add("hp", 2), add("all", 1), show("hp")), key("b", hide("hp"))])], [own("hp", "A", 10, { atBirth: true }), own("all", null, 0)]);
+  const vm = make([sprite("A", [hpHat(clone(7)), key("a", set("hp", text("3")), add("hp", 2), add("all", 1), show("hp")), key("b", hide("hp"))])], [own("hp", "A", 10), own("all", null, 0)]);
   vm.greenFlag(); run(vm);
   const hp = vm.variables.get("hp"), all = vm.variables.get("all"), a = vm.sprite("A"), [c] = clones(vm, "A");
   vm.setValueIn(c, hp, 100);
@@ -157,7 +161,7 @@ const constant = (id, spriteId, value) => ({ id, name: id, value, shown: false, 
 const reads = (id) => block("data_constant", {}, { VAR: { id } });
 
 test("a constant is one number for the sprite and its clones, read anew each time; what was set from it stays as it was set", () => {
-  const vm = make([sprite("A", [onstage(when(equals(name("hp"), text("10")), clone(7), clone(4))), key("a", when(equals(name("hp"), text("7")), set("hp", reads("base"))))])], [own("hp", "A", 10, { atBirth: true }), constant("base", "A", 10)]);
+  const vm = make([sprite("A", [hpHat(clone(7), clone(4)), key("a", when(equals(name("hp"), text("7")), set("hp", reads("base"))))])], [own("hp", "A", 10), constant("base", "A", 10)]);
   vm.greenFlag(); run(vm);
   const hp = vm.variables.get("hp"), base = vm.variables.get("base"), a = vm.sprite("A"), [seven, four] = clones(vm, "A").sort((p, q) => p.born - q.born);
   const now = () => [[seven, base], [four, base], [seven, hp], [four, hp]].map(([s, v]) => Number(vm.valueIn(s, v)));
@@ -189,7 +193,6 @@ test("constants in a file: kept as written; not a number, shared, shown, on a bo
   refused((q) => { q.variables[1].value = "10"; }, /not a number/);
   refused((q) => { q.variables[1].shown = true; }, /shared, shown/);
   refused((q) => { q.variables[1].spriteId = null; }, /shared, shown/);
-  refused((q) => { q.variables[1].atBirth = true; }, /shared, shown/);
   refused((q) => { q.variables[1].constant = "yes"; }, /constant is not true/);
   refused((q, blocks) => { blocks[0].extraState.cells = ["hp", "base"]; delete blocks[1].extraState; }, /constant on a board of variables/);
   refused((q, blocks) => { delete blocks[1].extraState; }, /on no board: base/);

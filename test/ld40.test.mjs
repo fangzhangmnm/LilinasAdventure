@@ -35,7 +35,9 @@ for (const dust of [false, true]) test(`LD40: reopen, run and restart with ${dus
     assert.equal(list("line").length, 2);
     assert.equal(list("line")[0], seven);
     assert.equal(list("line")[1], eight);
-    assert.equal(girl.bubble, "出生编号 7、8\n已上场 0 次");
+    assert.equal(seven.own.get("ready"), 1);
+    vm.tick(); // the two hats copied their arguments before this report
+    assert.equal(girl.bubble, "出生编号 7、8\n已上场 1 次");
     assert.equal(girl.own.get("gone"), 0);
     assert.equal(marks(), 0);
     const state = () => [seven.y, eight.y, pen.y, pen.own.get("hits"), marks(), girl.own.get("gone")];
@@ -63,7 +65,7 @@ test("LD40: moving the target away prevents all three hits", () => {
   const p = ld40();
   p.sprites.find((s) => s.costumeId === "rail").y = -160;
   const { vm, girl, list, advance, warnings } = play(p);
-  vm.greenFlag(); vm.tick(); advance(); advance();
+  vm.greenFlag(); vm.tick(); vm.tick(); advance(); advance();
   assert.deepEqual(list("active").map((s) => s.y), [-40, -40, -40]);
   assert.equal(list("active")[2].own.get("hits"), 0);
   assert.equal(girl.own.get("gone"), 0);

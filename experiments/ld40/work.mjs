@@ -2,7 +2,7 @@
 // node experiments/ld40/work.mjs tmp/两张名单.json [--dust]
 import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { at, b, call, define, gap, get, param, set, stack, word } from "../hand-over/work.mjs";
+import { onStage, copyParam, at, b, call, define, gap, get, param, set, stack, word } from "../hand-over/work.mjs";
 import { height, piece, receive, tell } from "../outputs/commands.mjs";
 import { answer } from "../outputs/declarations.mjs";
 import { read, replies, reply } from "../outputs/replies.mjs";
@@ -64,7 +64,7 @@ export function ld40(withDust = false) {
   }
   const cell = (s, id, name, value = 0) => ({ id, name, value, spriteId: s.id, shown: false });
   p.variables = [cell(girl, "active", "弹幕", { items: [] }), cell(girl, "line", "我的地刺", { items: [] }),
-    cell(girl, "gone", "已退出"), { ...cell(spike, "serial", "出生编号"), atBirth: true },
+    cell(girl, "gone", "已退出"), cell(spike, "serial", "出生编号"),
     cell(spike, "ready", "上场次数"), cell(pen, "hits", "命中次数")];
   const hit = () => b("sensing_touching", {}, { TARGET: rail.id });
   spike.scripts.blocks = [
@@ -72,7 +72,7 @@ export function ld40(withDust = false) {
     at(24, 260, receive("height", height(), b("motion_sety", { Y: param("h") }))),
     at(24, 430, reply("birth", [word("报出生编号")], [gap("n", "编号", "number"), gap("starts", "上场次数", "number")],
       answer("birth", { n: get("serial"), starts: get("ready") }))),
-    at(560, 24, board("serial", "ready")), at(560, 256, stack(b("event_onstage"), inc("ready"))),
+    at(560, 24, board("serial", "ready")), at(560, 256, stack(onStage({ serial: "出生编号" }), copyParam("serial"), inc("ready"))),
   ];
   pen.scripts.blocks = [at(24, 24, step(down(), when(hit(), inc("hits")),
     b("control_clonerelative", { X: -21, Y: -18 }, { TARGET: ink.id }), stay())),
@@ -86,7 +86,7 @@ export function ld40(withDust = false) {
       born(spike, "seven", -96, 7), add("active", "seven"), add("line", "seven"),
       born(spike, "eight", 8, 8), add("active", "eight"), add("line", "eight"),
       born(pen, "brush", 116), add("active", "brush"), ...extra,
-      first, second, say("出生编号 {甲}、{乙}\n已上场 {次} 次", {
+      b("control_waitframes", { FRAMES: 1 }), first, second, say("出生编号 {甲}、{乙}\n已上场 {次} 次", {
         SLOT_甲: read(first, "n"), SLOT_乙: read(second, "n"), SLOT_次: read(first, "starts") }), pause(),
       call("advance"), status("第一轮 · 未命中"),
       call("advance"), status("第二轮 · 撞靶"),

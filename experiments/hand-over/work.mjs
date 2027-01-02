@@ -14,6 +14,9 @@ export function b(type, inputs = {}, fields = {}, extraState) {
   return { type, id: `h${made++}`, fields, inputs: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, socket(v)])), ...(extraState ? { extraState } : {}) };
 }
 export const stack = (...bs) => { for (let i = bs.length - 2; i >= 0; i--) bs[i].next = { block: bs[i + 1] }; return bs[0]; };
+// A name on the hat is local to its own stack. Copying it is an ordinary, visible step.
+export const onStage = (labels) => b("event_onstage", {}, Object.fromEntries(Object.entries(labels).map(([id, name]) => ["BIRTH_" + id, name])), { birth: Object.keys(labels) });
+export const copyParam = (index, cell = index) => set(cell, b("op_index", {}, {}, { index }));
 export const at = (x, y, block) => Object.assign(block, { x, y });
 export const word = (text) => ({ text }), gap = (param, name, kind = "value") => ({ param, name, kind });
 export const define = (id, parts, ...bs) => stack(b("procedures_definition", {}, {}, { id, parts }), ...bs), param = (id, kind = "string_number") => b(`argument_reporter_${kind}`, {}, {}, { param: id });

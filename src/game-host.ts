@@ -120,13 +120,17 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       return sent.has(v.picture) ? light(v) : v;
     });
     if (looked && !vm.has(looked)) looked = null;
-    const own = vm.sprites.filter((s) => !s.clone);
+    const own: VmSprite[] = [], cloneCounts = new Map<string, number>();
+    for (const s of vm.sprites) {
+      if (s.clone) cloneCounts.set(s.id, (cloneCounts.get(s.id) ?? 0) + 1);
+      else own.push(s);
+    }
     say.frame({
       running: vm.running,
       sprites: own.map(now),
       variables: [...vm.variables.values()].map((v) => ({ id: v.id, value: once(vm.valueOf(v)), shown: v.shown })),
       messagesShown: vm.messagesShown,
-      clones: vm.sprites.length - own.length,
+      clones: vm.sprites.length - own.length, cloneCounts,
       tops: vm.runningTops(showing.open),
       own: looked && new Map([...looked.own].map(([id, v]) => [id, once(v)])),
       carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
@@ -244,7 +248,6 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
         const to = there.get(id);
         if (!to) { vm.dropVariable(id); continue; }
         v.name = to.name;
-        if (to.atBirth) v.atBirth = true; else delete v.atBirth;
         if (to.holds) v.holds = to.holds; else delete v.holds;
       }
       for (const [id, v] of there) if (!vm.variables.has(id)) vm.setVariable(v);

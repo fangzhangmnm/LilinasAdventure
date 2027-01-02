@@ -118,6 +118,8 @@ interface Node {
     locals: readonly Param[];
     /** Of an if or a switch: the ids of its cases, in order. Of a formula: of its lines. */
     cases: readonly string[];
+    /** Parameters actually read below this hat. */
+    birth?: Set<string>;
     /** Of a table of numbers: how long its axes are. */
     shape: readonly number[];
     /** Of a table: the places that something was put into, in the order of the places. */
@@ -135,6 +137,7 @@ interface Defined extends Procedure {
 }
 /** `scopes`: the block of each, by the id its buttons know it by. */
 export interface Program {
+    birth: Set<string>;
     nodes: Map<string, Node>;
     tops: string[];
     procedures: Map<string, Defined>;
@@ -340,7 +343,7 @@ export declare class Vm {
     private stopFor;
     /** The stage has nothing to do with these any more. */
     private dismiss;
-    /** Still there. A clone goes when it deletes itself, when its scene is over and when everything stops. */
+    /** Still there. A clone goes when it leaves the stage, when its scene is over and when everything stops. */
     has(s: VmSprite): boolean;
     /** The sprite itself, never a clone. */
     sprite(id: string): VmSprite;
@@ -429,7 +432,7 @@ export declare class Vm {
     /** A number for the next of its sounds, other than that of the one before and of the one it says it has played. */
     private nextMicrobitSound;
     private hushMicrobit;
-    /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. `given`: what is not as the original has it. */
+    /** A copy with its own pose and values, one layer below, at a place in the scene of the one that makes it. Only the on-stage scripts get the arguments. */
     private clone;
     private remove;
     /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
@@ -524,7 +527,7 @@ export declare class Vm {
     titleOf(action: string): string | undefined;
     /** What stands in the sockets for these parameters. */
     private handed;
-    /** What a block that makes a new one of `of` says its variables begin with. */
+    /** Evaluate once in the caller. The hat, never the sprite, owns the argument. */
     private given;
     /** Report the first promised field that cannot be supplied. A bare exit is fine without outputs. */
     private missing;

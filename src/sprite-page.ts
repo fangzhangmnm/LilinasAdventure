@@ -74,10 +74,6 @@ export interface SpritePageHooks {
   builtInSounds: readonly Sound[];
   /** Stop what `hear` started. */
   hush: () => void;
-  /** Of a sprite: its own variables, and which of them can be given to a new one of it. */
-  births?: () => { id: string; name: string; on: boolean }[];
-  /** Returns whether it is so now. */
-  setBirth?: (id: string, on: boolean) => boolean;
   /** Of the app: what belongs to the project, and the collision categories of all of it. */
   project?: () => HTMLElement[];
   categories?: { list: () => { id: string; name: string; colour: string }[]; add: () => Promise<void>; rename: (id: string) => Promise<void>; remove: (id: string) => void };
@@ -193,16 +189,6 @@ export function spritePage(h: SpritePageHooks, page: "looks" | "sounds"): Sprite
     }));
     show();
     box.append(el("h3", "", T.collisionCategories), rows, button("btn", T.newCategory, () => void add().then(show)), el("p", "", T.categoriesBody));
-  }
-  if (h.births) {
-    const all = h.births();
-    box.append(el("h3", "", T.births), ...all.map(({ id, name, on }) => {
-      const line = el("label", "option"), box = el("input");
-      box.type = "checkbox"; box.checked = on;
-      box.addEventListener("change", () => { if (!h.setBirth!(id, box.checked)) box.checked = !box.checked; });
-      line.append(box, name);
-      return line;
-    }), el("p", "", all.length ? T.birthsBody : T.noBirths));
   }
   if (h.kind !== "app") {
     const remove = button("btn danger", h.kind === "scene" ? T.deleteScene : T.deleteSprite, () => h.removeSprite()), row = el("div", "page-end");

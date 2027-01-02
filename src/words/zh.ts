@@ -5,6 +5,7 @@ import type { Animal } from "../animals.ts";
 import type { CurveName } from "../calc.ts";
 import type { PhysicalName, UnitName } from "../quantities.ts";
 
+const compact = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumSignificantDigits: 3 });
 const quoted = (names: string[]): string => names.map((n) => `「${n}」`).join("");
 
 export const zh = {
@@ -137,6 +138,8 @@ export const zh = {
   paletteEdge: "拖一下，改积木栏的宽度。点两下，变回平常的宽度",
   boardRename: "给板改名",
   boardRenameTitle: (untitled: string) => `这块板叫什么？（空着就叫「${untitled}」）`,
+  cloneBadge: (n: number) => "分身 " + (n < 10000 ? n : compact.format(n)),
+  cloneCount: (n: number, total = false) => (total ? "共 " : "") + n + " 个分身",
   boardClone: (n: number) => `克隆体 ${n}`,
   pictureText: (size: string | null) => (size === null ? "图片" : `图片 ${size}`),
   sampleKey: "小绿",
@@ -724,14 +727,8 @@ export const zh = {
   warnFollowsScreen: "这个角色跟着屏幕，摄像机没法再跟着它。摄像机留在原地。",
   warnSceneStays: "只有角色能跟着屏幕，场景自己不能。",
   warnNoClone: "场景和导演现在不能生成。",
-  warnNotAtBirth: (name?: string) => `生成的角色没有声明“${name ?? "?"}”能在生成时填，这个值没有用上。`,
   warnNoCell: "这块的槽里没有变量，什么都没做。把变量的名字从变量板上拖进去。",
   warnConstant: "常量只能在常量板上改，脚本改不了。这块什么都没做。",
-  asOriginal: "照原型",
-  births: "生成时能填的变量",
-  birthsBody: "打了勾的，生成它的积木上多一个空。空着不填就照抄原型。",
-  noBirths: "这个角色还没有自己的变量。积木栏的「变量」里拿一块变量板，新建一个，再回到这里打勾。",
-  birthKept: (name: string, sprite: string) => `「${sprite}」的生成积木还填着「${name}」，先把那个空清掉，再取消。`,
   sumFrom: "从哪个数开始",
   sumTo: "到哪个数为止",
   sumEach: "每次要算的",
@@ -939,6 +936,9 @@ export const zh = {
 
   /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
   subsAnd: "，",
+  warnNotAtBirth: "「当我上场时」没有这个参数，这个值没有用上。",
+  birthMore: "添加生成参数，点名字改名，拖下来用",
+  birthLess: "移去最后一个生成参数",
   blocks: {
     datetime_zone: "本机时区",
     datetime_now: "现在的时刻（Unix 秒）",
@@ -999,9 +999,9 @@ export const zh = {
     motion_sety: "将 y 坐标设为 %1",
     motion_rotationstyle: "将旋转方式设为 %1",
     motion_goeswith: "我跟着 %1",
-    motion_x: "x 坐标",
-    motion_y: "y 坐标",
-    motion_direction: "方向（度）",
+    motion_x: "我的 x 坐标",
+    motion_y: "我的 y 坐标",
+    motion_direction: "我的方向（度）",
     looks_sayfor: "说 %1 %2 秒",
     looks_say: "说 %1",
     looks_think: "想 %1",
@@ -1032,13 +1032,13 @@ export const zh = {
     sensing_raycast: "射线 方向 %1 长度 %2 目标 %3 类别 %4",
     looks_costume: "换成 %1 造型",
     looks_nextcostume: "下一个造型",
-    looks_changesize: "将大小增加 %1",
+    looks_changesize: "将大小增加 %1 %%",
     looks_setsize: "将大小设为 %1 %%",
     looks_show: "显示",
     looks_hide: "隐藏",
-    looks_costumename: "造型名称",
-    looks_costumenumber: "造型编号",
-    looks_size: "大小",
+    looks_costumename: "我的造型名称",
+    looks_costumenumber: "我的造型编号",
+    looks_size: "我的大小",
     sound_playuntildone: "播放声音 %1 等待播完",
     sound_play: "播放声音 %1",
     sound_changeeffect: "将 %1 音效增加 %2",
@@ -1089,7 +1089,6 @@ export const zh = {
     actor_costumenumber: "%1 的 造型编号",
     actor_costumename: "%1 的 造型名称",
     actor_isclone: "我是克隆体吗？",
-    control_deleteclone: "删除此克隆体",
     scene_enter: "让 %1 上场",
     scene_leave: "让 %1 下场",
     scene_switch: "现在演的换成 %1",
@@ -1562,7 +1561,7 @@ export const zh = {
     control_clonerelative: "克隆",
     control_cloneabsolute: "克隆",
     scene_enter: "出现, 进场",
-    scene_leave: "退场",
+    scene_leave: "退场, 让我下场, 让自己下场, 删除克隆体",
     scene_switch: "换到, 换场景, 切换场景, 跳转",
     op_add: "加",
     op_subtract: "减",

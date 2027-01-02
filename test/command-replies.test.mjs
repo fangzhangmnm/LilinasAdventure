@@ -166,7 +166,7 @@ test("false is an answer. A missed condition, lost hat, bad field or departing c
     }
     const end = answer("step", { exit: eq(1, 2) });
     const step = reply("step", [word("推进一帧")], [gap("exit", "是否退出本表", "boolean")],
-      ...(["off", "halt"].includes(how) ? [when(eq(x(), 8), how === "off" ? b("control_deleteclone") : b("control_stopscripts", {}, { WHO: "self" })), move(1)] : []), end);
+      ...(["off", "halt"].includes(how) ? [when(eq(x(), 8), how === "off" ? b("scene_leave", {}, { TARGET: "_self_" }) : b("control_stopscripts", {}, { WHO: "self" })), move(1)] : []), end);
     z.push(step);
     const each = b("control_foreach", { LIST: get("list"), DO: stack(site, set("ok", value()),
       when(b("op_not", { A: value() }), b("list_removecurrent", { ITEM: piece("i") })), wait()) },
@@ -197,7 +197,7 @@ test("argument, roster and answer holds survive only until the last use. Interru
       flag(set("roster", b("list_empty"))));
     z.push(reply("echo", [word("照抄"), actor("who"), list("all")], [actor("out"), list("copy")],
       wait(3), answer("echo", { out: param("who"), copy: param("all") })),
-      flag(wait(), when(eq(x(), how === "off" ? 7 : 8), b("control_deleteclone"))));
+      flag(wait(), when(eq(x(), how === "off" ? 7 : 8), b("scene_leave", {}, { TARGET: "_self_" }))));
     const { vm, a: root, warnings, ended } = play(p);
     vm.tick();
     if (how === "interrupt") vm.runLoose(root.id, b("event_broadcast", { MESSAGE: "cancel" }));

@@ -40,8 +40,8 @@ export function sceneJump() {
   round.onStage = false;
   p.sprites = [platform, layer, lilina, hammer, title, round, app];
   const variable = (name, shown, owner = null) => ({ id: `v-${name}`, name, value: 0, shown, spriteId: owner?.id ?? null });
-  const record = variable("记录", true), best = variable("最高层", true), next = variable("下一个", false), speed = variable("速度", false, lilina), width = { ...variable("宽", false, platform), value: 100, atBirth: true };
-  p.variables = [record, best, next, speed, width];
+  const record = variable("记录", true), best = variable("最高层", true), next = variable("下一个", false), speed = variable("速度", false, lilina);
+  p.variables = [record, best, next, speed];
 
   // who is on stage is kept, like where they are: a round says at its beginning who waits in the box
   round.scripts.blocks = [at(40, 40, [b("event_onstage"), to("scene_leave", platform), b("camera_goto", { X: 0, Y: 0 })])];
@@ -63,15 +63,16 @@ export function sceneJump() {
     ] }, { PACE: "frame" }),
   ])];
   layer.scripts.blocks = [at(40, 40, [
-    b("event_onstage"), b("control_cloneabsolute", { X: 0, Y: FIRST }, { TARGET: platform.id }), set(next, FIRST),
+    b("event_onstage"), b("control_cloneabsolute", { X: 0, Y: FIRST, GIVE_width: 100 }, { TARGET: platform.id }), set(next, FIRST),
     b("control_forever", { DO: [
       change(next, op("op_randomint", 50, 90)), b("control_waituntil", { COND: op("op_lt", get(next), op("op_add", b("camera_y"), 220)) }),
-      b("control_cloneabsolute", { X: op("op_randomint", -200, 200), Y: get(next), [GIVE + width.id]: op("op_randomint", 75, 100) }, { TARGET: platform.id }),
+      b("control_cloneabsolute", { X: op("op_randomint", -200, 200), Y: get(next), [GIVE + "width"]: op("op_randomint", 75, 100) }, { TARGET: platform.id }),
     ] }, { PACE: "frame" }),
   ])];
   platform.scripts.blocks = [at(40, 40, [
-    b("event_onstage"), b("looks_setsize", { SIZE: get(width) }),
-    b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("control_deleteclone"),
+    { ...b("event_onstage", {}, { BIRTH_width: "宽" }), extraState: { birth: ["width"] } },
+    b("looks_setsize", { SIZE: { ...b("op_index"), extraState: { index: "width" } } }),
+    b("control_waituntil", { COND: op("op_lt", b("motion_y"), op("op_subtract", b("camera_y"), 220)) }), b("scene_leave", {}, { TARGET: "_self_" }),
   ])];
   for (const s of p.sprites) { // everyone's own variables are on a board
     const cells = p.variables.filter((v) => v.spriteId === s.id).map((v) => v.id);

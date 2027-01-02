@@ -43,6 +43,7 @@ export function scores(p = newProject()) {
 export function work() {
   const p = team(), [girl, slime] = p.sprites;
   slime.scripts.blocks = slime.scripts.blocks.filter((q) => q.type === "data_board");
+  slime.scripts.blocks.push(at(40, 300, stack(b("event_onstage", {}, { BIRTH_born: "队员号" }, { extraState: { birth: ["born"] } }), set("born", letter("born")))));
   const bornCell = p.variables.find((v) => v.id === "born");
   scores(p);
   p.variables.push(bornCell, variable("eight", "八号", ""), variable("team", "队伍", { items: [] }), variable("damage", "伤害表", { pairs: [] }),

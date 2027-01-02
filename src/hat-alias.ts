@@ -32,8 +32,15 @@ export function letHatsHaveAliases(): void {
     const def = Blockly.Blocks[type] as { init(this: Hat): void }, init = def.init;
     def.init = function () {
       init.call(this);
-      this.saveExtraState = () => (this.alias ? { alias: this.alias } : null);
-      this.loadExtraState = (s: { alias?: string }) => put(this, s.alias ?? "");
+      const { saveExtraState: save, loadExtraState: load } = this;
+      this.saveExtraState = (full) => {
+        const own = save?.call(this, full) as object | null | undefined;
+        return this.alias ? { ...own, alias: this.alias } : own ?? null;
+      };
+      this.loadExtraState = (s: { alias?: string }) => {
+        load?.call(this, s);
+        put(this, s.alias ?? "");
+      };
     };
   }
   const menu = Blockly.ContextMenuRegistry.registry;

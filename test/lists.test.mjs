@@ -564,7 +564,7 @@ test("chase reopened: prevent duplicate registrations, insert eight, locate seve
 test("the same six values via a computed reference, a role and the screen sprite itself, even after leaving", () => {
   let draws = 0;
   const p = chaseWork();
-  p.sprites[1].scripts.blocks.push(stack(b("event_click"), b("control_deleteclone")));
+  p.sprites[1].scripts.blocks.push(stack(b("event_click"), b("scene_leave", {}, { TARGET: "_self_" })));
   const vm = play(p, () => { draws++; return 0.75; });
   vm.greenFlag(); run(vm); vm.press("12");
   const one = vm.whoIs(vm.of("seven")), two = vm.whoIs(vm.of("eight"));
