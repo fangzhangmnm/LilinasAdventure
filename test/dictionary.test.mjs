@@ -210,15 +210,15 @@ test("a role picks once, survives a change of selection, reads live positions an
   assert.equal(value("seen"), "93/-115"); assert.equal(warnings[0].where, wrong.id);
 });
 
-test("a retained departed actor matches a role but cannot receive a command after waiting. Releasing the binding ends it", () => {
+  test("a departed actor misses the role even through a retained number", () => {
   const p = conditional(), [maker, slime] = p.sprites;
   const move = (DX) => b("motion_changex", { DX });
   slime.scripts.blocks = [hit(move(100)), ...slime.scripts.blocks.filter((q) => q.type === "data_board"), flag(b("scene_leave", {}, { TARGET: "_self_" }))];
   maker.scripts.blocks = [flag(spawn(slime.id, "seven", 7), wait(2), role(letter("seven"), slime.id, "picked",
     stack(wait(), move(xOf(letter("picked"))), tell("hit", letter("picked"), { damage: 4 })), move(1000)))];
   const { vm, tick, ended, warnings } = play(reopen(p)); tick(5);
-  assert.equal(vm.sprite(maker.id).x, maker.x + 7);
-  assert.equal(warnings.length, 1); assert.match(warnings[0].text, /离场/);
+  assert.equal(vm.sprite(maker.id).x, maker.x + 1000);
+  assert.deepEqual(warnings,[]);
   assert.equal(ended.filter((s) => s.clone && s.id === slime.id).length, 1);
 });
 
@@ -230,7 +230,7 @@ test("dictionary and role bindings release on red stop after clearing every cell
       wait(40), set("seen", join(xOf(letter("bound")), xOf(letter("entry")))))))));
   vm.tick();
   assert.equal(vm.holders.held.get(actor.actor).count, 3);
-  vm.stopAll(); tick();
+  vm.stopAll(); tick(); assert.equal(vm.holders.get(actor.actor),seven); vm.goOff(seven.parent.id);
   assert.deepEqual(warnings, []); assert.equal(ended.filter((s) => s === seven).length, 1);
 });
 

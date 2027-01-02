@@ -142,10 +142,10 @@ test("as a parameter an action keeps the departed clone alive, but cannot call i
   vm.runLoose(hammer.id, born(hero.id, 7)); vm.tick();
   const replacement = clones(vm)[1];
   assert.equal(replacement.own.get("number"), 7);
-  assert.ok(!vm.has(seven)); assert.equal(vm.whoIs(first.receiver), seven);
+  assert.ok(!vm.has(seven)); assert.equal(vm.whoIs(first.receiver), undefined);
   assert.equal(vm.whoIs(vm.reads("next").receiver), replacement);
   vm.tick(); assert.deepEqual(ended, [seven]); assert.equal(vm.whoIs(first.receiver), undefined);
-  assert.match(vm.told[0], /离场.*没有调用/);
+  assert.match(vm.told[0], /不在.*没有调用/);
   assert.equal(vm.sprite(hammer.id).bubble, "再取一次");
   assert.equal(replacement.own.get("hp"), 0);
   assert.ok(!isEqual(vm.reads("next"), first));

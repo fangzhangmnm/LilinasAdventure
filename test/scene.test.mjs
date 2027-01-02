@@ -138,14 +138,14 @@ test("changing to the scene one is in begins it again; the director can say it a
   const none = make([scene("S"), inside("S", "A", [flag(change("-"))])]); none.greenFlag(); run(none); assert.equal(on(none), "AS"); assert.equal(none.told.length, 1);
 });
 
-test("the flag of a scene plays that one instead of whichever is; the app goes on, and keeps its values", () => {
+test("the flag of a scene plays that one alongside any others; the app goes on, and keeps its values", () => {
   const n = { id: "v", name: "v", value: 0, shown: false, spriteId: "Q" };
   const vm = make([scene("S", [], off), inside("S", "A", [flag(forever(dx(1)))]), scene("T"), inside("T", "B", [flag(forever(dx(1)))]),
     app([flag(forever(block("data_changecell", { CELL: block("data_get", {}, { VAR: { id: "v" } }), VALUE: 1 })))])], [n], "T");
   vm.greenFlag(); run(vm, 2); vm.greenFlag("S"); run(vm, 2);
-  assert.deepEqual([at(vm, "A")[0], at(vm, "B")[0], vm.valueOf(vm.variables.get("v"))], [2, 2, 4], "neither begun again nor stopped"); assert.equal(on(vm), "ABQS");
+  assert.deepEqual([at(vm, "A")[0], at(vm, "B")[0], vm.valueOf(vm.variables.get("v"))], [2, 4, 4], "neither begun again nor stopped"); assert.equal(on(vm), "ABQST");
   vm.greenFlag("S"); run(vm); assert.equal(at(vm, "A")[0], 3); assert.equal(vm.runningTops("A").size, 1, "it is there already: it begins again");
-  vm.goOff("B"); vm.stopAll(); assert.equal(on(vm), "AQS", "the red button changes nobody's being on stage"); assert.equal(vm.running, false);
+  vm.goOff("B"); vm.stopAll(); assert.equal(on(vm), "AQST", "the red button changes nobody's being on stage"); assert.equal(vm.running, false);
 });
 
 test("the flag of the app is the game from the start: only the first scene is on, whichever was before, and nothing goes back to zero by itself", () => {
@@ -168,9 +168,9 @@ test("every scene has a camera of its own, and keeps it while it is off", () => 
   assert.deepEqual([vm.report("A", block("sensing_mousex")), vm.report("X", block("sensing_mousex")), vm.report("A", block("camera_x")), vm.report("X", block("camera_x"))], [50, 0, 50, 0]);
   const edge = () => block("sensing_touching", {}, { TARGET: "_edge_" }); vm.sprite("A").x = vm.sprite("X").x = 230;
   assert.deepEqual([vm.report("A", edge()), vm.report("X", edge())], [false, true]); vm.sprite("A").x = 50;
-  vm.greenFlag("T"); run(vm, 3); assert.deepEqual([camera("S"), camera("T")], [[50, 0], [7, 8]], "it stopped where it was");
-  vm.runLoose("X", go(1, 2)); run(vm); assert.deepEqual([camera("S"), camera("T"), camera("X")], [[50, 0], [7, 8], [1, 2]]);
-  vm.runLoose("A", block("motion_gototarget", {}, { TARGET: "_random_" })); run(vm); assert.deepEqual(at(vm, "A"), [50, 0], "random is somewhere this camera sees; 0.5 is the middle");
+  vm.greenFlag("T"); run(vm, 3); assert.deepEqual([camera("S"), camera("T")], [[80, 0], [7, 8]], "other scene continues");
+  vm.runLoose("X", go(1, 2)); run(vm); assert.deepEqual([camera("S"), camera("T"), camera("X")], [[90, 0], [7, 8], [1, 2]]);
+  vm.runLoose("A", block("motion_gototarget", {}, { TARGET: "_random_" })); run(vm); assert.deepEqual(at(vm, "A"), [90, 0], "random is somewhere this camera sees; 0.5 is the middle");
 });
 
 test("what is in another scene is nowhere: no touching, no going there, no turning to it, and no camera goes with it", () => {
@@ -342,7 +342,7 @@ test("stop scripts uses the current scene, leaves voices, cameras and clones, an
     });
     assert.equal(camera.x, 600); assert.equal(vm.voices.at(-1).done, false);
     vm.clickSprite(vm.sprite("A")); vm.tick(); assert.equal(vm.sprite("A").y, 2);
-    vm.stopAll(); assert.equal(vm.sprites.length, 5); assert.ok(vm.voices.every((v) => v.done));
+    vm.stopAll(); assert.equal(vm.sprites.length, 7); assert.ok(vm.voices.every((v) => v.done));
   }
 });
 test("stopping one waiting clone twice dismisses only its question and cannot strand a broadcaster", () => {

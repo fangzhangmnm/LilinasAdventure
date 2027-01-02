@@ -25,6 +25,12 @@ export class Holders<T> {
   letGo(id: string): void {
     const it = this.held.get(id);
     if (!it || --it.count > 0) return;
+    this.end(id);
+  }
+  /** An explicit deletion invalidates the identity even in a cycle. */
+  end(id: string): void {
+    const it = this.held.get(id);
+    if (!it) return;
     this.held.delete(id);
     this.over.push(it.who);
     if (this.telling) return;

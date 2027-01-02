@@ -194,7 +194,7 @@ test("a sprite as a value: the page is told which one it is and gets nothing of 
     u.runtime.show({ may: {}, scene: null, shapes: null, readouts: { variables: true, messages: true }, open: lilina.id, born: null, reads: { list: 0, of: [], plots: [] } });
     slime.name = "软泥"; u.runtime.tellParts(); await settle(); assert.equal(textOf(picked.value), "软泥的克隆体");
     const seen = await Promise.all([u.runtime.report(get("picked")), u.runtime.report(xOf(get("picked")))]); assert.deepEqual(seen, [picked.value, 30]);
-    await press("3"); await press("1"); assert.equal(host.sprite(lilina.id).bubble, "30"); assert.equal(ended, 0);
+    await press("3"); await press("1"); assert.equal(host.sprite(lilina.id).bubble, "NaN"); assert.equal(ended, 1);
     const kept = picked.value; u.runtime.order.setValue("picked", 0, null); await settle(); assert.equal(ended, 1, "what the page still has does not count");
     u.runtime.order.setValue("picked", kept, null); await settle(); await on(); assert.equal(picked.value.lost, true, "given back too late: nobody is there");
   } finally { Vm.prototype.tick = tick; }
@@ -358,7 +358,7 @@ test("find and centre use the picked clone, even with a boxed original and a nam
   order.centre(a); order.find(b2); await frame();
   assert.equal(u.runtime.now.clones, 2); assert.equal(centred, 1);
   order.stopAll(); await frame();
-  assert.equal(u.runtime.now.cloneCounts.size, 0);
+  assert.equal(u.runtime.now.cloneCounts.size, 1);
   assert.deepEqual([s.camera.x, s.camera.y], [30, 60], "a new clone with the same number is a different target");
 });
 

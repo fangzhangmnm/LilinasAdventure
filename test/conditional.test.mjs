@@ -77,7 +77,7 @@ for (const mode of modes) {
       if (stop) vm.stopAll();
       tick(vm, 4);
       assert.deepEqual([maker.x, maker.y, eight.x], stop ? [0, 0, 8] : [1, 0, 18]);
-      if (stop) assert.equal(vm.whoIs({ actor: eight.actor, of: s.id }), undefined);
+      if (stop) assert.equal(vm.whoIs({ actor: eight.actor, of: s.id }), eight);
       assert.deepEqual(warnings, []);
     }
   });
@@ -121,17 +121,17 @@ test("identity follows renaming, not spelling. A crate can accept a hit, a real 
   }
 });
 
-test("lost references miss both. A retained, departed clone is still recognisable but cannot act", () => {
+test("lost references miss both. A retained, departed clone is lost but cannot act", () => {
   for (const mode of modes) for (const lost of [true, false]) {
     const p = game([], [{ id: "gone", name: "旧号码", value: { actor: "old", of: "former", lost: true } }]), [a, s] = p.sprites;
     s.onStage = false; p.variables[0].value.of = s.id;
     const site = attempt(mode, lost ? get("gone") : piece("eight"), die(), up(100), s.id);
     a.scripts.blocks = [b("data_board", {}, { TITLE: "" }, { cells: ["gone"] }), flag(spawn(s.id, "eight", 8), wait(), wait(), site, move(1))];
     s.scripts.blocks = [hit(move(10)), flag(b("scene_leave", {}, { TARGET: "_self_" }))];
-    const { vm, maker, draws, warnings } = play(p, 7), error = !lost && mode === "is";
-    assert.equal(draws(), 0); assert.deepEqual([maker.x, maker.y], [1, error ? 0 : 100]);
-    assert.equal(warnings.length, error ? 1 : 0);
-    if (error) assert.match(warnings[0].text, /离场/);
+    const { vm, maker, draws, warnings } = play(p, 7);
+    assert.equal(draws(), 0); assert.deepEqual([maker.x, maker.y], [1, 100]);
+    assert.deepEqual(warnings,[]);
+  
     assert.equal(vm.sprites.some((q) => q.clone), false);
   }
 });

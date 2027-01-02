@@ -63,26 +63,26 @@ test("the one that was picked: read later, where it is by then; a number that wa
   assert.deepEqual(vm.told, []); assert.deepEqual(vm.ended, []);
 });
 
-test("it leaves the stage and can be read as long as somebody has it; a new one of the same sprite is another one", () => {
+  test("stop preserves identity. Scene exit and deletion invalidate even held numbers", () => {
   for (const [how, leave] of Object.entries({ delete: (vm) => vm.press("3"), scene: (vm) => vm.press("5"), stop: (vm) => vm.stopAll() })) {
     const { vm, one } = begun();
     vm.clickSprite(one); run(vm); vm.press("2");
-    leave(vm); assert.equal(vm.has(one), false, how); assert.ok(!vm.ended.includes(one), how);
-    vm.press("4"); assert.equal(vm.reads(), "40", how); assert.equal(one.x, 40);
+    leave(vm); if(how==="stop"){ assert.equal(vm.reads(),"40"); assert.ok(vm.has(one)); vm.goOff(one.parent.id); } assert.ok(vm.ended.includes(one));
+    if(how==="stop") continue; vm.press("4"); assert.equal(vm.reads(), "NaN", how); assert.equal(one.x, 40);
     for (const s of vm.slimes()) assert.equal(vm.report(vm.slime, same(get("picked"), me()), s), false, how);
     assert.equal(vm.spriteAt(one.x, one.y, (s) => s === one), null, "nothing touches it");
     vm.press("2"); assert.equal(one.x, 40, "it hears nothing");
     const was = vm.ended.length;
-    vm.press("6"); assert.deepEqual(vm.ended.slice(was), [one], `${how}: Lilina is picked, and nobody has it any more`);
+    vm.press("6"); assert.equal(vm.ended.length, was);
     vm.press("6"); vm.stopAll(); assert.equal(vm.ended.filter((s) => s === one).length, 1);
-    assert.deepEqual(vm.told, []);
+    assert.equal(vm.told.length,1);
   }
 });
 test("nothing after the clone leaves the stage is done, and what was on its way through its scripts is let go of", () => {
   const p = slimeGame([received("go", when(same(get("picked"), me()), b("scene_leave", {}, { TARGET: "_self_" }), b("motion_changex", { DX: 100 })))]);
   p.messages.push({ id: "go", name: "go" });
   const { vm, one } = begun(p); vm.clickSprite(one); run(vm); send(vm, "go");
-  assert.equal(one.x, 30); assert.equal(vm.reads(), "30");
+  assert.equal(one.x, 30); assert.equal(vm.reads(), "NaN");
 });
 
 /** A script of the slime that hands over what is picked and stays in there. */
@@ -99,17 +99,17 @@ function waitingForChoice(p) {
   vm.clickSprite(one); run(vm); send(vm, "hold");
   vm.press("2"); vm.press("3"); vm.press("6"); // the clone moved, left the stage, then lost its variable
   assert.equal(vm.has(one), false);
-  assert.deepEqual(vm.ended, [], "the choices are the last holders");
+  assert.deepEqual(vm.ended, [one], "a question cannot keep it alive");
   return { vm, one };
 }
-test("choices hold a clone across frames, then only the output holds it during the branch", () => {
+test("a chosen number points to nobody after exit", () => {
   for (const picked of [0, 2]) {
     const { vm, one } = waitingForChoice(held([choice(), b("looks_say", { TEXT: xOf(answer()) })]));
     vm.reply(vm.question.n, picked); vm.tick();
-    assert.deepEqual(vm.ended, picked === 0 ? [] : [one], "unused choices go before the branch waits");
+    assert.deepEqual(vm.ended,[one]);
     if (picked === 0) {
       run(vm, 40);
-      assert.equal(vm.sprite(vm.lilina).bubble, "40"); assert.deepEqual(vm.told, []);
+      assert.equal(vm.sprite(vm.lilina).bubble, "NaN"); assert.equal(vm.told.length,1);
       assert.deepEqual(vm.ended, [one], "the output ends with the stack");
     }
     vm.stopAll(); assert.equal(vm.ended.filter((s) => s === one).length, 1);
@@ -151,18 +151,18 @@ test("an interrupt releases the pending choices but leaves the outer parameter a
   p.messages.push({ id: "stop", name: "stop" });
   const { vm, one } = waitingForChoice(p);
   send(vm, "stop");
-  assert.equal(vm.question, undefined); assert.deepEqual(vm.ended, []);
-  assert.equal(vm.sprite(vm.lilina).bubble, "40");
-  run(vm, 40); assert.deepEqual(vm.ended, [one]); assert.deepEqual(vm.told, []);
+  assert.equal(vm.question, undefined); assert.deepEqual(vm.ended, [one]);
+  assert.equal(vm.sprite(vm.lilina).bubble, "NaN");
+  run(vm, 40); assert.deepEqual(vm.ended, [one]); assert.equal(vm.told.length,1);
 });
 test("a tail call takes the last reference out of an interruptible mouth before that mouth closes", () => {
   const inner = stack(choice(), stay("procedures_tailcall", answer()));
   const p = held([b("control_interruptible", { DO: inner }, { MESSAGE: "stop" })],
     definition(waits(), b("looks_say", { TEXT: xOf(param()) })));
   const { vm, one } = waitingForChoice(p);
-  vm.reply(vm.question.n, 1); vm.tick(); assert.deepEqual(vm.ended, []);
-  run(vm, 40); assert.equal(vm.sprite(vm.lilina).bubble, "40");
-  assert.deepEqual(vm.ended, [one]); assert.deepEqual(vm.told, []);
+  vm.reply(vm.question.n, 1); vm.tick(); assert.deepEqual(vm.ended, [one]);
+  run(vm, 40); assert.equal(vm.sprite(vm.lilina).bubble, "NaN");
+  assert.deepEqual(vm.ended, [one]); assert.equal(vm.told.length,1);
 });
 
 test("a call holds what it was called with until it is over, however that comes", () => {
@@ -175,17 +175,17 @@ test("a call holds what it was called with until it is over, however that comes"
   for (const [way, [body, ...definitions]] of Object.entries(ways)) for (const [name, end] of Object.entries(ends)) {
     const { vm, one } = begun(held(body, ...definitions)), at = `${way}, ${name}`;
     vm.clickSprite(one); run(vm); vm.press("2"); send(vm, "hold");
-    vm.press("3"); vm.press("6"); assert.deepEqual(vm.ended, [], `${at}: only the parameter has it`);
+    vm.press("3"); vm.press("6"); assert.deepEqual(vm.ended, [one], `${at}: only the parameter has it`);
     end(vm); assert.equal(vm.ended.filter((s) => s === one).length, 1, at);
-    if (name === "over") assert.equal(vm.sprite(vm.lilina).bubble, "40", at);
-    vm.stopAll(); assert.equal(vm.ended.filter((s) => s === one).length, 1, at); assert.deepEqual(vm.told, [], at);
+    if (name === "over") assert.equal(vm.sprite(vm.lilina).bubble, "NaN", at);
+    vm.stopAll(); assert.equal(vm.ended.filter((s) => s === one).length, 1, at); assert.equal(vm.told.length, +(name==="over"), at);
   }
 });
 test("a mouth that is given up lets go of what came in there, and not of what the block around it has", () => {
   const inner = b("procedures_do", { ARG_q: get("picked"), DO: b("control_forever", { DO: b("looks_say", { TEXT: "x" }) }, { PACE: "frame" }) }, {}, { extraState: { parts: [{ param: "q", name: "q", kind: "value" }] } });
   const p = held([b("control_interruptible", { DO: inner }, { MESSAGE: "stop" }), waits()]); p.messages.push({ id: "stop", name: "stop" });
   const { vm, one } = begun(p); vm.clickSprite(one); run(vm); send(vm, "hold"); vm.press("3"); vm.press("6");
-  assert.deepEqual(vm.ended, []); send(vm, "stop"); assert.deepEqual(vm.ended, [one]);
+  assert.deepEqual(vm.ended, [one]); send(vm, "stop"); assert.deepEqual(vm.ended, [one]);
 });
 
 test("variables of its own go with it, and a chain of them one after the other; two that have each other stay", () => {
@@ -194,15 +194,15 @@ test("variables of its own go with it, and a chain of them one after the other; 
   slime.scripts.blocks.push(b("data_board", {}, { TITLE: "" }, { extraState: { cells: ["mate"] } }));
   const { vm, one, two } = begun(p), mate = vm.variables.get("mate"), of = (s) => vm.report(vm.slime, me(), s);
   vm.setValueIn(one, mate, of(two)); vm.clickSprite(one); run(vm); vm.press("5"); // both are gone, and only the first is picked
-  assert.deepEqual(vm.ended, []); vm.press("6"); assert.deepEqual(vm.ended, [one, two]);
+  assert.deepEqual(vm.ended,[one,two]); vm.press("6"); assert.equal(vm.ended.length,2);
   const [c, d] = vm.slimes(); vm.setValueIn(c, mate, of(d)); vm.setValueIn(d, mate, of(c)); vm.stopAll();
-  assert.deepEqual(vm.ended, [one, two], "a ring: counting does not find it");
+  assert.equal(vm.ended.length,2); vm.goOff(c.parent.id); assert.equal(vm.ended.length,4,"mutual references cannot keep a cycle alive");
   vm.dropVariable("mate"); assert.equal(vm.ended.length, 4, "the variable was deleted in the editor");
 });
 test("a sprite deleted in the editor is one that left the stage", () => {
   const { vm } = begun(), slime = vm.sprite(vm.slime); slime.x = 7;
   vm.setValueIn(slime, vm.variables.get("picked"), vm.report(vm.slime, me()));
-  vm.removeSprite(vm.slime); assert.equal(vm.reads(), "7"); vm.press("6"); assert.ok(vm.ended.includes(slime));
+  vm.removeSprite(vm.slime); assert.equal(vm.reads(), "NaN"); vm.press("6"); assert.ok(vm.ended.includes(slime));
 });
 
 test("where a sprite does not belong it is said, and it counts as no number", () => {

@@ -120,6 +120,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       return sent.has(v.picture) ? light(v) : v;
     });
     if (looked && !vm.has(looked)) looked = null;
+    if (carried && !vm.has(carried)) stage.cancel();
     const own: VmSprite[] = [], cloneCounts = new Map<string, number>();
     for (const s of vm.sprites) {
       if (s.clone) cloneCounts.set(s.id, (cloneCounts.get(s.id) ?? 0) + 1);

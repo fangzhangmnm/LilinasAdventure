@@ -110,19 +110,19 @@ test("digits, names, actors and actions cannot stand in for one another", (t) =>
   assert.deepEqual([seven.x, eight.x], [12, 140]);
 });
 
-test("normal exit keeps x readable but the action cannot run, and the last release ends seven once", () => {
+  test("stop keeps x readable, exit invalidates an action even with holders", () => {
   const { vm, start, run, told, report, ended } = open();
   const [seven] = start();
   vm.stopAll();
-  assert.ok(!vm.has(seven));
+  assert.ok(vm.has(seven));
   assert.equal(report(x(get("who"))), 12);
-  run(press(get("step")));
-  assert.match(told.at(-1), /离场.*没有调用/);
+  vm.remove(seven); assert.ok(Number.isNaN(report(x(get("who"))))); run(press(get("step")));
+  assert.match(told.at(-1), /不在.*没有调用/);
   assert.equal(seven.x, 12);
   const count = () => ended.filter((s) => s === seven).length;
   // Eight's birth list also holds seven. Release eight and both lists before the last action.
   run(...["selected", "offered", "original", "copy", "who"].map((id) => set(id, 0)));
-  assert.equal(count(), 0);
+  assert.equal(count(), 1);
   run(set("step", 0)); assert.equal(count(), 1);
   run(set("step", 0)); assert.equal(count(), 1);
 });
@@ -138,7 +138,7 @@ test("saved clone references stay lost across reopening, then the flag binds two
   assert.deepEqual(back.read("original").items, [seven, seven, eight]);
   assert.ok(Number.isNaN(back.report(x(get("who")))));
   back.run(press(get("step")));
-  assert.match(back.told[0], /克隆体不会跟着作品存下来/);
+  assert.match(back.told[0], /不在这份作品里/);
   assert.match(back.told[1], /没有调用/);
   back.told.length = 0;
   const [fresh] = back.start();

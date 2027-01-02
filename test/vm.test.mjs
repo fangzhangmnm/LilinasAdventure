@@ -404,7 +404,7 @@ test("clones: same scripts, own pose, own values, gone on stop", () => {
   assert.equal(vm.sprite("A").y, 0); assert.equal(vm.valueOf(vm.variables.get("o1")), 9);
   assert.equal(vm.sprites.filter((s) => s.kind === "sprite").at(-1).id, "B"); assert.equal(vm.sprites.filter((s) => s.id === "A").at(-1).clone, false, "clones are a layer below");
   vm.tick(); assert.deepEqual(ys(), [21, 22, 25]);
-  vm.stopAll(); assert.equal(count(vm), 2);
+  vm.stopAll(); assert.equal(count(vm), 5);
 });
 
 test("leaving removes this clone only; the same block lets the original leave and return", () => {
@@ -476,7 +476,7 @@ test("Doodle Jump: a simple player gets high up, and falling off the bottom ends
   assert.ok(vm.sprites.length < 20, "platforms below are gone");
   vm.releaseKeys();
   vm.sprite(lilina).x = 0; vm.sprite(lilina).y = vm.cameraOf(vm.sprite(lilina)).y - 215; vm.sprite(lilina).own.set("v-speed", -10); run(vm, 2);
-  assert.equal(vm.running, false); assert.equal(count(vm), 2);
+  assert.equal(vm.running, false); assert.ok(count(vm)>2); vm.goOff(vm.sprite(lilina).parent.id); assert.equal(count(vm),2);
 });
 
 test("variables are shared, saying and comparing work, division by zero does not stop anything", () => {

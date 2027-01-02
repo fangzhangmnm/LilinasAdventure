@@ -686,7 +686,7 @@ export const en: Words = {
   warnActionGone: (name) => `“${name}” is missing from the sprite that handed it over. Nothing was called.`,
   warnActionGives: (name, least, most, gives) => `“${name}” takes ${least === most ? most : `${least} to ${most}`} value${most === 1 ? "" : "s"} and was given ${gives}. Nothing was called. Use ＋ or − to change how many.`,
   warnNoActor: (got) => `This takes a sprite: “me”, or a variable with one in it. It got “${got}”. There is no result.`,
-  warnActorLost: (who) => `“${who}” is not in this project, so there is no result. Clones are not saved with a project. Pick one again.`,
+  warnActorLost: (who) => `“${who}” is not in this project, so there is no result. Pick one again.`,
   warnActorNowhere: (who) => `“${who}” is not a sprite, so it has no such property.`,
   warnOutside: "This piece has no value now: it is not where the block that gives it counts, or that block has not run yet this time. It counts as 0.",
   physicalWhich: "Which constant",

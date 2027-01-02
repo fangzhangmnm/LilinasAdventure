@@ -73,7 +73,7 @@ test("a picture of a table is worn until another costume or the end, and it is w
   assert.deepEqual(vm.boundsOf(a), { left: -2, right: 2, bottom: -1, top: 1 });
   for (let i = 0; i < 10; i++) vm.tick();
   assert.equal(a.painted, null); assert.equal(a.costumeId, "c2"); assert.equal(vm.mask(a).w, 32);
-  vm.greenFlag(); vm.tick(); assert.ok(a.painted); vm.stopAll(); assert.equal(a.painted, null);
+  vm.greenFlag(); vm.tick(); assert.ok(a.painted); vm.stopAll(); assert.ok(a.painted); vm.goOff(a.parent.id); assert.equal(a.painted, null);
 });
 
 test("whether it is pixelated or smooth is said on the block", () => {

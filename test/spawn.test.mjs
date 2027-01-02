@@ -181,11 +181,11 @@ test("an on-stage local holds a departed sibling through a wait, then lets go ev
     vm.onEnd = (s) => ended.push(s.id);
     vm.greenFlag(); run(vm);
     assert.equal(clones(vm, "Lilina").length, 0);
-    assert.deepEqual(ended, []);
+    assert.deepEqual(ended, ["Lilina"]);
     if (stop) vm.stopAll(); else run(vm, 4);
-    assert.equal(value(vm, "x"), stop ? 0 : 30);
+    assert.equal(value(vm, "x"), stop ? 0 : NaN);
     assert.equal(ended.filter(id => id === "Lilina").length, 1);
-    assert.deepEqual(vm.told, []);
+    assert.equal(vm.told.length,+!stop);
   }
 });
 
@@ -199,10 +199,10 @@ test("only a wired output holds a departed actor across a wait; the scope or a s
     vm.onEnd = (s) => ended.push(s.id);
     vm.greenFlag(); run(vm);
     assert.equal(clones(vm, "Lilina").length, 0);
-    assert.deepEqual(ended, mode === "unused" ? ["Lilina"] : []);
+    assert.deepEqual(ended, ["Lilina"]);
     if (mode === "stop") vm.stopAll(); else run(vm, 3);
-    assert.equal(value(vm, "x"), mode === "read" ? 30 : 0);
-    assert.deepEqual(ended, ["Lilina"]); assert.deepEqual(vm.told, []);
+    assert.equal(value(vm, "x"), mode === "read" ? NaN : 0);
+    assert.deepEqual(ended, ["Lilina"]); assert.equal(vm.told.length,+(mode==="read"));
   }
 });
 

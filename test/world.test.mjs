@@ -51,7 +51,7 @@ test("two chairs and a forest encounter: five ways out",()=>{
     if(mode==="scene")vm.goOff(monster.parent.id);
     else if(mode!=="stop")vm.remove(monster);
     vm.stopAll();
-    assert.equal(!!vm.whoIs(ref(monster)),mode!=="none");
+    assert.equal(!!vm.whoIs(ref(monster)),mode==="stop");
     if(mode!=="self")assert.equal(read("mine"),7);
   }
 });

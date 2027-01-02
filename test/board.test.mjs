@@ -56,10 +56,10 @@ test("a captured read follows its cell through edits, never another owner, decla
   vm.setValueIn(seven, hp, 3); vm.setValueIn(a, base, 9);
   assert.equal(vm.captureCell(seven, "hp"), read);
   assert.deepEqual([read.read(), fixed.read(), vm.valueIn(eight, hp)], [3, 9, 5]);
-  vm.stopAll();
+  vm.stopAll(); assert.equal(read.read(),3); vm.remove(seven);
   assert.equal(read.read(), undefined);
   assert.equal(vm.captureCell(seven, "hp"), undefined);
-  assert.equal(spawn().born, seven.born);
+  assert.notEqual(spawn().born, seven.born);
   assert.equal(read.read(), undefined);
   assert.equal(shared.read(), 5); assert.equal(fixed.read(), 9);
   vm.dropVariable("score"); vm.setVariable(own("score", null, 42));
@@ -85,7 +85,7 @@ test("a borrowed cell follows the existing actor holds, including replacement of
   vm.stopAll();
   vm.setVariable(own("keep", null, actor));
   assert.equal(hp.read(), 5); assert.deepEqual(ended, []);
-  vm.dropVariable("keep");
+  vm.dropVariable("keep"); assert.equal(hp.read(),5); vm.remove(s);
   assert.equal(hp.read(), undefined); assert.deepEqual(ended, [s]);
 });
 
@@ -102,9 +102,9 @@ test("each has its own: the sprite 10, its clones 7 and 4; changed by hand one a
   assert.equal(vm.valueOf(hp), 12); assert.deepEqual(vm.state().variables.map((v) => v.value), [12, 1], "nothing of a clone is saved");
   const all = vm.variables.get("all");
   vm.setValueIn(seven, all, 5); assert.equal(vm.valueIn(a, all), 5, "a shared one is the same for everybody");
-  assert.ok(vm.has(seven)); vm.stopAll(); assert.ok(!vm.has(seven) && vm.has(a), "a clone goes when everything stops");
+  assert.ok(vm.has(seven)); vm.stopAll(); assert.ok(vm.has(seven) && vm.has(a));
   vm.greenFlag(); run(vm); assert.deepEqual(clones(vm, "A").map((c) => c.born).sort(), [], "at 12 it makes none");
-  vm.setValueIn(a, hp, 10); vm.greenFlag(); run(vm); assert.deepEqual(clones(vm, "A").map((c) => c.born).sort(), [1, 2], "and they are counted from 1 again");
+  vm.setValueIn(a, hp, 10); vm.greenFlag(); run(vm); assert.deepEqual(clones(vm, "A").map((c) => c.born).sort(), [3, 4], "display numbers continue from 1 again");
 });
 
 test("set, change, show and hide do it to the variable in their socket, each in whoever runs them", () => {

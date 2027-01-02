@@ -203,11 +203,11 @@ test("argument, roster and answer holds survive only until the last use. Interru
     if (how === "interrupt") vm.runLoose(root.id, b("event_broadcast", { MESSAGE: "cancel" }));
     if (how === "stop") vm.stopAll();
     tick(vm, 7);
-    assert.deepEqual([root.x, root.y, vm.running], how === "normal" ? [8, 1, false] : [0, 0, false], how);
+    assert.deepEqual([root.x, root.y, vm.running], how === "normal" ? [0, 1, false] : [0, 0, false], how);
     if (how === "off") assert.match(warnings[0].text, /中断/);
-    else assert.deepEqual(warnings, []);
+    else if(how==="normal") assert.match(warnings[0].text,/读不出来/); else assert.deepEqual(warnings,[]);
     if (how !== "stop") assert.deepEqual(ended.map((s) => s.x), [how === "off" ? 7 : 8]);
-    vm.stopAll(); vm.stopAll();
+    vm.stopAll(); vm.stopAll(); vm.goOff(root.parent.id);
     assert.deepEqual(ended.map((s) => s.x).sort(), [7, 8], how);
   }
 });

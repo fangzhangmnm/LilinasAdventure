@@ -335,6 +335,7 @@ export interface VmSprite extends Pose, Tone {
   actor: string;
   kind: SpriteKind;
   clone: boolean;
+  persistent?: boolean;
   /** The scene a sprite is in; null: this is a scene, or the app. */
   parent: VmSprite | null;
   /** Of a scene: how it is seen. */
@@ -431,7 +432,7 @@ interface Thread {
 
 /** `until`: started by "play until done". */
 /** `pitch`: on top of that of the one who plays. */
-interface Playing { key: string; sound: string; by: VmSprite; voice: Voice; until: boolean; loop: boolean; pitch: number; frame: number }
+interface Playing { key: string; sound: string; by: string; source: string; scene: string | undefined; voice: Voice; until: boolean; loop: boolean; pitch: number; frame: number }
 
 export class Vm {
   /** Sprites and their clones, bottom layer first; then the scenes, then the app. */
@@ -596,7 +597,7 @@ export class Vm {
   }
   removeSprite(id: string): void {
     for (const s of this.sprites.filter((q) => q.id === id)) this.remove(s);
-    for (const p of this.playing.values()) if (p.by.id === id) p.voice.stop();
+    for (const p of this.playing.values()) if (p.source === id) p.voice.stop();
     this.programs.delete(id);
     this.unfollow(id);
     for (const v of [...this.variables.values()]) if (v.spriteId === id) this.dropVariable(v.id);
@@ -643,9 +644,16 @@ export class Vm {
   /** The stage has nothing to do with these any more. */
   private dismiss(gone: ReadonlySet<VmSprite>): void {
     this.sprites.splice(0, this.sprites.length, ...this.sprites.filter((s) => !gone.has(s)));
-    for (const s of gone) this.holders.letGo(s.actor);
+    for (const s of gone) {
+      this.holders.end(s.actor);
+      this.rays.delete(s);
+      this.plots.delete(s);
+      s.memory.clear(); s.own.clear(); s.heard.clear(); this.plain(s);
+    }
+    this.stopFor((s) => gone.has(s));
+    if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead);
   }
-  /** Still there. A clone goes when it leaves the stage, when its scene is over and when everything stops. */
+  /** Still there. A temporary clone goes on exit, never on stop. */
   has(s: VmSprite): boolean { return this.sprites.includes(s); }
 
   /** The sprite itself, never a clone. */
@@ -732,10 +740,11 @@ export class Vm {
   /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
       With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
   greenFlag(sceneId: string | null = null): void {
+    if (sceneId !== null) { this.bringOn(this.sprite(sceneId)); return; }
     this.plots = new WeakMap();
     this.sent.clear();
-    if (sceneId !== null) { this.playOnly(this.sprite(sceneId)); return; }
     this.stopAll();
+    for (const scene of this.sprites.filter((s) => s.kind === "scene" && s.onStage)) this.takeOff(scene);
     const opening = this.sprites.find((s) => s.kind === "scene"); // the first one
     for (const s of this.sprites) if (s.kind === "scene") s.onStage = s === opening;
     this.startHats([ON_STAGE], this.present(this.sprites), true);
@@ -771,34 +780,34 @@ export class Vm {
     s.onStage = false;
     const scene = s.kind === "scene", over = (q: VmSprite): boolean => (scene ? this.sceneOf(q) === s : q === s);
     // finished ones keep their place until the end of the tick
+    if (scene) this.dismiss(new Set(this.sprites.filter((q) => q.clone && !q.persistent && over(q))));
     this.stopFor(over);
     if (!this.ticking) this.threads = this.threads.filter((t) => !t.dead);
-    for (const p of this.playing.values()) if (over(p.by) && (scene || p.until)) p.voice.stop();
+    for (const p of this.playing.values()) if ((scene && p.scene === s.id) || (p.by === s.actor && (scene || p.until))) { p.voice.stop(); this.playing.delete(p.key); }
     for (const q of this.sprites) if (over(q)) { q.bubble = q.emphasis = null; q.memory.clear(); if (scene) this.plain(q); }
     if (!scene) return;
     this.pages.delete(s);
     this.follows.delete(s);
-    this.dismiss(new Set(this.sprites.filter((q) => q.clone && over(q))));
+
   }
   /** Without what scripts gave it that is not in the file. */
   private plain(s: VmSprite): void {
     s.bubble = s.emphasis = null; s.pitch = s.pan = 0;
     s.speech = { ...FIRST_SPEECH }; s.look = { ...PLAIN }; s.painted = null; s.ai = NO_AI;
   }
-  /** Everything stops, sounds too; clones go; effects are cleared; the cameras stay where they are. */
+  /** Everything stops, sounds too; identities and positions stay; effects are cleared; the cameras stay where they are. */
   stopAll(): void {
     for (const t of this.threads) this.end(t);
     this.threads = [];
     this.follows.clear();
-    const stay = this.sprites.filter((q) => !q.clone);
-    for (const s of stay) { this.plain(s); s.memory.clear(); }
+    this.rays.clear();
+    for (const s of this.sprites) { const paint = s.painted; this.plain(s); s.painted = paint; s.memory.clear(); }
     this.pages.clear();
     this.beat = new Beat(this.usual);
     if (this.halfway !== null) { this.halfway = null; this.ticking = this.late = false; }
     this.hush();
     this.speaker.rumble?.(0, 0);
-    this.dismiss(new Set(this.sprites.filter((q) => q.clone)));
-    this.made = 0;
+
   }
   keyDown(key: string): void {
     if (this.held.has(key)) return;
@@ -869,9 +878,8 @@ export class Vm {
   }
   private remove(s: VmSprite): void {
     if (!this.has(s)) return;
-    this.stopFor((q) => q === s);
     this.dismiss(new Set([s]));
-    for (const p of this.playing.values()) if (p.by === s && p.until) p.voice.stop();
+    for (const p of this.playing.values()) if (p.by === s.actor && (p.until || p.loop)) { p.voice.stop(); this.playing.delete(p.key); }
   }
 
   /** Double-tapping a stack in the editor: start it, or stop it if it is running. */
@@ -1415,7 +1423,7 @@ export class Vm {
       case "sound_playloop": this.startSound(t, id, false, true); return;
       case "sound_playpitch": this.startSound(t, id, false, false, clamp(number("PITCH"), -MAX_PITCH, MAX_PITCH)); return;
       case "sound_playnote": this.startSound(t, id, false, false, (this.takenAs(s, id, n, "NOTE", number("NOTE"), (v) => clamp(v, MIDDLE_C - MAX_PITCH / 10, MIDDLE_C + MAX_PITCH / 10)) - MIDDLE_C) * 10); return;
-      case "sound_stop": { const sound = this.soundFor(t, id); for (const p of this.playing.values()) if (p.by.id === s.id && p.sound === sound) p.voice.stop(); return; }
+      case "sound_stop": { const sound = this.soundFor(t, id); for (const p of this.playing.values()) if (p.source === s.id && p.sound === sound) p.voice.stop(); return; }
       case "sound_rumble": {
         const strength = this.takenAs(s, id, n, "STRENGTH", number("STRENGTH"), (v) => clamp(v, 0, 100)), secs = this.takenAs(s, id, n, "SECS", number("SECS"), (v) => clamp(v, 0, MAX_RUMBLE));
         this.speaker.rumble?.(secs ? strength / 100 : 0, secs);
@@ -1569,7 +1577,7 @@ export class Vm {
         const who = n.fields.TARGET === MENU.self ? s : n.fields.TARGET === MENU.scene ? this.sceneOf(s) : this.original(n.fields.TARGET);
         if (!who && s.kind !== "app") this.nobody(s, id); else if (!who || who.kind === "app") this.warn(s, id, "app", T.warnAppStays);
         else if (n.type === "scene_enter") this.bringOn(who);
-        else if (who.clone) this.remove(who);
+        else if (who.clone && !who.persistent) this.remove(who);
         else this.takeOff(who);
         if (t.unwind) yield; // the caller survives this departure
         return;
@@ -1900,17 +1908,17 @@ export class Vm {
     const key = `${by.id} ${sound} ${pitch ?? ""}`, old = this.playing.get(key);
     if (loop && old?.loop && !old.voice.done) return old;
     // twice in one frame is once
-    const same = old && old.by === by && old.loop === loop && old.frame === this.frame && !old.voice.done;
+    const same = old && old.by === by.actor && old.loop === loop && old.frame === this.frame && !old.voice.done;
     if (old && !same) old.voice.stop();
     const voice = same ? old.voice : this.speaker.play(sound, this.toneOf(by, pitch), loop);
     if (!voice) { if (this.speaker !== NO_SPEAKER) this.warn(by, id, "silent", T.warnSilent); this.playing.delete(key); return undefined; }
-    const now = { key, sound, by, voice, until, loop, pitch: pitch ?? 0, frame: this.frame };
+    const now = { key, sound, by: by.actor, source: by.id, scene: by.parent?.id, voice, until, loop, pitch: pitch ?? 0, frame: this.frame };
     if (pitch !== undefined) for (const [k, p] of this.playing) if (p.voice.done) this.playing.delete(k); // there may be any number of pitches
     this.playing.set(key, now);
     return now;
   }
   /** Volume or effects of this one changed: heard at once in what it is playing. */
-  private retune(s: VmSprite): void { for (const p of this.playing.values()) if (p.by === s) p.voice.set(this.toneOf(s, p.pitch)); }
+  private retune(s: VmSprite): void { for (const p of this.playing.values()) if (p.by === s.actor) p.voice.set(this.toneOf(s, p.pitch)); }
   private toneOf(s: VmSprite, pitch = 0): Tone { return { volume: s.volume, pitch: clamp(s.pitch + pitch, -MAX_PITCH, MAX_PITCH), pan: s.pan }; }
   private hush(): void {
     for (const p of this.playing.values()) p.voice.stop();

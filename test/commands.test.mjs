@@ -127,7 +127,7 @@ test("a positive answer cannot outlive a clone. No fallback to seven or the orig
   run(vm, 5);
   assert.deepEqual(vm.sprites.filter((s) => s.clone).map((s) => s.x), [7]);
   assert.deepEqual([maker.y, spike.x], [-141, 110]); assert.equal(warnings.length, 1);
-  assert.equal(warnings[0].where, cmd.id); assert.match(warnings[0].text, /离场/);
+  assert.equal(warnings[0].where, cmd.id); assert.match(warnings[0].text, /不存在/);
   assert.equal(vm.whoIs({ actor: eight.actor, of: other.id }), undefined);
 });
 

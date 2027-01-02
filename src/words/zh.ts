@@ -699,7 +699,7 @@ export const zh = {
   warnActionGone: (name: string) => `「${name}」的定义在递出它的角色里找不到了，没有调用。`,
   warnActionGives: (name: string, least: number, most: number, gives: number) => `「${name}」要 ${least === most ? most : `${least} 到 ${most}`} 个值，这里给了 ${gives} 个，没有调用。点 ＋ 或 − 改个数。`,
   warnNoActor: (got: string) => `要接一只角色，比如「我」，或者装着它的变量。接到的是「${got}」，读不出来。`,
-  warnActorLost: (who: string) => `「${who}」指着的那一只不在这份作品里，读不出来。克隆体不会跟着作品存下来，重新选一只就好。`,
+  warnActorLost: (who: string) => `「${who}」指着的那一只不在这份作品里，读不出来。请重新选一只。`,
   warnActorNowhere: (who: string) => `「${who}」不是角色，读不出这项属性。`,
   warnOutside: "这一片现在没有值：它不在给出它的那块积木管的地方，或者那块积木这一次还没有执行。当 0 算。",
   physicalWhich: "哪个物理常数",
