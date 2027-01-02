@@ -241,6 +241,9 @@ class Palette extends ContinuousFlyout {
     for (const item of contents) {
       const e = item.getElement(), group = groupOfItem(e), label = labelled(item);
       if (label && this.toolboxItemIsLabel(item)) over();
+      // The three placement choices swap within a lifetime. Both lifetimes need a draggable front.
+      const first = group && here.get(group)?.[0];
+      if (first && isSpawn(first.type) && first.getFieldValue("LIFE") !== (e as Blockly.BlockSvg).getFieldValue("LIFE")) over();
       if (group) here.set(group, [...(here.get(group) ?? []), e as Blockly.BlockSvg]);
     }
     over();

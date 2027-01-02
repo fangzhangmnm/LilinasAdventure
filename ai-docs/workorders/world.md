@@ -182,6 +182,15 @@
 
 ## 第 12 刀
 
+> GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东。复验修正。首轮后远端 main 仍是 f6e4261，prod 3be766e。本地多出的 57927e1 仅三份前 alpha 讨论资料。保留本刀一次升号，修正包由 `lilinas-adventure-2a249cb7389f.mjs` 区分，模块 SHA-256 为 `76f1fe24e1ad96ed567343a458f53c92a621685ba445ad3c1517078939cf51ee`。两种生成在栏中各有一个可拖的位置。鼠标、模拟触屏都分别拖到空白作品，实存 `scene` 和 `keep`。构建、类型、742 项单测和两段红线通过。game 拖块修好后又在变量数量报错。查 08ce64b 已将样例里的「是克隆体」变量换为角色判断，旧测试还等第 4 个变量。改为核对全部三个变量的 ID，保留原来的音频检查。首轮 lines 已过，公共层 24 段通过后进程中止，扣除 game 还有 102 段。
+
+> GPT-6（小版本、变体未知）· Codex · 2027-01-02 04:03 美东。**[开发版](https://lilina.weebpaint.com/dev/) 首轮线上复核，生成栏另有遗漏。** 本次仅 `git push origin main:main`，从 `c3f26a6` 到 [f6e4261139e3fcdfad0675a06690de0aa3a11ce0](https://github.com/fangzhangmnm/LilinasAdventures/commit/f6e4261139e3fcdfad0675a06690de0aa3a11ce0)，120 提交、265 文件。[Deploy Pages 53275571978](https://github.com/fangzhangmnm/LilinasAdventures/actions/runs/53275571978) 在 04:01:14 美东成功。远端 prod 仍为 `3be766e09613181e453ec503beb401bdd5e0f7fe`，根页及 `94ea6998abc8` 模块与它逐字节一致。
+
+- 目标构建与许可、暂存工单检查、手册检查、742 项单测和 pc、ipad 红线全过。另验 stopworld 两段，苹果组在红停后刷新仍不响应新按键，明确试玩恢复。推后按分档扣除已跑的 33 段，127 段公共层余项和 lines 已在后台启动，未将其记作全绿。进程日志在本机 `tmp/world/public.log` 和 `tmp/world/lines.log`。
+- 实取 dev HTML、所引模块、block-packs.js、player.mjs、styles.css 与目标提交一致，模块摘要见下。隔离 Chromium 新会话直取，旧缓存会话从 `010e192114e2` 普通更新到 `c9e8d9ad2a12`，再断网重开。新旧都显示 v0.3.14，同一 SHA-256。实存文件格式 1.103.0。
+- `WORLD_URL=https://lilina.weebpaint.com/dev/ npm run smoke -- cabin msgworld jumpworld homeworld shelfworld --jobs=3` 在真实线上编辑器跑 10/10 通过，鼠标和模拟触屏，中英文消息拖线。积木栏核对上场、下场、点名、回答、广播和命中号码，生成寿命另验。小屋给右椅加 4，左椅 1 不变、右椅 2→6，出门保存，拿奶酪 7，下载重开再点 10。跳台第二块层号改为 3，两个输入方式各实跑两遍，每遍 3 跳、3 次实际音频启动、3 次计层，按住方向键红停后松开重按、点人都不启动，切回试玩点人才跳。
+- [小屋](../../experiments/outputs/world-house.json)、[跳台](../../experiments/outputs/world-jump.json) 和[操作路径](../../experiments/outputs/world.md) 随版本提交，下载文件与仓内逐字节一致。未测 iPad 真机。未收到 23:20 原件的单份授权副本，未处理原作。独立导出游戏未重发。后台 game 在生成块连续拖动处报红，单跑复现。原来两种寿命共用了一个可见位置，首轮 shelfworld 只数元素漏看隐藏状态。按本刀第 5 项继续修复并重验。
+
 > GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东。推前对照 ccfb28e 与远端 main c3f26a6、prod 3be766e。初次 pc 红线发现打开项目一律关掉按键，已分开首次进入和红停，停止状态只随本地草稿，试玩或绿旗解除。程序升一次至 v0.3.14-2027-01-02，作品 1.103.0。入口 `lilinas-adventure-c9e8d9ad2a12.mjs`，模块本身 SHA-256 `3f754bf9f6a6f84aa46a40d0a6e641ba1571f4f4fe8c70215ded0d591cd81233`，文件名按模块加双语积木包一起算。
 
 
@@ -201,4 +210,4 @@
 
 > GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东。按刀号排列。
 
-1 `e2f1767`、2 `9e9ebee`、3 `25b2cc9`、4 `2ee433f`、5 `6cb7d11`、6 `1b1d496`、7 `7ff8e9c`、8 `396d406`、9 `7e14355`、10 `d872197`、11 `ccfb28e`。第 12 刀的部署与复核见上节。
+1 `e2f1767`、2 `9e9ebee`、3 `25b2cc9`、4 `2ee433f`、5 `6cb7d11`、6 `1b1d496`、7 `7ff8e9c`、8 `396d406`、9 `7e14355`、10 `d872197`、11 `ccfb28e`、12 `f6e4261`。

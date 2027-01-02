@@ -1915,7 +1915,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(3000);
     await page.screenshot({ path: "tmp/jump.png" });
     assert.ok(await page.evaluate(() => window.heard.length) > 2, "she can be heard jumping");
-    assert.equal(file.variables.length, 4);
+    assert.deepEqual(file.variables.map(v => v.id).sort(), ["v-next", "v-score", "v-speed"]); // the platform now reads actor_isclone
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
@@ -6580,7 +6580,12 @@ both("shelfworld", async touch=>{
     ["自制积木",["procedures_tell"]]]){
     await category(stand);
     for(const t of want) assert.ok(await fly("."+t).count(),stand+" "+t);
-    if(stand==="生命周期")assert.ok(await fly(".control_clone").count()>=2);
+    if(stand==="生命周期"){
+      const faces=fly(".control_clone:not(.la-behind)");
+      assert.equal(await faces.count(),2);
+      assert.ok((await faces.allTextContents()).some(text=>text.includes("下次来还在")));
+      assert.ok((await faces.allTextContents()).some(text=>text.includes("只留这一场")));
+    }
     if(stand==="侦测") assert.ok(await fly(".sensing_raycast > .la-tile").count()>=5);
   }
   assert.equal(await ws(".control_iftouch > .la-tile").count(),1);
@@ -6588,6 +6593,15 @@ both("shelfworld", async touch=>{
   await card("平台");await category("自制积木");
   assert.ok(await fly(".procedures_return").count());
   assert.ok(await ws(".procedures_return").count());
+  await u.menu("new"); await u.press("dialog[open] .btn.danger"); await u.idle();
+  for(const [word,y] of [["只留这一场",160],["下次来还在",390]]){
+    await category("生命周期");
+    const i=(await fly(".control_clone").allTextContents()).findIndex(t=>t.includes(word));
+    assert.ok(i>=0);
+    await u.take("生命周期","control_clone",{x:500,y},i);
+  }
+  const blocks=(await u.now()).sprites[0].scripts.blocks;
+  assert.deepEqual(blocks.map(q=>q.fields.LIFE).sort(),["keep","scene"]);
   assert.deepEqual(errors,[]);await context.close();
 });
 part("packworld",async()=>{
