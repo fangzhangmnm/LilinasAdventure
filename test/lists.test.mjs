@@ -463,6 +463,14 @@ test("find returns the first position, including 0, and both reads in a waiting 
   assert.deepEqual(vm.of("team").items.map((v) => v.actor), [two.actor, one.actor]);
   assert.deepEqual(vm.told, []);
 });
+test("inserting before a match moves the next search, not the two positions read after waiting", () => {
+  const vm = made(flag(...fill("a", 7, 8, 7), set("b", "waiting"),
+    find(get("a"), 7, "hit", stack(insert("a", 0, 6), wait(),
+      set("b", join(letter("hit"), letter("hit"))), set("c", position(get("a"), 7))))));
+  assert.deepEqual([vm.list("a"), vm.of("b")], [[6, 7, 8, 7], "waiting"]);
+  run(vm);
+  assert.deepEqual([vm.of("b"), vm.of("c"), vm.told], ["00", 1, []]);
+});
 test("a miss branches or skips the consumer, invalid inputs do neither, a position grants no removal", () => {
   const vm = made(flag(set("b", 42), ...fill("a"))), warnings = [], missing = position(get("a"), 7);
   vm.onDiagnostic = (d) => warnings.push(d);
