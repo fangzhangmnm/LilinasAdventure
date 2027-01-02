@@ -5,6 +5,16 @@ import type { Language } from "../view.ts";
 type Explained = Readonly<Record<string, string | undefined>>;
 export const EXPLAINS: Readonly<Record<Language, Explained>> = {
   zh: {
+    list_contains: "和等号用同一种比法。角色按这一只认，名字相同的分身也能分清。空列表答假。",
+    list_position: "从第 0 项开始，读出第一次找到的位置。可能找不到时，用控制栏里的「如果在列表找到」。",
+    control_ifposition: "从第 0 项开始查。把「位置」拖进找到时的分支，列表变了它也记着刚找到的位置。点 ＋ 加一支「没找到」。",
+    list_insert: "把变量名接到列表槽。位置 0 插到最前，填列表的长度就加到末尾。遍历时插入的新项下轮才会访问。",
+    actor_x: "接上要看的那一只。点属性名可换读法，坐标按它自己读到的算。",
+    actor_y: "坐标和这只角色自己读到的一样，跟着屏幕时读屏幕坐标。",
+    actor_direction: "读这只角色自己的方向，朝右是 90 度。",
+    actor_size: "读这只角色自己的大小，原大是 100。",
+    actor_costumenumber: "读这只角色当前的造型编号，第一个是 1。",
+    actor_costumename: "读这只角色当前造型的名称，得到文字。",
     op_linearsolve: "左除。第一格是矩阵 A，第二格是 b，得出让 A 乘 x 等于 b 的 x，就是解线性方程组。两格都是数时，是第二个除以第一个。写法来自 Julia 和 MATLAB。",
     op_matmul: "矩阵乘。结果的每一格是左边一行和右边一列逐个相乘再加起来，所以左边的列数要等于右边的行数。逐格相乘是 ⊙。",
     op_dot: "点乘，也叫内积。两个矢量逐个相乘再加起来，得一个数。有复数时默认左边先取共轭。",
@@ -161,6 +171,16 @@ export const EXPLAINS: Readonly<Record<Language, Explained>> = {
     "op_timed:wandering": "随机走动，但总会被拉回平均值附近。",
   },
   en: {
+    list_contains: "Uses the same comparison as =. Two clones with the same name are different. An empty list gives false.",
+    list_position: "The first matching position, counting from 0. If the value might be missing, use the search in Control.",
+    control_ifposition: "Drag position into the first branch. It keeps the first matching index, counting from 0, even if the list changes. Press ＋ to add a not found branch.",
+    list_insert: "Connect a variable name. Use 0 for the front or the list length for the end. A loop already visiting the list skips new entries.",
+    actor_x: "Connect a sprite and pick a property. Positions are in that sprite’s own coordinates.",
+    actor_y: "The sprite’s own y position. A sprite pinned to the screen reports screen coordinates.",
+    actor_direction: "The sprite’s own direction in degrees. Right is 90.",
+    actor_size: "The sprite’s own size as a percentage. Original size is 100.",
+    actor_costumenumber: "The number of this sprite’s current costume, counting from 1.",
+    actor_costumename: "The name of this sprite’s current costume as text.",
     op_linearsolve: "Left division. The first socket is a matrix A, the second is b; it gives the x for which A times x is b, so it solves a system of linear equations. With two numbers it is the second divided by the first. Written as in Julia and MATLAB.",
     op_matmul: "Matrix product. Each place is a row on the left times a column on the right, added up, so the left one needs as many columns as the right one has rows. Place by place is ⊙.",
     op_dot: "Dot product, or inner product. Two vectors multiplied number by number and added up: one number. With complex numbers the left one is conjugated, unless you say otherwise.",

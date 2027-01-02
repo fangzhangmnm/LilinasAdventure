@@ -6,6 +6,10 @@ import { answer, implementation } from "../experiments/outputs/declarations.mjs"
 import { callOutputId } from "../src/procedures.ts";
 import { action, call as invoke, gap, press, word } from "../experiments/hand-over/work.mjs";
 import { add, call, define, drop, each, empty, item, join, last, letter, lookup, param, put, size, swap, work } from "../experiments/lists/work.mjs";
+import { contains, position, find, insert, read, work as chaseWork } from "../experiments/lists/chase.mjs";
+import { role } from "../experiments/lists/dictionary.mjs";
+import { otherNames } from "../src/strings.ts";
+import { knownKind, knownNames } from "../src/procedure-links.ts";
 import { makeMask } from "../src/geometry.ts";
 import { draftOf, fromBlocks } from "../src/procedure-rewrite.ts";
 import { FORMAT_VERSION, parseProject, walkBlocks, writeProject } from "../src/project.ts";
@@ -398,4 +402,213 @@ test("a query can return its bound value across a wait, a failed direct read can
   run(vm);
   assert.deepEqual([vm.of("b"), vm.of("c")], [7, 43]);
   assert.match(vm.told[0], /第 0 项.*空/);
+});
+
+// GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET · lists-6
+test("membership uses language equality, including zero, false, empty text and text that looks like a number", () => {
+  const vm = made();
+  for (const target of [0, false, "", "7", 7, NaN, complex(1, 2)]) {
+    vm.setValueIn(vm.sprite("A"), vm.variables.get("b"), target);
+    for (const items of [[], [0], [false], [""], ["7"], [7], [NaN], [complex(1, 2)], [0, false, ""]]) {
+      vm.setValueIn(vm.sprite("A"), vm.variables.get("a"), { items });
+      const actual = vm.report("A", contains(get("a"), get("b")));
+      assert.equal(actual, items.some((item) => isEqual(item, target)));
+    }
+  }
+  assert.deepEqual(vm.told, []);
+});
+test("membership recognizes the same clone through a copy, leaves the team and its holds alone", () => {
+  const { vm, one, two } = begun(), team = vm.of("team");
+  const check = () => vm.report(vm.lilina, contains(get("chase"), get("spare")));
+  vm.runLoose(vm.lilina, set("spare", item(get("team"), 0))); run(vm);
+  assert.equal(check(), false);
+  vm.runLoose(vm.lilina, stack(add("chase", item(get("team"), 0)), add("chase", item(get("team"), 1)),
+    b("control_cloneabsolute", { X: 123, Y: 0 }, { TARGET: vm.slime }))); run(vm);
+  const third = vm.sprites.find((s) => s.clone && s.x === 123);
+  assert.ok(third);
+  const chase = vm.of("chase"), before = new Map(vm.ownership.collections);
+  assert.equal(check(), true);
+  assert.equal(vm.report(vm.slime, contains(get("chase"), me()), third), false);
+  assert.equal(vm.of("team"), team); assert.equal(vm.of("chase"), chase);
+  assert.deepEqual(chase.items.map((v) => v.actor), [one.actor, two.actor]);
+  assert.deepEqual(vm.ownership.collections, before);
+  vm.press("9");
+  vm.runLoose(vm.lilina, stack(set("team", empty()), set("chase", empty()), set("spare", 0))); run(vm);
+  assert.deepEqual(vm.ended, [one]); assert.deepEqual(vm.told, []);
+});
+test("membership evaluates both expressions once on an empty list and reports invalid input at its source", () => {
+  let draws = 0;
+  const vm = play(work(), () => { draws++; return 0.75; }), die = () => b("op_randomint", { A: 0, B: 1 });
+  const list = b("op_choose", { COND: same(die(), 1), A: empty(), B: 0 });
+  assert.equal(vm.report(vm.lilina, contains(list, die())), false);
+  assert.equal(draws, 2);
+  const bad = b("la_number", {}, { NUM: 7 }), missing = item(empty(), 0), warnings = [];
+  vm.onDiagnostic = (d) => warnings.push(d.where);
+  assert.equal(vm.report(vm.lilina, contains(bad, 7)), null);
+  assert.equal(vm.report(vm.lilina, contains(empty(), missing)), null);
+  assert.deepEqual(warnings, [bad.id, missing.id]);
+});
+
+// GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET · lists-7, lists-8
+test("find returns the first position, including 0, and both reads in a waiting branch retain that position", () => {
+  const { vm, one, two } = begun();
+  const seven = () => get("spare"), first = () => position(get("team"), seven());
+  vm.runLoose(vm.lilina, stack(set("spare", item(get("team"), 0)), add("team", seven()),
+    find(get("team"), seven(), "hit", stack(set("seen", first()), drop("team", 0), wait(),
+      set("seen", join(get("seen"), join(letter("hit"), letter("hit"))))), set("seen", "miss")),
+    find(get("team"), seven(), "next", set("seen", join(get("seen"), letter("next"))), set("seen", "miss"))));
+  run(vm, 4);
+  assert.equal(vm.of("seen"), "0001");
+  assert.equal(vm.report(vm.lilina, first()), 1);
+  assert.deepEqual(vm.of("team").items.map((v) => v.actor), [two.actor, one.actor]);
+  assert.deepEqual(vm.told, []);
+});
+test("a miss branches or skips the consumer, invalid inputs do neither, a position grants no removal", () => {
+  const vm = made(flag(set("b", 42), ...fill("a"))), warnings = [], missing = position(get("a"), 7);
+  vm.onDiagnostic = (d) => warnings.push(d);
+  const bad = b("la_number", {}, { NUM: 7 }), badTarget = item(empty(), 0);
+  vm.runLoose("A", stack(set("b", b("op_add", { A: missing, B: 1 })),
+    find(get("a"), 7, "a0", set("b", 1), set("c", "miss")),
+    find(empty(), 7, "a1", set("b", 2)),
+    find(bad, 7, "a2", set("b", 3), set("b", 4)),
+    find(empty(), badTarget, "a3", set("b", 5), set("b", 6)),
+    add("a", 7), find(get("a"), 7, "a4", remove("a4"))));
+  vm.tick();
+  assert.deepEqual([vm.of("b"), vm.of("c"), vm.list("a")], [42, "miss", [7]]);
+  assert.equal(warnings.length, 4);
+  assert.deepEqual(warnings.slice(0, 3).map((w) => w.where), [missing.id, bad.id, badTarget.id]);
+  assert.match(warnings[0].text, /找不到.*7/); assert.match(warnings[3].text, /逐项/);
+});
+test("insert and search each evaluate their two inputs once and agree on literal values", () => {
+  let draws = 0;
+  const vm = play(work(), () => { draws++; return 0.75; }), die = () => b("op_randomint", { A: 0, B: 1 });
+  const list = () => b("op_choose", { COND: same(die(), 1), A: get("team"), B: empty() });
+  vm.runLoose(vm.lilina, stack(...fill("team", 9), insert("team", die(), die()), set("seen", position(list(), die())),
+    find(list(), die(), "hit", set("seen", join(get("seen"), join(letter("hit"), letter("hit")))))));
+  run(vm);
+  assert.deepEqual([draws, vm.of("seen"), vm.told], [6, "111", []]);
+  const x = made(flag(...fill("a", join("", "7"), "7"), set("b", position(get("a"), "7")),
+    find(get("a"), join("", "7"), "text", set("c", letter("text")), set("c", -1))));
+  assert.deepEqual([x.list("a"), x.of("b"), x.of("c")], [["7", 7], 1, 0]);
+});
+test("insertion accepts both ends and the empty list, only changes one copy and rejects bad inputs", () => {
+  const vm = made(flag(...fill("a"), insert("a", 0, 1), insert("a", 1, 3), set("b", get("a")),
+    insert("a", 1, 2), insert("a", 0, 0)));
+  assert.deepEqual([vm.list("a"), vm.list("b"), vm.told], [[0, 1, 2, 3], [1, 3], []]);
+  for (const invalid of [...[-1, 0.5, 5, "x"].map((i) => insert("a", i, 8)), insert("a", 0, empty()),
+    insert("a", 0, b("dict_empty")), insert("a", 0, item(empty(), 0)), b("list_insert", { CELL: get("a"), VALUE: 1 }),
+    b("list_insert", { CELL: get("a"), INDEX: 1 }), b("list_insert", { CELL: empty(), VALUE: 3, INDEX: 0 })]) {
+    const count = vm.told.length;
+    vm.runLoose("A", invalid); vm.tick();
+    assert.deepEqual(vm.list("a"), [0, 1, 2, 3]); assert.equal(vm.told.length, count + 1, JSON.stringify(invalid));
+  }
+});
+test("inserting before a waiting removal moves the registration, never the snapshot", () => {
+  const vm = made(flag(...fill("a", "甲", "乙", "甲"), set("b", ""), each(get("a"), "it",
+    set("b", join(get("b"), letter("it"))), when(same(letter("it"), "乙"), insert("a", 0, "丙"), wait(), remove("it")))));
+  run(vm);
+  assert.deepEqual([vm.list("a"), vm.of("b"), vm.told], [["丙", "甲", "甲"], "甲乙甲", []]);
+});
+test("insertions track separate cursors, including a nested walk, replacement and whole-list assignment", () => {
+  const walk = (...edits) => made(flag(...fill("a", 1, 2, 3), each(get("a"), "outer",
+    when(same(letter("outer"), 1), remove("outer")),
+    when(same(letter("outer"), 2), each(get("a"), "inner",
+      when(same(letter("inner"), 3), insert("a", 0, 9), ...edits, remove("outer"), remove("inner")))))));
+  assert.deepEqual(walk().list("a"), [9]);
+  assert.deepEqual(walk(put("a", 1, 2)).list("a"), [9, 2]);
+  assert.deepEqual(walk(set("a", get("a"))).list("a"), [9, 2, 3]);
+  const after = made(flag(...fill("a", 1, 2, 3, 4), each(get("a"), "e",
+    when(same(letter("e"), 3), remove("e"), insert("a", 0, 8), remove("e")),
+    when(same(letter("e"), 4), remove("e")))));
+  assert.deepEqual(after.list("a"), [8, 1, 2]);
+});
+test("a newly inserted copy of the same actor survives removal and is released exactly once", () => {
+  const { vm, one, two } = begun();
+  vm.runLoose(vm.lilina, stack(set("spare", get("team")), each(get("team"), "q",
+    insert("team", 0, letter("q")), wait(), remove("q"), remove("q")))); run(vm, 5);
+  assert.deepEqual(vm.of("team").items.map((v) => v.actor), [two.actor, one.actor]);
+  assert.deepEqual(vm.of("spare").items.map((v) => v.actor), [one.actor, two.actor]);
+  vm.press("39"); assert.deepEqual(vm.ended, []);
+  vm.runLoose(vm.lilina, stack(set("spare", empty()), set("chase", empty()))); run(vm);
+  assert.deepEqual(vm.ended, []);
+  vm.runLoose(vm.lilina, drop("team", 0)); run(vm);
+  assert.deepEqual(vm.ended, [two]); assert.deepEqual(vm.told, []);
+});
+
+// GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET · stage-blocks-14
+const properties = ["x", "y", "direction", "size", "costumenumber", "costumename"];
+test("chase reopened: prevent duplicate registrations, insert eight, locate seven, move and read seven, miss the author", () => {
+  const p = parseProject(writeProject(chaseWork()), null), { vm, one, two } = begun(p);
+  assert.equal(vm.sees("4"), "没找到");
+  assert.equal(vm.sees("11"), "1"); assert.equal(vm.sees("3"), "0");
+  assert.equal(vm.sees("22"), "2"); assert.equal(vm.sees("3"), "1");
+  assert.deepEqual(vm.of("chase").items.map((v) => v.actor), [two.actor, one.actor]);
+  assert.equal(vm.sees("4"), "30 / 60");
+  assert.equal(vm.sees("7"), "90 / 100"); assert.equal(vm.sees("8"), "1 / 史莱姆 落地");
+  vm.press("5"); run(vm, 2);
+  assert.equal(vm.of("seen"), "55 / 85");
+  assert.equal(vm.sees("7"), "75 / 120"); assert.equal(vm.sees("8"), "2 / 史莱姆 跳起");
+  assert.equal(vm.sees("6"), "没找到"); assert.deepEqual(vm.told, []);
+  assert.equal(vm.sees("9"), "42"); assert.match(vm.told[0], /找不到/);
+  assert.equal(vm.sees("0"), "0");
+});
+test("the same six values via a computed reference, a role and the screen sprite itself, even after leaving", () => {
+  let draws = 0;
+  const p = chaseWork();
+  p.sprites[1].scripts.blocks.push(stack(b("event_click"), b("control_deleteclone")));
+  const vm = play(p, () => { draws++; return 0.75; });
+  vm.greenFlag(); run(vm); vm.press("12");
+  const one = vm.whoIs(vm.of("seven")), two = vm.whoIs(vm.of("eight"));
+  two.y = -120; p.sprites[1].name = "同名"; p.sprites[0].name = "同名";
+  one.goesWith = "screen";
+  Object.assign(vm.cameraOf(one), { x: 600, y: 200, zoom: 200, angle: 90 });
+  vm.runLoose(vm.lilina, swap("chase")); run(vm);
+  vm.wear(one, one.costumeIds[1]);
+  p.costumes.find((c) => c.id === one.costumeId).name = "07";
+  const from = () => b("op_choose", { COND: same(b("op_randomint", { A: 0, B: 1 }), 1), A: item(get("chase"), 0), B: get("eight") });
+  const expected = [30, 60, 90, 100, 2, "07"];
+  assert.deepEqual(properties.map((name) => vm.report(vm.lilina, read(name, from()))), expected);
+  assert.equal(draws, 6);
+  assert.deepEqual(properties.map((name) => vm.report(one.id, b((["x", "y", "direction"].includes(name) ? "motion_" : "looks_") + name), one)), expected);
+  vm.runLoose(vm.lilina, role(get("seven"), vm.slime, "it", set("seen", read("costumename", letter("it"))))); run(vm);
+  assert.equal(vm.of("seen"), "07");
+  vm.clickSprite(one); run(vm);
+  assert.equal(vm.has(one), false); assert.equal(vm.whoIs(vm.of("seven")), one);
+  assert.deepEqual(properties.map((name) => vm.report(vm.lilina, read(name, get("seven")))), expected);
+  assert.deepEqual(vm.told, []);
+});
+test("a spawn output works immediately, and every missing or unsuitable target is diagnosed at that input", () => {
+  const p = chaseWork(), { vm } = begun(p), born = b("control_cloneabsolute", { X: 7, Y: 17 }, { TARGET: vm.slime });
+  vm.runLoose(vm.lilina, stack(born, set("seen", read("y", letter(born.extraState.outs.actor))))); run(vm);
+  assert.equal(vm.of("seen"), 17);
+  const reopened = play(parseProject(writeProject({ ...p, variables: vm.state().variables }), null)), warnings = [];
+  reopened.onDiagnostic = (d) => warnings.push(d);
+  for (const name of properties) for (const [id, input] of [[vm.lilina, get("seven")], [vm.lilina, b("la_text", {}, { TEXT: "史莱姆" })],
+    [p.sprites.find((s) => s.kind === "scene").id, me()], [p.sprites.find((s) => s.kind === "app").id, me()]]) {
+    const result = reopened.report(id, read(name, input));
+    assert.ok(result === null || Number.isNaN(result));
+    assert.equal(warnings.at(-1).where, input.id);
+  }
+  assert.equal(warnings.length, 24);
+});
+test("the position tile is numeric, containment is boolean and costume names are text", () => {
+  const blocks = [...walkBlocks(chaseWork().sprites[0].scripts.blocks)], names = knownNames(blocks);
+  const type = (q) => knownKind(q, { kind: "value" }, names);
+  assert.equal(type(letter("before")), "number");
+  assert.equal(type(position(empty(), 0)), "number");
+  assert.equal(type(contains(empty(), 0)), "boolean");
+  assert.deepEqual(properties.map((name) => type(read(name, me()))), ["number", "number", "number", "number", "number", "text"]);
+});
+test("find the new blocks in either language and reject a saved position binding without a source id", () => {
+  for (const [type, zh, en] of [["list_contains", "包含", "contains"], ["list_position", "第一次", "first index of"],
+    ["control_ifposition", "没找到", "not found"], ["list_insert", "插队", "insert"], ["actor_costumename", "造型名", "costume title"],
+    ["actor_y", "位置", "coordinate"], ["actor_direction", "朝向", "heading"], ["actor_size", "缩放", "scale"],
+    ["actor_costumenumber", "造型号", "costume index"]]) {
+    const aliases = otherNames(type).all;
+    assert.ok(aliases.includes(zh) && aliases.includes(en), type);
+  }
+  const p = JSON.parse(writeProject(chaseWork()));
+  const q = [...walkBlocks(p.sprites[0].scripts.blocks)].find((b) => b.type === "control_ifposition");
+  delete q.extraState.index;
+  assert.throws(() => parseProject(JSON.stringify(p), null), /control_ifposition.*index/);
 });

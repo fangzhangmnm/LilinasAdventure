@@ -607,7 +607,11 @@ export declare const zh: {
     warnListSlot: (slot: string, got: string) => string;
     warnNoList: (got: string) => string;
     warnCellNoList: (name: string, got: string) => string;
+    warnNotInList: (got: string) => string;
+    warnSearchInput: string;
     warnLookupInput: string;
+    warnInsertAt: (got: string, length: number) => string;
+    warnInsertInput: string;
     warnListIndex: (got: string) => string;
     warnItem: (got: string, length: number) => string;
     warnListInList: string;
@@ -1142,6 +1146,7 @@ export declare const zh: {
         sound: string;
     };
     /** On the lines of an if and a switch, and in the menu of their plus. */
+    foundPosition: string;
     thisItem: string;
     itemMissing: string;
     elseIf: string;
@@ -1266,6 +1271,7 @@ export declare const zh: {
         looks_setsize: string;
         looks_show: string;
         looks_hide: string;
+        looks_costumename: string;
         looks_costumenumber: string;
         looks_size: string;
         sound_playuntildone: string;
@@ -1291,6 +1297,7 @@ export declare const zh: {
         dict_length: string;
         dict_item: string;
         dict_delete: string;
+        control_ifposition: string;
         control_ifitem: string;
         control_if: string;
         control_switch: string;
@@ -1310,6 +1317,11 @@ export declare const zh: {
         control_cloneabsolute: string;
         actor_me: string;
         actor_x: string;
+        actor_y: string;
+        actor_direction: string;
+        actor_size: string;
+        actor_costumenumber: string;
+        actor_costumename: string;
         actor_isclone: string;
         control_deleteclone: string;
         scene_enter: string;
@@ -1395,7 +1407,10 @@ export declare const zh: {
         list_empty: string;
         list_add: string;
         list_length: string;
+        list_contains: string;
+        list_position: string;
         list_item: string;
+        list_insert: string;
         list_replace: string;
         list_delete: string;
         list_removecurrent: string;
@@ -1737,7 +1752,6 @@ export declare const zh: {
         pen: string;
         timer: string;
         stopOthers: string;
-        ofOther: string;
         tensors: string;
         ai: string;
         embedded: string;

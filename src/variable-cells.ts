@@ -28,21 +28,18 @@ export class Cell {
   }
 }
 
-/** One walk's snapshot ordinals in live order. Only deletion and replacement need a map.
-    Appends are beyond the tracked prefix. A replacement has no ordinal in this snapshot. */
+/** One walk's snapshot ordinals in live order. Appends are beyond the tracked prefix.
+    New registrations (insertions and replacements) have no ordinal in this snapshot. */
 class Entries {
   private readonly length: number;
   private order?: number[];
   private first = 0;
   constructor(length: number) { this.length = length; }
-  edit(at: number, replace: boolean): void {
+  edit(at: number, removed: 0 | 1, added: number): void {
     if (at >= (this.order?.length ?? this.length)) return;
     const order = this.order ??= Array.from({ length: this.length }, (_, i) => i);
-    if (replace) order[at] = -1;
-    else {
-      order.splice(at, 1);
-      if (at < this.first) this.first--;
-    }
+    order.splice(at, removed, ...Array<number>(added).fill(-1));
+    if (at < this.first) this.first += added - removed;
   }
   /** Requests within one walk are in nondecreasing round order, even after a wait. */
   position(round: number): number {
@@ -131,7 +128,7 @@ export class VariableCells {
   /** A copy made by splice continues the same registrations in this cell alone. */
   splice(cell: Cell, list: ListValue, at: number, many: 0 | 1, put: readonly ItemValue[]): void {
     const walks = this.walks.get(cell);
-    if (many && walks) for (const entries of walks) entries.edit(at, put.length !== 0);
+    if (walks) for (const entries of walks) entries.edit(at, many, put.length);
     const changed = this.holds.splice(list, at, many, put);
     if (changed !== list) this.store(cell, changed);
   }

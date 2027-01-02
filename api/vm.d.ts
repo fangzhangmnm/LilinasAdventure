@@ -564,9 +564,11 @@ export declare class Vm {
     private changeDict;
     /** A retained actor keeps its definition even after leaving. Acting is checked at the command itself. */
     private matchRole;
+    /** Like =, read each side once, even when the list is empty. A missing value is distinct from position zero. */
+    private firstPosition;
     /** A valid miss returns null only for a branch. Invalid inputs have no result in either form. */
     private lookup;
-    /** Which one is meant; null, and that is said: there is none. */
+    /** Only insertion can name the position just after the last item. */
     private placeIn;
     /** The list that a block is to do something with. Null, and that is said: it is none. */
     private listIn;
@@ -609,6 +611,8 @@ export declare class Vm {
     private takenAs;
     /** Whether a condition holds. Words are neither yes nor no: that is said, and they go by the rule of toBool. */
     private truth;
+    /** A sprite reports the same state to itself and to anyone holding its number. */
+    private attribute;
     /** The sprite that a block is to read something of. When there is none it is said, and there is no answer. */
     private whom;
     /** What a menu is set to is not there, or there was nothing to pick. */

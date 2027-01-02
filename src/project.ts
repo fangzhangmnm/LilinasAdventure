@@ -162,6 +162,7 @@
 //   dict_empty, dict_set (CELL, KEY, VALUE), dict_delete (CELL, KEY), dict_length (DICT), dict_item (DICT, KEY).
 //   A typed KEY stays text. A plugged-in number stays a number. No container can be a key or an item.
 //   control_ifkey uses DICT and KEY, control_ifrole uses WHO and the sprite definition id TARGET. Both bind a hit like control_ifitem.
+//   list_position, control_ifposition: first zero-based position of VALUE in LIST. The latter binds that number like control_ifitem.
 //   control_ifitem: LIST and INDEX as in list_item. A hit binds extraState.index to the item for DO only. If extraState.default is true,
 //     ELSE runs on a missing position. Bad inputs run neither arm. A failed direct read skips its consuming statement.
 //   control_if, control_switch: extraState { cases: ids, default: true }; what is not there is none of them, and without either there is no extraState. An if has the inputs COND and DO, a switch
@@ -176,6 +177,8 @@
 //     that says atBirth. What is in there is worked out by whoever runs the block, all of it before the new one is there, and that is there before any script of it
 //     begins. A la_birthvalue is typed into like the la_text in data_setcell; with nothing typed in it, as without the input, the variable is as TARGET has it.
 //     For any other variable the input does nothing. Output "actor" is a reference to this new one, or NaN if none was made.
+//   actor_x, actor_y, actor_direction, actor_size, actor_costumenumber and actor_costumename read WHO in its own coordinates.
+//   Costume numbers start at 1. looks_costumename reads the same name on the executing sprite.
 //   actor_isclone: true if the one running this script was spawned, including by another clone.
 //   event_onstage: a hat. Runs when the one it belongs to comes on stage: with its scene, called on by a block or by hand (again as well, it then begins again),
 //     or just made by one of the three above.
@@ -199,6 +202,8 @@
 //     something: nothing in a script changes a constant.
 //   data_setcell, data_changecell, data_showcell, data_hidecell: make the variable that the block in their input CELL names VALUE, or that much more, or show or
 //     hide its readout. Only a data_get can be in CELL, as a block and not as a shadow; it is not asked for a value. With nothing in there they do nothing.
+//   list_contains: does LIST have an item equal to VALUE? The same literal and equality rules as =.
+//   list_insert: insert VALUE before INDEX in CELL. Positions 0 through the current length are valid, inclusive.
 //   list_empty: a list with nothing in it. list_add: VALUE goes to the end of the list in the variable in CELL. list_replace, list_delete: the one at INDEX in there is VALUE from now on, or is taken out, and those after
 //     it move up. CELL is as in data_setcell, and VALUE too. When that variable has no list in it they do nothing. list_item: the one at INDEX of the list in LIST; list_length: how many there are in LIST. The first one is at 0;
 //     an INDEX that is not a whole number, or that there is nothing at, has no result and does nothing. A list does not go into a list.
@@ -260,15 +265,19 @@ export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
 export const FORMAT_VERSION = "1.98.0";
 
+/** All read the same WHO socket and can be swapped without losing the target. */
+export const ACTOR_READS = ["actor_x", "actor_y", "actor_direction", "actor_size", "actor_costumenumber", "actor_costumename"] as const;
+
 /** The names of the inputs of a case are these and its id. */
-export const IF_ITEM = "control_ifitem", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";
-export const BINDINGS = [IF_ITEM, IF_KEY, IF_ROLE] as const;
+export const IF_ITEM = "control_ifitem", IF_POSITION = "control_ifposition", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";
+export const BINDINGS = [IF_ITEM, IF_POSITION, IF_KEY, IF_ROLE] as const;
+export const bindingKind = (type: string) => type === IF_ROLE ? "actor" : type === IF_POSITION ? "number" : "value";
 export const isBinding = (type: string): boolean => BINDINGS.some((t) => t === type);
 export const IF = "control_if", SWITCH = "control_switch", CASE = "CASE_", CASE_DO = "DO_", ELSE = "ELSE";
 export interface Branches { cases?: string[]; default?: true }
 export const isBranching = (type: string): boolean => type === IF || type === SWITCH || type === CHOOSE || isBinding(type);
 /** What is always there in one of them, besides the cases. */
-export const headOf = (type: string): readonly string[] => (type === IF_ITEM ? ["LIST", "INDEX", "DO"] : type === IF_KEY ? ["DICT", "KEY", "DO"] : type === IF_ROLE ? ["WHO", "DO"] : type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
+export const headOf = (type: string): readonly string[] => (type === IF_ITEM ? ["LIST", "INDEX", "DO"] : type === IF_POSITION ? ["LIST", "VALUE", "DO"] : type === IF_KEY ? ["DICT", "KEY", "DO"] : type === IF_ROLE ? ["WHO", "DO"] : type === IF ? ["COND", "DO"] : type === SWITCH ? ["VALUE"] : ["TEXT"]);
 
 /** One block as Blockly serializes it. */
 export interface BlockState {
@@ -548,7 +557,7 @@ export const CELL = "CELL";
 export const NAME_BLOCK = "data_get";
 export const isCellBlock = (type: string): boolean => type === NAME_BLOCK;
 /** They change the list that is in a variable. */
-export const changesList = (type: string): boolean => type === "list_add" || type === "list_replace" || type === "list_delete";
+export const changesList = (type: string): boolean => type === "list_add" || type === "list_insert" || type === "list_replace" || type === "list_delete";
 export const takesCell = (type: string): boolean => type === "op_weight" || type === "op_gradient" || type === "data_setcell" || type === "data_changecell" || type === "data_showcell" || type === "data_hidecell" || changesList(type) || type === "dict_set" || type === "dict_delete";
 
 /** The app is in no scene. It has no place, no looks, no camera and no clones, and this is about one of these. Its palette goes without such blocks, and they do nothing in its scripts. */

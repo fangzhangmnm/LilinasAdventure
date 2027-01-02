@@ -20,7 +20,7 @@ import { registerMadeTables } from "./made-tables.ts";
 import { registerFnNames } from "./fn-names.ts";
 import { CONSTANT, NAMES, registerBoardBlocks, step } from "./board-blocks.ts";
 import { registerProcedureBlocks } from "./procedure-blocks.ts";
-import { ANY_CATEGORY, AT, AXIS_NAME, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, SUBS, HABITS, IF, IF_ITEM, IF_KEY, IF_ROLE, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SEQUENCE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
+import { ACTOR_READS, ANY_CATEGORY, AT, AXIS_NAME, BIRTH_VALUE, BOARD, BREAK, CELL, CONSTANT_BLOCK, CONSTANT_BOARD, DIRECTORS, FILLED, FOR, FOREACH, SUBS, HABITS, IF, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, IMPORT_BOARD, MATRIX_FN, MATRIX_FN_NAMES, NAME_BLOCK, NOTHING, PACE, PACES, RANDOM_TABLE, RAY, RESHAPE, SCOPE, SEQUENCE, SWITCH, TABLE, TABULATE, WITH, needsScene } from "./project.ts";
 import { PLOT_CLEAR, PLOT_STEP } from "./plot.ts";
 import { registerPlotBlocks } from "./plot-blocks.ts";
 import { STEP } from "./scope.ts";
@@ -333,6 +333,7 @@ const DEFS: Json[] = [
   def("looks_setsize", "motion", "do", T.blocks.looks_setsize, [value("SIZE")]),
   def("looks_show", "looks", "do", T.blocks.looks_show),
   def("looks_hide", "looks", "do", T.blocks.looks_hide),
+  def("looks_costumename", "looks", "number", T.blocks.looks_costumename),
   def("looks_costumenumber", "looks", "number", T.blocks.looks_costumenumber),
   def("looks_size", "motion", "number", T.blocks.looks_size),
 
@@ -364,6 +365,7 @@ const DEFS: Json[] = [
   def(IF, "control", "do", T.blocks.control_if, [value("COND", "Boolean")], { mutator: "la_branches" }),
   def(IF_KEY, "control", "do", T.blocks.control_ifkey, [value("DICT"), value("KEY"), { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
   def(IF_ROLE, "control", "do", T.blocks.control_ifrole, [value("WHO"), { ...target(), role: true }, { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
+  def(IF_POSITION, "control", "do", T.blocks.control_ifposition, [value("LIST"), value("VALUE"), { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
   def(IF_ITEM, "control", "do", T.blocks.control_ifitem, [value("LIST"), value("INDEX"), { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
   def(SWITCH, "control", "do", T.blocks.control_switch, [value("VALUE")], { mutator: "la_branches" }),
   def("control_interruptible", "message", "do", T.blocks.control_interruptible, [message, eol, body("DO")]),
@@ -379,7 +381,7 @@ const DEFS: Json[] = [
   def("control_clonerelative", "lifecycle", "do", T.blocks.control_clonerelative, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
   def("control_cloneabsolute", "lifecycle", "do", T.blocks.control_cloneabsolute, [target([T.menu.myself, MENU.self]), eol, value("X"), value("Y")], { mutator: "la_spawn" }),
   def("actor_me", "lifecycle", "number", T.blocks.actor_me),
-  def("actor_x", "lifecycle", "number", T.blocks.actor_x, [value("WHO")]),
+  ...ACTOR_READS.map((type) => def(type, "lifecycle", "number", T.blocks[type], [value("WHO")])),
   def("actor_isclone", "lifecycle", "boolean", T.blocks.actor_isclone),
   def("control_deleteclone", "lifecycle", "end", T.blocks.control_deleteclone),
 
@@ -594,7 +596,10 @@ const DEFS: Json[] = [
   def("list_empty", "state", "number", T.blocks.list_empty),
   def("list_add", "state", "do", T.blocks.list_add, [value("VALUE"), cell]),
   def("list_length", "state", "number", T.blocks.list_length, [value("LIST")]),
+  def("list_contains", "state", "boolean", T.blocks.list_contains, [value("LIST"), value("VALUE")]),
+  def("list_position", "state", "number", T.blocks.list_position, [value("LIST"), value("VALUE")]),
   def("list_item", "state", "number", T.blocks.list_item, [value("LIST"), value("INDEX")]),
+  def("list_insert", "state", "do", T.blocks.list_insert, [cell, value("INDEX"), value("VALUE")]),
   def("list_replace", "state", "do", T.blocks.list_replace, [cell, value("INDEX"), value("VALUE")]),
   def("list_delete", "state", "do", T.blocks.list_delete, [cell, value("INDEX")]),
   def("list_removecurrent", "state", "do", T.blocks.list_removecurrent, [value("ITEM")]),
