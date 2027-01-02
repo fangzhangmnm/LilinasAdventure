@@ -274,10 +274,37 @@ function watch(born: number | null, who: StageTarget | null = null): void {
 }
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
 scopes.press = (plot, what) => { runtime.order.pressPlot(plot, what, watched); };
-boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: variableKind(v) }]));
+boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: (v.initial === undefined ? "" : "↺ ") + brief(glance(valueOf(v))), kind: variableKind(v) }]));
 actors.nameOf = (id) => { const s = project.sprites.find((q) => q.id === id); return s && nameOf(s); };
 boards.shared = (id) => variables.get(id)?.spriteId === null;
 boards.holds = (id) => variables.get(id)?.holds;
+const resetsWithScene = (v: Variable) => v.spriteId !== null && spriteOf(v.spriteId).kind !== "app";
+boards.lifetime = id => {
+  const v = variables.get(id);
+  return v?.initial === undefined ? T.keepValue : T.resetValue(resetsWithScene(v),brief(glance(v.initial)));
+};
+boards.changeLifetime = id => void (async () => {
+  const v = variables.get(id);
+  if (!v || v.constant) return;
+  const held = valueOf(v);
+  const picked = await choose<"keep"|"edit"|"copy">(v.name,[el("p","",T.resetValue(resetsWithScene(v),brief(glance(v.initial ?? held)))),el("p","",T.initialHint)],[
+    { label:T.keepValue, value:"keep" }, {label:T.useCurrent,value:"copy"}, {label:T.editInitial,value:"edit",kind:"main"}
+  ]);
+  if (!picked || variables.get(id)!==v) return;
+  const previous = v.initial;
+  let next = picked==="copy" ? held : undefined;
+  if (picked==="edit") {
+    const raw = await ask(T.editInitial, textOf(previous ?? held));
+    if (raw===null || variables.get(id)!==v) return;
+    next = readTyped(raw);
+  }
+  const apply = (forward:boolean) => {
+    const initial = forward ? next : previous;
+    if (initial === undefined) delete v.initial; else v.initial=initial;
+    changed();
+  };
+  apply(true); editor.placed(apply);
+})();
 boards.setHolds = (id, holds) => {
   const v = variables.get(id);
   if (!v || v.holds === holds) return;
@@ -1494,7 +1521,7 @@ const MENU_ROWS = {
     if (saveNow() || await mayReplace(T.switchGame, true)) switchGame(next);
   },
   async restore() {
-    if (!original || !(await mayReplace(T.restoreGame))) return;
+    if (!original || !(await mayReplace(T.restoreGame,true))) return;
     const game = await openText(original);
     if (game) { take(game); saveNow(); }
   },

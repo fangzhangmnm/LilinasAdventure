@@ -194,7 +194,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   }
 
   // ---- what the page says ----
-  const known = (all: readonly Variable[]): Variable[] => all.map((v) => ({ ...v, value: received(v.value) }));
+  const known = (all: readonly Variable[]): Variable[] => all.map((v) => ({ ...v, ...(v.initial !== undefined ? {initial:received(v.initial)} : {}), value: received(v.value) }));
   function know(p: Parts): void {
     names = new Map(p.sprites.map((s) => [s.id, s]));
     for (const k of ["messages", "costumes", "sounds"] as const) (lists[k] as unknown[]).splice(0, Infinity, ...p[k]);
@@ -251,6 +251,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
         const to = there.get(id);
         if (!to) { vm.dropVariable(id); continue; }
         v.name = to.name;
+        if (to.initial === undefined) delete v.initial; else v.initial = to.initial;
         if (to.holds) v.holds = to.holds; else delete v.holds;
       }
       for (const [id, v] of there) if (!vm.variables.has(id)) vm.setVariable(v);

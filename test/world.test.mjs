@@ -100,3 +100,23 @@ test("ten scene entries, placed once versus spawn every time",()=>{
     vm.editInstance(q.actor,null);assert.equal(vm.whoIs(placed),undefined);
   }
 });
+
+test("temporary members and director lists reset independently, save and stop do not reset",()=>{
+  const p=commands(), [maker,chair]=p.sprites;
+  p.variables.push({...cell("work","工作表",null,{items:[1]}),initial:{items:[1]}},
+    {...cell("scratch","这一场",chair.id,5),initial:5});
+  chair.scripts.blocks.at(-1).extraState.cells.push("scratch");
+  const {vm,read,tick}=play(p), scene=vm.sprite(maker.id).parent;
+  vm.greenFlag();tick(3);
+  const q=vm.whoIs(vm.clone(vm.sprite(chair.id),scene,4,6,new Map(),true));
+  vm.setValueIn(q,vm.variables.get("scratch"),96);
+  vm.setValueIn(undefined,vm.variables.get("work"),{items:Array(10000).fill(55)});
+  vm.stopAll();
+  const file=writeProject({...p,...vm.state()});
+  assert.equal(q.own.get("scratch"),96);assert.equal(read("work").items.length,10000);
+  assert.ok(!file.includes("55,55,55"));assert.ok(!Object.hasOwn(JSON.parse(file).instances[0].own,"scratch"));
+  const back=play(parseProject(file));assert.deepEqual(back.read("work"),{items:[1]});
+  assert.equal(back.vm.whoIs(ref(q)).own.get("scratch"),5);
+  vm.greenFlag(scene.id);assert.equal(q.own.get("scratch"),5);assert.equal(read("work").items.length,10000);
+  vm.greenFlag();assert.deepEqual(read("work"),{items:[1]});
+});

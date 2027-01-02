@@ -42,6 +42,8 @@ export const boards = {
   shared: (_variable: string): boolean => false,
   /** What it was said to hold; undefined: anything. And to say so. */
   holds: (_variable: string): Holds | undefined => undefined,
+  lifetime: (_variable: string): string => "",
+  changeLifetime: (_variable: string): void => {},
   setHolds: (_variable: string, _holds: Holds | undefined): void => {},
   /** Whose scripts import this one, by name, those that are open among them. */
   importers: (_variable: string): string[] => [],
@@ -351,16 +353,18 @@ async function pickHolds(ws: Blockly.WorkspaceSvg, v: Model): Promise<void> {
   for (const b of usesOf(ws, v.getId())) b.getField("VAR")!.forceRerender();
   paintBoards(ws);
 }
+const lifetimeChoice = (v: Model) => ({ label:boards.lifetime(v.getId()), value:"lifetime" as const });
 const holdsChoice = (v: Model): { label: string; value: "holds" } => ({ label: T.holdsNow(T.holds[boards.holds(v.getId()) ?? "any"]), value: "holds" });
 
 async function cellMenu(b: Board, variable: string): Promise<void> {
   const ws = b.workspace, v = ws.getVariableMap().getVariableById(variable);
   if (!v || b.isInFlyout) return;
   if (b.type === IMPORT_BOARD) { await sharedMenu(b, v); return; }
-  const a = await choose<"holds" | "rename" | "delete">(v.getName(), forConstants(b) ? T.constantBody : T.boardCellBody, [
-    ...(forConstants(b) ? [] : [holdsChoice(v)]), { label: T.rename, value: "rename" }, { label: forConstants(b) ? T.deleteConstant : T.deleteVariable, value: "delete", kind: "danger" },
+  const a = await choose<"holds" | "lifetime" | "rename" | "delete">(v.getName(), forConstants(b) ? T.constantBody : T.boardCellBody, [
+    ...(forConstants(b) ? [] : [holdsChoice(v), lifetimeChoice(v)]), { label: T.rename, value: "rename" }, { label: forConstants(b) ? T.deleteConstant : T.deleteVariable, value: "delete", kind: "danger" },
   ]);
   if (b.isDeadOrDying()) return;
+  if (a === "lifetime") boards.changeLifetime(v.getId());
   if (a === "holds") void pickHolds(ws, v);
   if (a === "rename") void rename(ws, v);
   if (a === "delete") remove(ws, v);
@@ -369,13 +373,14 @@ async function cellMenu(b: Board, variable: string): Promise<void> {
 /** Three things that are not the same: whether these scripts import it, what it is called for everybody, and whether there is such a variable at all. */
 async function sharedMenu(b: Board, v: Model): Promise<void> {
   const ws = b.workspace, id = v.getId(), here = cellsOn(b).includes(id);
-  const a = await choose<"import" | "drop" | "holds" | "rename" | "delete">(v.getName(), here ? T.importBody(useOf(ws, id)) : T.notImportedBody, [
+  const a = await choose<"import" | "drop" | "holds" | "lifetime" | "rename" | "delete">(v.getName(), here ? T.importBody(useOf(ws, id)) : T.notImportedBody, [
     here ? { label: T.dropImport, value: "drop" } : { label: T.importIt, value: "import", kind: "main" },
-    holdsChoice(v), { label: T.rename, value: "rename" }, { label: T.deleteShared, value: "delete", kind: "danger" },
+    holdsChoice(v), lifetimeChoice(v), { label: T.rename, value: "rename" }, { label: T.deleteShared, value: "delete", kind: "danger" },
   ]);
   if (b.isDeadOrDying() || ws.getVariableMap().getVariableById(id) !== v) return;
   if (a === "import") step(() => change(b, [...without(b, id), id]));
   if (a === "drop") dropImport(b, v);
+  if (a === "lifetime") boards.changeLifetime(v.getId());
   if (a === "holds") void pickHolds(ws, v);
   if (a === "rename") void rename(ws, v);
   if (a === "delete") remove(ws, v);

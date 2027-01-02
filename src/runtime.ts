@@ -99,7 +99,7 @@ export async function load(project: Project): Promise<Game> {
   for (const c of project.costumes) { const { image, mask, picture } = await readCostume(c); images.set(c.id, image); masks.set(c.id, mask); pictures.set(c.id, picture); }
   const sounds = new Map(await Promise.all(project.sounds.map(async (s) => [s.id, await loadSound(s)] as const)));
   const shown = (v: ItemValue) => isPicture(v) ? decoded(v) : v;
-  const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, value: await eachInAsync(v.value, shown) }] as const)));
+  const variables = new Map(await Promise.all(project.variables.map(async (v) => [v.id, { ...v, ...(v.initial === undefined ? {} : {initial:await eachInAsync(v.initial,shown)}), value: await eachInAsync(v.value, shown) }] as const)));
   for (const q of project.instances ?? []) for (const [id,v] of Object.entries(q.own)) q.own[id] = await eachInAsync(v, shown);
   return { project, variables, images, masks, sounds, pictures };
 }

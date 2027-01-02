@@ -455,6 +455,8 @@ export function reorder<S extends { id: string }>(list: S[], order: readonly str
   places.forEach((at, i) => { list[at] = sorted[i]!; });
 }
 export interface Variable {
+  /** If set, the saved value is this initial value. Runtime writes change only value. */
+  initial?: Value;
   id: string;
   name: string;
   value: Value;
@@ -717,13 +719,14 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     const at = `variable ${i + 1}`;
     if (!isObj(v)) return fail(`${at} is broken`);
     const value = readValue(v.value, at);
+    if (v.temporary !== undefined && (v.temporary !== true || v.constant)) fail(at + " has an invalid temporary flag");
     if (v.constant !== undefined) {
       if (v.constant !== true) fail(`${at} constant is not true`);
       num(value, `${at}, a constant, value`);
       if (v.spriteId === null || v.shown !== false) fail(`${at} is a constant and is shared, shown or both`);
     }
     if (v.holds !== undefined && (!isHolds(v.holds) || v.constant)) fail(`${at} holds something else than it can`);
-    return { id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.constant ? { constant: true } : {}), ...(isHolds(v.holds) ? { holds: v.holds } : {}) };
+    return { ...(v.temporary ? { initial: value } : {}), id: str(v.id, `${at} id`), name: str(v.name, `${at} name`), value, shown: bool(v.shown, `${at} shown`), spriteId: v.spriteId === null ? null : str(v.spriteId, `${at} spriteId`), ...(v.constant ? { constant: true } : {}), ...(isHolds(v.holds) ? { holds: v.holds } : {}) };
   });
   unique(variables.map((v) => v.id), "variables");
 
@@ -917,7 +920,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
     if (!model || !sprites.some(s => s.id === parentId && s.kind === "scene")) return fail(at + " has no sprite or scene");
     const costumeId = str(q.costumeId, at + " costume"), rotationStyle = q.rotationStyle, volume = num(q.volume, at + " volume");
     if (!model.costumeIds.includes(costumeId) || volume < 0 || volume > 100 || !["all","none","left-right"].includes(String(rotationStyle))) return fail(at + " has an invalid costume, rotation or volume");
-    const cells = variables.filter(v => v.spriteId === id && !v.constant);
+    const cells = variables.filter(v => v.spriteId === id && !v.constant && v.initial === undefined);
     const own = Object.fromEntries(Object.entries(q.own).map(([key,value]) => [key, readValue(value, at + " " + key)]));
     if (cells.length !== Object.keys(own).length || cells.some(v => !Object.hasOwn(own, v.id))) return fail(at + " has different members from its sprite");
     return { actor, id, parentId, onStage: bool(q.onStage,at), costumeId, own, volume, visible: bool(q.visible,at), x:num(q.x,at), y:num(q.y,at),
@@ -988,9 +991,9 @@ export function writeProject(p: Project, imageOf: (p: PictureValue) => string = 
   const known = (id: string) => saved.has(id);
   const write = (item: ItemValue) => writeItem(item, known, imageOf);
   const pack = (v: Value) => mapIn(v, write, (key, value) => [key, value], (list) => ({ list }), (dict) => ({ dict }));
-  const variables = p.variables.map((v) => ({ ...v, value: pack(v.value) }));
+  const variables = p.variables.map(({initial,...v}) => ({ ...v, ...(initial !== undefined ? {temporary:true} : {}), value:pack(initial ?? v.value) }));
   const instances = p.instances?.map(({ born, own, ...q }) => ({ ...q, own: Object.fromEntries(p.variables
-    .filter(v => v.spriteId === q.id && !v.constant).map(v => [v.id,pack(own[v.id] ?? v.value)])) }));
+    .filter(v => v.spriteId === q.id && !v.constant && v.initial === undefined).map(v => [v.id,pack(own[v.id] ?? v.value)])) }));
   const seen = new Map<string, string>();
   const sprites = p.sprites.map((s) => {
     const blocks = s.scripts.blocks.map((b) => {

@@ -771,6 +771,18 @@ export class Vm {
     return new Set(this.threads.filter((t) => t.owner.id === spriteId && !t.loose).map((t) => t.topId));
   }
 
+  /** Restoring a declaration never depends on delivery of a broadcast. */
+  private resetTemporary(scene: VmSprite | null): void {
+    for (const v of this.variables.values()) {
+      if (v.initial === undefined) continue;
+      if (v.spriteId === null) {
+        if (!scene) this.setValueIn(undefined,v,v.initial);
+      } else for (const s of this.sprites) {
+        if (s.id === v.spriteId && this.sceneOf(s) === scene) this.setValueIn(s,v,v.initial);
+      }
+    }
+  }
+
   /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
       With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
   greenFlag(sceneId: string | null = null): void {
@@ -780,6 +792,8 @@ export class Vm {
     this.stopAll();
     for (const scene of this.sprites.filter((s) => s.kind === "scene" && s.onStage)) this.takeOff(scene);
     const opening = this.sprites.find((s) => s.kind === "scene"); // the first one
+    this.resetTemporary(null);
+    if (opening) this.resetTemporary(opening);
     for (const s of this.sprites) if (s.kind === "scene") s.onStage = s === opening;
     this.startHats([ON_STAGE], this.present(this.sprites), true);
   }
@@ -820,6 +834,7 @@ export class Vm {
     for (const p of this.playing.values()) if ((scene && p.scene === s.id) || (p.by === s.actor && (scene || p.until))) { p.voice.stop(); this.playing.delete(p.key); }
     for (const q of this.sprites) if (over(q)) { q.bubble = q.emphasis = null; q.memory.clear(); if (scene) this.plain(q); }
     if (!scene) return;
+    this.resetTemporary(s);
     this.pages.delete(s);
     this.follows.delete(s);
 
