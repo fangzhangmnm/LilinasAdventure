@@ -939,6 +939,45 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await editor.context.close();
   });
 
+  // GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东
+  // A fresh editor with cached CSS lost the card's touch-action rule for ten minutes on /dev/.
+  part("devcache", async () => {
+    const worker = await readFile(new URL("../service-worker.js", import.meta.url));
+    let action = "auto";
+    const site = createHttp((req,res) => {
+      const send = (mime,body,ttl=0) => {
+        res.writeHead(200,{"Content-Type":mime,"Cache-Control":"max-age="+ttl});
+        res.end(body);
+      };
+      switch(req.url) {
+        case "/dev/service-worker.js": return send("text/javascript",worker);
+        case "/dev/own-files.js": return send("text/javascript",'self.LILINA_FILES=["./styles.css","./index.html"];');
+        case "/dev/styles.css": return send("text/css",".card { touch-action: "+action+" }",600);
+        case "/dev/dist/lilinas-adventure-test.mjs": return send("text/javascript","");
+        case "/dev/": case "/dev/index.html": return send("text/html",
+          '<link rel="stylesheet" href="./styles.css"><div class="card">1</div><script type="module" src="./dist/lilinas-adventure-test.mjs"></script>');
+        default: res.writeHead(404);res.end();
+      }
+    });
+    await new Promise(resolve=>site.listen(0,"127.0.0.1",resolve));
+    const context = await (await launch()).newContext();
+    try {
+      const page = await context.newPage();
+      const card = () => page.locator(".card").evaluate(e=>getComputedStyle(e).touchAction);
+      await page.goto("http://127.0.0.1:"+site.address().port+"/dev/");
+      await page.evaluate(async()=>{ await navigator.serviceWorker.register("./service-worker.js"); await navigator.serviceWorker.ready; });
+      await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+      await page.reload();
+      assert.equal(await card(),"auto");
+      action = "none";
+      await page.reload();
+      assert.equal(await card(),"none","the new touch rule is in force before the HTTP cache expires");
+      await context.setOffline(true);
+      await page.reload();
+      assert.equal(await card(),"none","offline still has the new touch rule");
+    } finally { await context.close(); site.close(); }
+  });
+
   // ---- the site moves on while this version is still what opens: it can be saved first ----
   part("update", async () => {
     const site = await serve(), files = ({ page }) => page.evaluate(async () => (await (await caches.open("lilinas-adventure-kept")).keys()).map((r) => new URL(r.url).pathname));
@@ -6470,6 +6509,62 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   });
 
 // GPT-6（小版本、变体未知）· Codex · 2027-01-02 美东
+both("frames", async touch => {
+  const u = await open({width:1133,height:744},touch,touch?"zh-CN":"en-US",process.env.WORLD_URL || server.url);
+  const {page,hand,tap,context,errors} = u;
+  const stage = page.locator("#stage");
+  const click = sel => tap(page.locator(sel));
+  const at = async (x,y) => {
+    const r = await stage.boundingBox();
+    return {x:r.x+(.5+x/480)*r.width,y:r.y+(.5-y/360)*r.height};
+  };
+  // Read the rendered edge. A second frame of either colour, or a dash leaking to another draw, fails.
+  async function check(which) {
+    await page.waitForTimeout(330);
+    const png = await stage.screenshot({path:"tmp/frame-"+which+"-"+(touch?"touch":"mouse")+".png"});
+    const edges = await page.evaluate(async data=>{
+      const pic = await createImageBitmap(new Blob([data],{type:"image/png"}));
+      const {width:w,height:h}=pic, g=new OffscreenCanvas(w,h).getContext("2d");
+      g.drawImage(pic,0,0);
+      const pixels=g.getImageData(0,0,w,h).data;
+      return [0xffd43b,0xc6d1df].map(colour=>{
+        let left=w,right=-1,top=h,bottom=-1,longest=0;
+        for(let y=0;y<h;y++){
+          let run=0;
+          for(let x=0;x<w;x++){
+            const i=(y*w+x)*4;
+            if((pixels[i]*65536+pixels[i+1]*256+pixels[i+2])!==colour){run=0;continue;}
+            left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
+            longest=Math.max(longest,++run);
+          }
+        }
+        return {width:(right-left+1)/w, height:(bottom-top+1)/h, longest:longest/w};
+      });
+    },new Uint8Array(png));
+    const expected = which==="original" ? 0 : which==="play" ? -1 : 1;
+    edges.forEach(({width,height,longest},i)=>{
+      const note=JSON.stringify({which,edges});
+      if (i!==expected) assert.equal(longest,0,note);
+      else {
+        assert.ok(width>.08 && width<.19 && height>.09 && height<.25,note);
+        assert.ok(which==="temporary" ? longest<.04 : longest>.08,note);
+      }
+    });
+  }
+  await u.openText(writeProject(cloneCheck()));
+  await click("#flag");await page.waitForTimeout(650);
+  await click("#stop");await u.stageView("editor");
+  await hand.press(await at(80,0));await check("temporary");
+  assert.match(await page.locator(".actor-name").textContent(),/临时分身|Temp copy/);
+  await hand.press(await at(-80,0));await check("original");
+  await click("#instances");await click(".new-copy");await hand.press(await at(0,-105));
+  await check("persistent");
+  assert.match(await page.locator(".actor-name").textContent(),/分身 2|Copy 2/);
+  await u.stageView("game");await check("play");
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
+
 both("cabin", async touch => {
   const u=await open(touch ? {width:1133,height:744} : {width:1360,height:880},touch,touch?"en-US":"zh-CN",process.env.WORLD_URL || server.url);
   const {page,tap,hand,saved,errors,context}=u;

@@ -957,11 +957,11 @@ function paintCards(): void {
     if (p.lit !== lit) { p.lit = lit; p.state.textContent = lit ? T.played : T.notPlayed; }
   }
   const button = $<HTMLButtonElement>("locate"), selected = current();
-  tray.show(project,editorState().scene,selected,pickedClone?.actor ?? null,watched,runtime.now.cloneCounts.get(openSprite) ?? 0);
+  const role = tray.show(project,editorState().scene,selected,pickedClone?.actor ?? null,watched,runtime.now.cloneCounts.get(openSprite) ?? 0);
   const target = watched !== null ? pickedClone : selected.kind === "sprite" && selected.onStage ? originalTarget(selected) : null;
   const available = target?.scene === editorState().scene && (!pickedClone || project.instances?.find(q=>q.actor===pickedClone?.actor)?.onStage !== false);
   button.disabled = !available;
-  const label = !available ? "" : watched === null ? selected.name : T.copyNo(watched);
+  const label = !available ? "" : watched === null ? selected.name : role;
   if ($("locate-who").textContent !== label) $("locate-who").textContent = label;
   const worn = $("whose").querySelector<HTMLImageElement>("img.worn");
   if (worn) showPicture(worn, images.get(current().costumeId)!.src, masks.get(current().costumeId)!.pixelated);

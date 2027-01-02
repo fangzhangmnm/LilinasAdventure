@@ -131,7 +131,7 @@ export const en: Words = {
   boardRename: "Rename this board",
   boardRenameTitle: (untitled) => `Name of this board? (Left empty, it is called “${untitled}”)`,
   temporary: "this scene only", lasting: "keep for next time",
-  instances: "Copies", copyHere: "New copy", copyNo: (n: number) => "Copy " + n, tapStage: "Tap the stage to place", howToCopy: "Drag + to the stage or tap +, then tap the stage", boxOne: "Put away", placeOne: "On stage", removeOne: "Remove", sharedCode: "Shared scripts · own look and values",
+  instances: "Copies", copyHere: "New copy", copyNo: (n: number) => "Copy " + n, temporaryNo: (n: number) => "Temp copy " + n, tapStage: "Tap the stage to place", howToCopy: "Drag + to the stage or tap +, then tap the stage", boxOne: "Put away", placeOne: "On stage", removeOne: "Remove", sharedCode: "Shared scripts · own look and values",
   alsoRemove: (n) => `This also removes ${count(n,"placed copy","placed copies")}.`,
   contactActor: "this sprite",
   cloneBadge: (n) => n < 10000 ? count(n, "clone") : compact.format(n) + " clones",

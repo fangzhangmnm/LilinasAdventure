@@ -5,7 +5,7 @@
   "redline": ["ipad", "pc"],
   "files": {
     "boot-guard.js": ["early"],
-    "service-worker.js": ["update"],
+    "service-worker.js": ["devcache", "update"],
     "own-files.js": ["frozen", "player"],
     "player.html": ["player"],
     "src/player.ts": ["player"],
@@ -166,7 +166,7 @@
     "src/sprite-places.ts": ["copy", "scene"],
     "src/sprite-page.ts": ["game", "spawn", "pixels", "scene"],
     "src/runtime.ts": ["game", "stage", "film", "player", "apart"],
-    "src/stage.ts": ["stage", "game", "placing"],
+    "src/stage.ts": ["stage", "game", "placing", "frames"],
     "src/draft.ts": ["pc", "editable", "example"],
     "src/storage.ts": ["pc", "example"],
     "src/strings.ts": ["english"],

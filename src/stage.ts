@@ -203,7 +203,7 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   }
   function drawFrames(vm: Vm, s: VmSprite | null, lookAt: (s: VmSprite) => void): void {
     const since = found ? performance.now() - found.since : Infinity;
-    if (found && (since >= BLINKS * BLINK || !vm.has(found.sprite))) found = null;
+    if (found && (found.sprite !== s || since >= BLINKS * BLINK || !vm.has(found.sprite))) found = null;
     if (found && hooks.present(found.sprite)) { // a hidden one too
       lookAt(found.sprite);
       drawFrame(vm, found.sprite, Math.floor(since / BLINK) % 2 ? 3 : 7);
@@ -213,8 +213,14 @@ export function createStage(canvas: Sheet, hooks: StageHooks): Stage {
   }
   function drawFrame(vm: Vm, s: VmSprite, width: number): void {
     const px = dense / (scale * magnification);
-    /** Like that around its card: yellow, with a dark edge. */
-    const ring = (): void => { for (const [w, colour] of [[width + 3, "#2f3440"], [width, "#ffd43b"]] as const) { g.lineWidth = w * px; g.strokeStyle = colour; g.stroke(); } };
+    // Only the selected actor has a frame. Pattern and line weight stay in CSS pixels under zoom.
+    const ring = (): void => {
+      g.save();
+      if (s.clone && !s.persistent) g.setLineDash([7 * px, 5 * px]);
+      g.lineWidth = (width + 3) * px; g.strokeStyle = "#2f3440"; g.stroke();
+      g.lineWidth = width * px; g.strokeStyle = s.clone ? "#c6d1df" : "#ffd43b"; g.stroke();
+      g.restore();
+    };
     // nothing to see on it: a cross where it is
     const b = isBlank(vm.mask(s)) ? { left: s.x, right: s.x, top: s.y, bottom: s.y } : vm.boundsOf(s), room = (2 + width / 2) * px;
         if (b.left === b.right) { const r = 8 * px; g.beginPath(); g.moveTo(s.x - r, -s.y); g.lineTo(s.x + r, -s.y); g.moveTo(s.x, -s.y - r); g.lineTo(s.x, -s.y + r); ring(); return; }

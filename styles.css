@@ -843,6 +843,7 @@ textarea.la-note-label { outline: 0; border-radius: 5px; box-shadow: inset 0 0 0
 .new-copy { position: sticky; left: 4px; z-index: 1; box-shadow: 0 0 0 5px var(--l); border: 2px dashed var(--d); color: var(--d); font-weight: bold; }
 .new-copy b { font-size: 28px; line-height: 42px; }
 .copy-tile[aria-pressed="true"] { border-color: var(--ink); outline: 3px solid #ffd43b; background: #fff8d9; }
+.copy-tile[data-actor][data-id-of][aria-pressed="true"] { outline-color: #c6d1df; background: #f3f6fa; box-shadow: 0 0 0 4px #465468; }
 .actor-name { display: none; }
 .actor-name span { overflow: hidden; text-overflow: ellipsis; }
 .editing .actor-name:not(:empty) { display: flex; justify-content: center; flex: 1; gap: 3px; text-align: center; margin-inline: 4px; font-size: 13px; font-weight: 650; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

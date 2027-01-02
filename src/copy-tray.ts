@@ -155,14 +155,15 @@ export function copyTray(button: HTMLElement, stage: HTMLElement, actions: Place
       if (project !== p || scene !== here) { toggle(false); model = ""; selected = null; }
       project = p; scene = here;
       if (s.kind === "sprite" && (model !== s.id || selected !== actor)) { model = s.id; selected = actor; arm(false); }
-      const title = s.kind === "sprite" && (active || count || born !== null)
-        ? s.name+" · "+(born === null ? T.originalSprite : T.copyNo(born)) : "";
+      const role = born === null ? T.originalSprite : actor && lookup(actor) ? T.copyNo(born) : T.temporaryNo(born);
+      const title = s.kind === "sprite" && (active || count || born !== null) ? s.name+" · "+role : "";
       if (identity.title !== title) {
         identity.title = title;
         identity.replaceChildren();
         if (title) identity.append(el("span","",s.name),title.slice(s.name.length));
       }
       if (active) paint();
+      return role;
     },
   };
 }

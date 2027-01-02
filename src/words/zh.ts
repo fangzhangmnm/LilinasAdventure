@@ -139,7 +139,7 @@ export const zh = {
   boardRename: "给板改名",
   boardRenameTitle: (untitled: string) => `这块板叫什么？（空着就叫「${untitled}」）`,
   temporary: "只留这一场", lasting: "下次来还在",
-  instances: "分身", copyHere: "新分身", copyNo: (n: number) => "分身 " + n, tapStage: "点舞台，放在这里", howToCopy: "把「＋」拖到舞台，或点「＋」再点舞台", boxOne: "回箱", placeOne: "上场", removeOne: "移除", sharedCode: "积木共用 · 造型和变量各自改",
+  instances: "分身", copyHere: "新分身", copyNo: (n: number) => "分身 " + n, temporaryNo: (n: number) => "临时分身 " + n, tapStage: "点舞台，放在这里", howToCopy: "把「＋」拖到舞台，或点「＋」再点舞台", boxOne: "回箱", placeOne: "上场", removeOne: "移除", sharedCode: "积木共用 · 造型和变量各自改",
   alsoRemove: (n: number) => `同时移除 ${n} 只持久分身。`,
   contactActor: "碰到的这一只",
   cloneBadge: (n: number) => "分身 " + (n < 10000 ? n : compact.format(n)),
