@@ -39,7 +39,7 @@ export function fieldToType(): HTMLInputElement {
   return input;
 }
 /** Not things to pick: they ask for a name, or change the variable itself. */
-const COMMANDS = new Set<string>([Blockly.RENAME_VARIABLE_ID, Blockly.DELETE_VARIABLE_ID, MENU.newMessage]);
+const COMMANDS = new Set<string>([Blockly.RENAME_VARIABLE_ID, Blockly.DELETE_VARIABLE_ID, MENU.newMessage, MENU.otherZone]);
 
 // ---- what is on a block ----------------------------------------------------------------------------------
 

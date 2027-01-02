@@ -1,6 +1,7 @@
 import * as Blockly from "blockly/core";
 /** Menus that depend on what is picked in them, or on the project; app.ts fills the latter in. `held` is what the block says now. */
 export declare const menus: {
+    zones: (held: string) => [string, string][];
     fn1: (held: string) => [string, string][];
     fn2: (held: string) => [string, string][];
     fn3: (held: string) => [string, string][];

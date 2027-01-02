@@ -4692,6 +4692,113 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  both("datetime", async (touch) => {
+    const how = touch ? "touch" : "mouse", size = { width: 1440, height: 960 };
+    const u = await open(size, touch, touch ? "en-US" : "zh-CN");
+    const { page, take, tap, onCode, hand, saved } = u;
+    page.setDefaultTimeout(5500);
+    const stand = touch ? "Date" : "日期时间";
+    const on = (what) => page.locator(".blocklySvg > .blocklyWorkspace " + what);
+    await take(stand, "datetime_format", { x: 480, y: 180 });
+    await tap(on(".datetime_format .la_zone .blocklyDropdownField").first());
+    await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(1));
+    await page.waitForTimeout(500);
+    await hand.twice(await onCode("datetime_format"));
+    assert.equal(await page.locator(".answer").textContent(), "2027-01-01 09:00:00");
+    await take(stand, "datetime_part", { x: 480, y: 300 });
+    await tap(on(".datetime_part .la_zone .blocklyDropdownField").first());
+    await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").nth(2));
+    await page.waitForTimeout(450);
+    const label = await on(".datetime_part text").filter({ hasText: touch ? /^in$/ : /^在$/ }).first().boundingBox();
+    await hand.twice({ x: label.x + label.width / 2, y: label.y + label.height / 2 });
+    assert.equal(await page.locator(".answer").textContent(), "22");
+    await page.screenshot({ path: `tmp/datetime-${how}.png` });
+    const cities = (blocks) => blocks.filter((b) => b.type === "datetime_format" || b.type === "datetime_part").map((b) => b.inputs.ZONE.shadow.fields.ZONE);
+    assert.deepEqual(cities((await saved()).sprites[0].scripts.blocks), ["America/New_York", "Asia/Shanghai"]);
+
+    const enterZone = async (zone) => {
+      await tap(on(".datetime_format .la_zone .blocklyDropdownField").first());
+      await tap(page.locator(".blocklyDropDownDiv .blocklyMenuItem").last());
+      await page.locator("dialog.ask input").fill(zone);
+      await tap(page.locator("dialog.ask .btn.main")); await page.waitForTimeout(550);
+      await hand.twice(await onCode("datetime_format"));
+    };
+    await enterZone("Asia/Shanghi");
+    await on(".datetime_format .la_zone.la-warned").first().waitFor();
+    await enterZone("Asia/Kolkata");
+    assert.equal(await page.locator(".answer").textContent(), "2027-01-01 19:30:00");
+    await page.reload(); await page.waitForSelector("#app:not([inert])");
+    assert.match(await on(".datetime_format .la_zone").first().textContent(), /Asia\/Kolkata/);
+
+    const load = async (ui, body) => {
+      await ui.openText(body);
+      const sure = ui.page.locator("dialog[open] .btn.danger");
+      if (await sure.count()) await ui.tap(sure);
+      await ui.page.waitForTimeout(700);
+    };
+    const check = async (ui) => {
+      await ui.tap(ui.page.locator("#flag"));
+      await ui.page.waitForTimeout(1450);
+      const vars = () => ui.page.evaluate(() => {
+        const slot = Object.keys(localStorage).find((k) => /:project(:|$)/.test(k));
+        return Object.fromEntries(JSON.parse(localStorage.getItem(slot)).variables.map((v) => [v.id, v.value]));
+      });
+      const v = await vars();
+      assert.ok(Math.abs(Date.now() / 1000 - v.instant) < 60);
+      assert.deepEqual(v.book.list, [v.instant]);
+      await ui.page.keyboard.press("2"); await ui.page.waitForTimeout(800);
+      const { ny, sh, hour } = await vars();
+      assert.deepEqual([ny, sh, hour], ["2027-07-01 09:00:00", "2027-07-01 21:00:00", 21]);
+      assert.deepEqual(ui.errors, []);
+    };
+    const { twoCities } = await import("../experiments/datetime/work.mjs");
+    await load(u, writeProject(twoCities()));
+    await check(u);
+    const [file] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    const text = await readFile(await file.path(), "utf8");
+    await load(u, text);
+    assert.equal((await saved()).variables.find((v) => v.id === "instant").value, 1814446800);
+    await check(u);
+    await page.screenshot({ path: `tmp/two-cities-${how}.png` });
+    if (!touch) {
+      const player = new URL("../tmp/two-cities.html", import.meta.url);
+      await writeFile(player, (await exportPlay(u, "两地同一刻")).html);
+      await page.keyboard.press("Escape");
+      await u.menu("take-away");
+      const button = page.locator("dialog .btn.main:enabled", { hasText: "编辑器" });
+      await button.waitFor();
+      const [download] = await Promise.all([page.waitForEvent("download"), tap(button)]);
+      const editor = new URL("../tmp/datetime-editor.html", import.meta.url);
+      await writeFile(editor, await readFile(await download.path()));
+      const offline = await open(size, false, "zh-CN", editor.href);
+      await offline.context.setOffline(true);
+      await offline.page.reload(); await offline.page.waitForSelector("#app:not([inert])");
+      await load(offline, text);
+      await check(offline);
+      const disk = await offline.context.newPage();
+      // Observe the exported player's own VM replies. Nothing is read from storage.
+      await disk.addInitScript(() => {
+        window.Worker = class extends Worker {
+          constructor(...args) {
+            super(...args);
+            this.addEventListener("message", ({ data }) => {
+              for (const [name, now] of data) if (name === "frame") window.values = Object.fromEntries(now.variables.map((v) => [v.id, v.value]));
+            });
+          }
+        };
+      });
+      await disk.goto(player.href);
+      await disk.locator("#cover").click({ timeout: 5000 });
+      await disk.waitForFunction(() => Math.abs(Date.now() / 1000 - window.values?.instant) < 60, null, { timeout: 5000 });
+      await disk.waitForTimeout(1300); await disk.keyboard.press("1");
+      await disk.waitForFunction(() => window.values?.instant === 1798812000, null, { timeout: 5000 });
+      assert.deepEqual(await disk.evaluate(() => [values.ny, values.sh, values.hour]), ["2027-01-01 09:00:00", "2027-01-01 22:00:00", 22]);
+      await disk.locator("#stage").screenshot({ path: "tmp/datetime-player.png" });
+      await offline.context.close();
+    }
+    await u.context.close();
+  });
+
   both("clonecheck", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch, touch ? "en-US" : "zh-CN");
     const { page, take, saved, openText, tap } = u, p = cloneCheck(), branch = p.sprites[0].scripts.blocks[0].next.block;

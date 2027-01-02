@@ -13,6 +13,8 @@
 // What blocks have besides what Blockly writes for any block:
 //   la_number: NUM may also be a fraction as it was typed, "7/7", or a complex number: "i", "-i", "2i", "1+2i". A la_text typed straight into data_setcell, a comparison, op_choose or an argument of a custom block is
 //     the number when it reads as one, 50 or 7/7, and words otherwise. Handed over by any other block it is words. What is equal and what goes first: values.ts.
+//   datetime_now: Unix seconds. datetime_format and datetime_part: INSTANT in seconds, ZONE a time zone name
+//     (la_zone has a ZONE field). PART is year, month, day, hour, minute or second. Display text is not a stored instant.
 //   game_seed takes A. op_seed reports the next seed, or empty text when using the host stream.
 //   op_sha256state observes a group (from 1) and a round (0 to 64) of the computation in op_sha256.
 //   crypto_*: a statement with one output (outputs.ts); what comes after it waits until it is there. FN chooses a hash or key purpose. A is text, KEY an SPKI public key, SIGNATURE a PSS signature.
@@ -256,7 +258,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.96.0";
+export const FORMAT_VERSION = "1.98.0";
 
 /** The names of the inputs of a case are these and its id. */
 export const IF_ITEM = "control_ifitem", IF_KEY = "control_ifkey", IF_ROLE = "control_ifrole";

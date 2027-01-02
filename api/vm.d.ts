@@ -26,6 +26,7 @@ export declare const MENU: {
     readonly none: "_none_";
     readonly newMessage: "_new_";
     readonly newCategory: "_newcategory_";
+    readonly otherZone: "_otherzone_";
 };
 /** How a sound is played: volume 0 to 100, pitch in tenths of a semitone, pan from -100 (left) to 100 (right). */
 export interface Tone {
@@ -273,6 +274,8 @@ export declare class Vm {
     private readonly asking;
     /** The names visible to the running block. An editor read is outside all calls. */
     private args?;
+    /** Seconds since 1970-01-01 00:00 UTC, independent of frames and the slow frame guard. */
+    unixSeconds: () => number;
     /** Milliseconds; only for how long a frame is worked on. */
     clock: () => number;
     /** The sums and products being worked out right now, innermost last, and how far each has counted. */

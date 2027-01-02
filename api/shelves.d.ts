@@ -49,6 +49,7 @@ declare const HOME: {
     readonly encoding: "information";
     readonly cryptography: "information";
     readonly chance: "information";
+    readonly datetime: "information";
     readonly graphics: "graphics";
     readonly learning: "learning";
     readonly ai: "ai";

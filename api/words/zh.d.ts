@@ -679,6 +679,20 @@ export declare const zh: {
     warnNoApprox: string;
     warnEnds: string;
     warnNeedsWhole: (slot: string) => string;
+    otherZone: string;
+    enterZone: string;
+    newYork: string;
+    shanghai: string;
+    dateParts: {
+        year: string;
+        month: string;
+        day: string;
+        hour: string;
+        minute: string;
+        second: string;
+    };
+    warnInstant: (got: string) => string;
+    warnZone: (got: string) => string;
     warnDigits: (got: string, base: string) => string;
     warnNaN: string;
     warnGradient: string;
@@ -1157,6 +1171,9 @@ export declare const zh: {
     /** On the blocks. %1, %2 … are the places of block-defs.ts, in whatever order the sentence wants them. Blocks with nothing but signs on them are not here. */
     subsAnd: string;
     blocks: {
+        datetime_now: string;
+        datetime_format: string;
+        datetime_part: string;
         game_seed: string;
         game_unseed: string;
         op_seed: string;
@@ -1656,6 +1673,7 @@ export declare const zh: {
         encoding: string;
         cryptography: string;
         chance: string;
+        datetime: string;
         signals: string;
         learning: string;
         ai: string;

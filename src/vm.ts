@@ -1,4 +1,4 @@
-// The interpreter. Pure: no DOM, no Blockly, no clock, no audio — the host calls tick() once per frame, framesPerSecond
+// The interpreter. No DOM, Blockly or audio — the host calls tick() once per frame, framesPerSecond
 // times a second, and hands in something that can play a sound.
 // Scripts are looked up block by block while they run, so editing a script changes what is already running.
 // Rules (as in Scratch unless noted): every loop goes round once per tick; the flag, clicks and messages restart a script,
@@ -52,6 +52,7 @@
 // A micro:bit (microbit.ts): the hats are those of Scratch: they begin when something comes to be so, not while it stays so. Not as in Scratch: showing a picture takes no time, for only what says so does; only
 // letters are waited for. Without one connected everything about it is no, or 0, and that is said. What it shows stays when everything stops.
 // created 2026-12-25 by Claude Code
+import { DATE_PARTS, dateText, inZone, validInstant } from "./datetime.ts";
 import { type Calc, calcOf, fnOf, inputsOf, mod, runOf, wholeOf } from "./calc.ts";
 import { ciphers, compute, decode64, encode64, GameRandom } from "./information.ts";
 import { roundsOf, sha256 } from "./sha256.ts";
@@ -106,7 +107,7 @@ export const MIN_SIZE = 5;
 export const MAX_SIZE = 100000;
 
 /** Fixed words in menus. Everything else in a menu is an id. */
-export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", anyone: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_" } as const;
+export const MENU = { edge: "_edge_", mouse: "_mouse_", random: "_random_", any: "any", anyone: "any", self: "_self_", scene: "_scene_", none: "_none_", newMessage: "_new_", newCategory: "_newcategory_", otherZone: "_otherzone_" } as const;
 
 /** Coming on stage, whichever way; and the two hats from before, one for being there when the flag is pressed or being called on, one for being made. */
 const ON_STAGE = "event_onstage";
@@ -503,6 +504,8 @@ export class Vm {
   private readonly asking = new Map<Thread, Asking>();
   /** The names visible to the running block. An editor read is outside all calls. */
   private args?: CallValues;
+  /** Seconds since 1970-01-01 00:00 UTC, independent of frames and the slow frame guard. */
+  unixSeconds: () => number = () => Date.now() / 1000;
   /** Milliseconds; only for how long a frame is worked on. */
   clock: () => number = () => performance.now();
   /** The sums and products being worked out right now, innermost last, and how far each has counted. */
@@ -2145,6 +2148,27 @@ export class Vm {
       case "op_divide": return reckon((a, b) => a / b, "A", "B");
       case "op_mod": return reckon(mod, "A", "B");
       case "op_round": return reckon(Math.round, "A");
+      case "datetime_now": return this.unixSeconds();
+      case "la_zone": return String(n.fields.ZONE ?? "");
+      case "datetime_format": case "datetime_part": {
+        const instant = n.inputs.INSTANT ? val("INSTANT") : "", seconds = readNumber(instant);
+        const zone = n.inputs.ZONE ? textOf(val("ZONE")) : "";
+        const failed = n.type === "datetime_format" ? "" : NaN;
+        if (seconds === null || !validInstant(seconds)) {
+          this.warn(s, n.inputs.INSTANT ?? id, "instant", T.warnInstant(short(glance(instant))));
+          return failed;
+        }
+        const reading = inZone(seconds, zone);
+        if (!reading) {
+          this.warn(s, n.inputs.ZONE ?? id, "zone", T.warnZone(short(zone)));
+          return failed;
+        }
+        if (n.type === "datetime_format") return dateText(reading);
+        const part = DATE_PARTS.find((p) => p === n.fields.PART);
+        if (part) return reading[part];
+        this.nobody(s, id);
+        return NaN;
+      }
       case "op_seed": return this.draws.state ?? "";
       case "op_sha256": return sha256(textOf(val("A"))).digest;
       case "op_sha256state": {

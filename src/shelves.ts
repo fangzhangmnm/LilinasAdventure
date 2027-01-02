@@ -26,7 +26,7 @@ const HOME = {
   motion: "motion", talk: "talk", looks: "looks", camera: "camera", sound: "sound", sensing: "sensing",
   lifecycle: "event", control: "control", state: "variable", logic: "operator", words: "words", message: "event", custom: "custom", debug: "debug",
   arithmetic: "science", functions: "science", higher: "science", linear: "science", probability: "science", nature: "science", dynamics: "science",
-  signals: "science", encoding: "information", cryptography: "information", chance: "information", graphics: "graphics", learning: "learning", ai: "ai", microbit: "embedded",
+  signals: "science", encoding: "information", cryptography: "information", chance: "information", datetime: "information", graphics: "graphics", learning: "learning", ai: "ai", microbit: "embedded",
 } as const satisfies Record<string, keyof typeof ORIGINS>;
 export type Stand = keyof typeof HOME;
 /** The colour of each stand. */
@@ -53,6 +53,7 @@ const fn = (type: string, FN: string, ...x: number[]): Item => b(type, Object.fr
 const curve = (FN: CurveName): Item => b(CURVE_BLOCK, undefined, { FN });
 const heading = (text: string): Item => ({ kind: "label", text, "web-class": "la-section" });
 const broadcast = (type: string): Item => b(type, { MESSAGE: { shadow: { type: "la_message" } } });
+const dateInputs = () => ({ INSTANT: n(1798812000), ZONE: { shadow: { type: "la_zone", fields: { ZONE: "UTC" } } } });
 const play = (type: string): Item => b(type, { SOUND: { shadow: { type: "la_sound" } } });
 
 /** Small ones that stand side by side, as many as there is room for. */
@@ -209,6 +210,9 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("crypto_hash", { A: t("abc") }, { FN: "SHA-256" }), b("crypto_key", undefined, { FN: "RSA-PSS" }),
       b("crypto_sign", { A: t("abc"), KEY: t("") }), b("crypto_verify", { A: t("abc"), SIGNATURE: t(""), KEY: t("") }),
       b("crypto_encrypt", { A: t("abc"), KEY: t("") }), b("crypto_decrypt", { A: t(""), KEY: t("") }),
+    ] },
+    { key: "datetime", contents: [
+      b("datetime_now"), b("datetime_format", dateInputs()), b("datetime_part", dateInputs(), { PART: "hour" }),
     ] },
     { key: "chance", contents: [
       random, randomReal, b("game_seed", { A: n(42) }), b("op_seed"), b("game_unseed"),

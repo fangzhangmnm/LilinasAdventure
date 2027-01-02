@@ -1,5 +1,7 @@
 // The blocks: words, shapes and colours. What they do is in vm.ts, which of them are in the palette and where in shelves.ts.
 // created 2026-12-25 by Claude Code
+import { ask } from "./dialogs.ts";
+import { DATE_PARTS } from "./datetime.ts";
 import { registerAiBlocks } from "./ai-blocks.ts";
 import * as Blockly from "blockly/core";
 import { ciphers, hashes, purposes } from "./information.ts";
@@ -61,6 +63,11 @@ const likeIt = (type: string, held: string): [string, string][] => {
 };
 /** Menus that depend on what is picked in them, or on the project; app.ts fills the latter in. `held` is what the block says now. */
 export const menus = {
+  zones: (held: string): [string, string][] => {
+    const zones: [string, string][] = [["UTC", "UTC"], [T.newYork, "America/New_York"], [T.shanghai, "Asia/Shanghai"]];
+    if (held && !zones.some(([, id]) => id === held)) zones.push([held, held]);
+    return zones;
+  },
   fn1: (held: string): [string, string][] => likeIt("op_fn1", held),
   fn2: (held: string): [string, string][] => likeIt("op_fn2", held),
   fn3: (held: string): [string, string][] => likeIt("op_fn3", held),
@@ -102,7 +109,7 @@ class ConstantField extends Blockly.FieldDropdown {
 }
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "nothing" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
+    const o = options as { menu: "nothing" | "zones" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
     const held = { value: "" };
     const Field = (options as { role?: boolean }).role ? RoleField : MenuField;
     const field = new Field(() => {
@@ -134,6 +141,12 @@ class MenuField extends Blockly.FieldDropdown {
   protected override onItemSelected_(menu: Blockly.Menu, item: Blockly.MenuItem): void {
     const on = this.getSourceBlock(), picked = String(item.getValue());
     if (on && WAY[on.type] === this.name) { swapTo(on as Blockly.BlockSvg, picked.startsWith(OTHER) ? picked.slice(OTHER.length) : `${on.type}:${picked}`); return; }
+    if (on?.type === "la_zone" && picked === MENU.otherZone) {
+      void ask(T.enterZone, String(this.getValue())).then((zone) => {
+        if (zone?.trim() && zone.trim() !== MENU.otherZone && !on.isDeadOrDying()) this.setValue(zone.trim());
+      });
+      return;
+    }
     const make = { [MENU.newMessage]: menus.newMessage, [MENU.newCategory]: menus.newCategory }[String(item.getValue())];
     if (!make) {
       const block = this.getSourceBlock(), to = String(item.getValue()), pick = (): void => super.onItemSelected_(menu, item);
@@ -434,6 +447,10 @@ const DEFS: Json[] = [
   def(RANDOM_TABLE, "linear", "number", T.blocks.op_randomtable, [choice("FN", [[T.menu.rand, "rand"], [T.menu.randn, "randn"]])], { mutator: "la_axes" }),
   def(AT, "linear", "number", T.blocks.op_at, [value("A")], { mutator: "la_indices" }),
   def(WITH, "linear", "number", T.blocks.op_with, [value("A")], { mutator: "la_indices" }),
+  { type: "la_zone", message0: "%1", args0: [menu("ZONE", "zones", [], [[T.otherZone, MENU.otherZone]])], output: "String", style: "datetime_block" },
+  def("datetime_now", "datetime", "number", T.blocks.datetime_now),
+  def("datetime_format", "datetime", "number", T.blocks.datetime_format, [value("INSTANT"), value("ZONE")]),
+  def("datetime_part", "datetime", "number", T.blocks.datetime_part, [value("INSTANT"), value("ZONE"), choice("PART", DATE_PARTS.map((k) => [T.dateParts[k], k]))]),
   def("game_seed", "chance", "do", T.blocks.game_seed, [value("A")]),
   def("game_unseed", "chance", "do", T.blocks.game_unseed),
   def("op_seed", "chance", "number", T.blocks.op_seed),

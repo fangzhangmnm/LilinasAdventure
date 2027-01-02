@@ -61,6 +61,7 @@ const PICTURES: Record<Stand, Draw> = {
   // a nought and a one
   encoding: () => `<ellipse cx="-4.6" rx="3.5" ry="6.2" ${cut(CODE, 2.7)}/><path d="M3.2 -3.8L6.6 -6.2V6.2" ${cut(CODE, 2.9)}/>`,
   cryptography: () => `<circle cx="-5" r="4.2" ${cut(CODE, 2.8)}/><path d="M-.6 0H9.2M5 0V4M9.2 0V4.6" ${cut(CODE, 2.8)}/>`,
+  datetime: () => `<circle r="8.6" ${cut(CODE, 2.3)}/><path d="M0 -5V0L4 2" ${cut(CODE, 2.4)}/>`,
   // a die with a shoot growing out of it: the same seed, the same throws
   chance: (c) => `<rect x="-7" y="-3" width="14" height="12.4" rx="3.4" fill="${CODE}"/><g fill="${c}"><circle cx="-3.3" cy=".4" r="1.4"/><circle cy="3.2" r="1.4"/><circle cx="3.3" cy="6" r="1.4"/></g><path d="M0 -3V-6.4" ${cut(CODE, 1.8)}/><path d="M0 -6Q-.6 -10 -5.4 -9.8Q-4.8 -6 0 -6Q.4 -9.4 5 -9.4Q4.6 -6 0 -6Z" fill="${CODE}" stroke="${CODE}" stroke-width=".8" stroke-linejoin="round"/>`,
   // a weight on a spring

@@ -130,6 +130,8 @@ export function knownKind(b: BlockState, q: Param, names: ReadonlyMap<string, Ac
     case "text_split": case "list_empty": return "list";
     case "actor_me": return "actor";
     case ACTION: return "action";
+    case "datetime_now": case "datetime_part": return "number";
+    case "datetime_format": case "la_zone": return "text";
     case "text_joinlist": case "op_join": case "op_format": case "op_substring": case "op_replace": case "op_recase": case "op_part": return "text";
     case "motion_x": case "motion_y": case "motion_direction": case "actor_x": case "list_length": case "dict_length":
     case "op_randomint": case "op_randomreal": case "op_length": case "op_find": case "op_count": return "number";
