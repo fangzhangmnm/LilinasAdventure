@@ -8,6 +8,7 @@ import { conditional } from "../experiments/outputs/conditional.mjs";
 import { declarations } from "../experiments/outputs/declarations.mjs";
 import { cloneCheck } from "../experiments/clone-check.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
+import { work as chaseWork } from "../experiments/lists/chase.mjs";
 import { work as dictionaryWork } from "../experiments/lists/dictionary.mjs";
 import { work as twoLists } from "../experiments/lists/work.mjs";
 import assert from "node:assert/strict";
@@ -2881,7 +2882,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const undo = async () => { await tap(page.locator("#undo")); await wait(); };
     const blocks = async () => (await saved()).sprites[0].scripts.blocks;
     const value = async (id) => (await saved()).variables.find((v) => v.id === id).value;
-    const reload = async () => { await page.reload(); await page.waitForSelector("#app:not([inert])"); await wait(); };
+    const reload = async () => { await page.reload({ timeout: 30_000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30_000 }); await wait(); };
     const actor = kind === "role", type = actor ? "control_ifrole" : "control_ifkey";
     const p = dictionaryWork(), [girl, slime] = p.sprites;
     girl.name = "编剧"; slime.name = "史莱姆";
@@ -2970,6 +2971,94 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   };
   both("dictionary", (touch) => checkBinding("dictionary", touch));
   both("role", (touch) => checkBinding("role", touch));
+
+  // GPT-6 (minor version and variant unknown) · Codex · 2027-01-01 ET · lists 6–8 and stage-blocks 14
+  both("chase", async (touch) => {
+    const u = await open({ width: 1500, height: 980 }, touch, touch ? "en-US" : "zh-CN");
+    const { page, hand, saved, tap, take, openText, errors } = u, how = touch ? "touch" : "mouse";
+    page.setDefaultTimeout(6500);
+    const wait = () => page.waitForTimeout(720);
+    const load = async (text) => {
+      await openText(text);
+      const sure = page.locator("dialog[open] .btn.danger");
+      if (await sure.count()) await tap(sure);
+      await wait();
+    };
+    const on = (s) => page.locator(".blocklySvg > .blocklyWorkspace " + s);
+    const at = (id, css) => on('[data-id="' + id + '"] > ' + css).first();
+    const plug = async (el) => { const r = await el.boundingBox(); return { x: r.x + 11, y: r.y + r.height / 2 }; };
+    const blocks = async () => [...walkBlocks((await saved()).sprites[0].scripts.blocks)];
+    const value = async (id) => (await saved()).variables.find((v) => v.id === id).value;
+    const button = async (id) => { await tap(page.locator("#" + id)); await wait(); };
+    const vars = touch ? "Vars" : "变量", p = chaseWork(), girl = p.sprites[0];
+    girl.scripts.blocks = [imports(430, "chase", "seven", "eight", "seen")];
+    await load(writeProject(p));
+    for (const [cat, type, y] of [[vars, "list_contains", 150], [vars, "list_position", 250], [vars, "list_insert", 350],
+      [touch ? "Control" : "控制", "control_ifposition", 460], [touch ? "Lifecycle" : "生命周期", "actor_x", 680]]) {
+      await take(cat, type, { x: 280, y }); await wait();
+      assert.ok((await blocks()).some((b) => b.type === type), type);
+    }
+    const fresh = (await blocks()).find((b) => b.type === "control_ifposition");
+    assert.match(await at(fresh.id, ".la-tile").textContent(), touch ? /position/ : /位置/);
+    await tap(at(fresh.id, ".la-sign")); await wait();
+    assert.match(await on(".control_ifposition").first().textContent(), touch ? /not\sfound/ : /没找到/);
+    await page.screenshot({ path: `tmp/chase-blocks-${how}.png` });
+    const write = (id, cell) => ({ id, type: "data_setcell", inputs: { CELL: { block: get(cell) },
+      VALUE: { shadow: { type: "la_text", fields: { TEXT: "?" } } } } });
+    const one = write("one", "seen"), two = write("two", "seven");
+    one.next = { block: two };
+    const find = { id: "find", type: fresh.type, extraState: { index: "found", default: true },
+      inputs: { LIST: { block: get("chase") }, VALUE: { block: { type: "la_number", fields: { NUM: 7 } } },
+        DO: { block: one }, ELSE: { block: write("miss", "seen") } } };
+    const who = get("eight"), x = { ...xOf(who), id: "property", x: 510, y: 360 };
+    p.variables[0].value = { items: [8, 7, 7] };
+    p.variables.find((v) => v.id === "eight").value = { actor: girl.id, of: girl.id };
+    girl.scripts.blocks.push({ x: 50, y: 50, type: "event_onstage", next: { block: find } }, x);
+    await load(writeProject(p));
+    for (const id of ["one", "two"]) {
+      await hand.drag(await plug(at("find", ".la-tile")), await plug(at(id, ".la_text"))); await wait();
+    }
+    const wires = async () => {
+      const branch = (await blocks()).find((b) => b.id === "find");
+      assert.equal(branch.inputs.ELSE.block.inputs.VALUE.block, undefined);
+      return [...walkBlocks([branch.inputs.DO.block])].filter((b) => b.type === "op_index").map((b) => b.extraState.index);
+    };
+    assert.deepEqual(await wires(), ["found", "found"]);
+    await hand.drag(await plug(at("one", ".op_index")), await plug(at("miss", ".la_text"))); await wait();
+    assert.deepEqual(await wires(), ["found"]);
+    await button("undo"); assert.deepEqual(await wires(), ["found", "found"]);
+    await button("redo"); assert.deepEqual(await wires(), ["found"]); await button("undo");
+    const check = async (type) => {
+      const q = (await blocks()).find((b) => b.id === x.id);
+      assert.equal(q.type, type); assert.equal(q.inputs.WHO.block.id, who.id);
+    };
+    await tap(at(x.id, ".la-swap"));
+    const items = page.locator(".blocklyDropDownDiv .blocklyMenuItem");
+    await items.first().waitFor(); assert.equal(await items.count(), 6);
+    await tap(items.filter({ hasText: touch ? /costume\sname/ : /造型名称/ })); await wait();
+    await check("actor_costumename");
+    await button("undo"); await check("actor_x"); await button("redo"); await check("actor_costumename");
+    await page.reload({ timeout: 30_000 }); await page.waitForSelector("#app:not([inert])", { timeout: 30_000 }); await wait();
+    await check("actor_costumename"); assert.deepEqual(await wires(), ["found", "found"]);
+    await button("flag");
+    assert.deepEqual([await value("seen"), await value("seven")], [1, 1]);
+
+    await load(writeProject(chaseWork()));
+    const [download] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    const text = await readFile(await download.path(), "utf8");
+    await writeFile(`tmp/chase-${how}.json`, text);
+    await load(text);
+    if (!touch) await writeFile("tmp/追击名单.html", (await exportPlay(u, "追击名单")).html);
+    await button("flag");
+    const press = async (key) => { await page.keyboard.press(key); await wait(); return value("seen"); };
+    for (const [key, expected] of [["4", "没找到"], ["1", 1], ["1", 1], ["3", 0], ["2", 2], ["3", 1], ["4", "30 / 60"],
+      ["5", "55 / 85"], ["7", "75 / 120"], ["8", "2 / 史莱姆 跳起"], ["6", "没找到"], ["9", 42], ["0", 0]]) {
+      assert.equal(await press(key), expected, key);
+      if (key === "5") await page.screenshot({ path: `tmp/chase-demo-${how}.png` });
+      if (key === "9") assert.equal(await on(".list_position.la-warned").count(), 1);
+    }
+    assert.deepEqual(errors, []);
+  });
 
   // ---- lists: put together by hand, then experiments/lists/work.mjs ----
   both("lists", async (touch) => {

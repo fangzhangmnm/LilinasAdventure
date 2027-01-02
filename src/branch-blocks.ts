@@ -13,7 +13,7 @@ import { Control } from "./controls.ts";
 import { type Outs, CHOOSE } from "./outputs.ts";
 import { type Source, drawOutputs, giveOutputs } from "./output-blocks.ts";
 import { quietly } from "./procedure-blocks.ts";
-import { type Branches, CASE, CASE_DO, ELSE, IF, IF_ITEM, IF_KEY, IF_ROLE, isBinding, SWITCH, headOf } from "./project.ts";
+import { type Branches, CASE, CASE_DO, ELSE, IF, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, SWITCH, headOf } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 
@@ -23,6 +23,7 @@ interface Kind { again: string; choice: string; typed: boolean; outputs?: true }
 const KINDS: Readonly<Record<string, Kind>> = {
   [IF_KEY]: { again: "", choice: "", typed: false },
   [IF_ROLE]: { again: "", choice: "", typed: false },
+  [IF_POSITION]: { again: "", choice: "", typed: false },
   [IF_ITEM]: { again: "", choice: "", typed: false },
   [IF]: { again: T.elseIf, choice: T.elseIf, typed: false },
   [SWITCH]: { again: T.switchCase, choice: T.addCase, typed: true },
@@ -65,7 +66,7 @@ function draw(b: Branching): void {
   }
   if (outputs) drawOutputs(b);
   if (!want.has(ELSE)) return;
-  const line = b.appendDummyInput(OTHERWISE).appendField(b.type === IF_ITEM || b.type === IF_KEY ? T.itemMissing : T.otherwise);
+  const line = b.appendDummyInput(OTHERWISE).appendField(isBinding(b.type) && b.type !== IF_ROLE ? T.itemMissing : T.otherwise);
   line.appendField(minus(() => ({ cases: [...casesOf(b.shape)] })));
   mouth(ELSE);
 }
@@ -121,9 +122,10 @@ export function registerBranchBlocks(): void {
   }, function (this: Lookup) {
     if (!this.isInFlyout) this.index = crypto.randomUUID();
     const role = this.type === IF_ROLE;
-    const tile = role ? this.getField("TARGET")! as Blockly.Field & Marked : new DummyField(T.thisItem, this.getColour());
+    const name = this.type === IF_POSITION ? T.foundPosition : T.thisItem;
+    const tile = role ? this.getField("TARGET")! as Blockly.Field & Marked : new DummyField(name, this.getColour());
     if (!role) this.getInput("FOUND")!.appendField(tile);
-    const label = () => role ? T.thisRole(actors.nameOf(String(this.getFieldValue("TARGET"))) ?? tile.getText()) : T.thisItem;
+    const label = () => role ? T.thisRole(actors.nameOf(String(this.getFieldValue("TARGET"))) ?? tile.getText()) : name;
     this.dummies = () => this.index ? [{ id: this.index, name: label(), tile, within: "DO", style: "control_dummy" }] : [];
     this.setDragStrategy(new TileDrag(this));
     begin(this);

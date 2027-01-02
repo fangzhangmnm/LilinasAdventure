@@ -3,7 +3,7 @@
 // become each other is in branch-swap.ts; their branches are added and taken away on the block itself.
 // A block goes by its type; where a menu on it says what it is, by that as well: "op_fn1:trunc".
 // created 2026-12-29 by Claude Code
-import { MATRIX_FN, MATRIX_FN_NAMES, PACE, PACES } from "./project.ts";
+import { ACTOR_READS, MATRIX_FN, MATRIX_FN_NAMES, PACE, PACES } from "./project.ts";
 import { ABREAST } from "./shelves.ts";
 
 /** The menu that says which one it is. */
@@ -18,6 +18,7 @@ const GROUPS: readonly (readonly string[])[] = [
   ["looks_speechway", "looks_portrait", "looks_speechcolour", "looks_newpage"],
   ["motion_turnright", "motion_turnleft"], ["motion_gototarget", "motion_goto"], ["motion_point", "motion_pointtowards", "motion_pointxy"],
   ["motion_changex", "motion_changey", "motion_setx", "motion_sety"], ["looks_changesize", "looks_setsize"], ["motion_x", "motion_y", "motion_direction", "looks_size"], ["motion_distance", "motion_distancexy"], ["sensing_offset", "sensing_offsetxy"],
+  ACTOR_READS, ["looks_costumenumber", "looks_costumename"],
   ["looks_show", "looks_hide"], ["looks_costume", "looks_nextcostume", "looks_costumeby"], ["picture_aslossy", "picture_aspng"],
   ["looks_changelook", "looks_setlook"],
   ["sensing_touching", "sensing_touchingcategory", "sensing_touchingxy"], ["camera_goto", "camera_gototarget"], ["camera_changezoom", "camera_setzoom", "camera_changeangle", "camera_setangle"], ["camera_changelook", "camera_setlook"], ["camera_x", "camera_y", "camera_zoom", "camera_angle"],

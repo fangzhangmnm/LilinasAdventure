@@ -12,7 +12,7 @@ import { editProcedure } from "./procedure-sheet.ts";
 import { DEFINITION, DO, MOUTH, type Param, type Procedure, RETURN, TAIL_CALL, isCall, isDeclaration, paramsOf, readProcedure } from "./procedures.ts";
 import type { Giver } from "./dummies.ts";
 import { outputsAbove, reaches } from "./output-blocks.ts";
-import { AXIS_NAME, type BlockState, FOR, FOREACH, IF_ROLE, isBinding, isBranching, isLoop, walkBlocks } from "./project.ts";
+import { AXIS_NAME, type BlockState, FOR, FOREACH, bindingKind, isBinding, isBranching, isLoop, walkBlocks } from "./project.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
 import { copier } from "./sum-blocks.ts";
@@ -68,7 +68,7 @@ function scopeOf(b: Block): { names: Param[]; under: Procedure | undefined } {
   for (let c = b.getSurroundParent(); c; c = c.getSurroundParent()) {
     if (c.type === DO) names.push(...paramsOf({ parts: (c as Do).parts ?? [] }));
     if (isBinding(c.type) && reaches(c, b, "DO")) {
-      for (const d of (c as Giver).dummies?.() ?? []) names.push({ param: d.id, name: d.name, kind: c.type === IF_ROLE ? "actor" : "value" });
+      for (const d of (c as Giver).dummies?.() ?? []) names.push({ param: d.id, name: d.name, kind: bindingKind(c.type) });
     }
     if (c.type === FOREACH) names.push({ param: (c as Block & { index: string }).index, name: String(c.getFieldValue("INDEX")), kind: "value" });
     if (c.type === FOR) names.push(...(c as Block & { axes: readonly string[] }).axes.map((param): Param => ({ param, name: String(c!.getFieldValue(AXIS_NAME + param)), kind: "value" })));

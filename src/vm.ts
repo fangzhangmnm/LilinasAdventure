@@ -63,7 +63,7 @@ import {
   type Bounds, type Camera, type CostumeMask, type Point, type Pose, type RotationStyle, type Size, STILL, USUAL_STAGE,
   type Ray, bounds, fromScreen, hit, overlaps, rayHit, seenBy, toScreen, touchesEdge, view, wrapDirection,
 } from "./geometry.ts";
-import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
+import { ANY_CATEGORY, AT, type Anchor, BIRTH_VALUE, BREAK, type BlockState, CELL, CONSTANT_BLOCK, GIVE, MET, type Message, type Project, FILL, FILLED, FOR, FOREACH, FROM, IF_ITEM, IF_KEY, IF_POSITION, IF_ROLE, isBinding, INDEX_AT, NO_PACE, habitOf, MOST_PLACES, RANDOM_TABLE, RAY, READ, RESHAPE, SEQUENCE, SIZE, STRIDE, SUMS, TABLE, TABULATE, TO, WITH, axesOf, inOrder, indicesOf, placeNamed, placesOfShape, shapeOfTable, takesIndices, type Sound, type SpriteKind, type SpriteState, type Variable, addInOrder, indexOf, isCellBlock, needsScene, sameName, SCOPE, CASE, CASE_DO, ELSE, SWITCH, type Branches, isBranching, SUBS, WHERE, linesOf } from "./project.ts";
 import { EMPHASES, type Emphasis, type Look, PLAIN, within } from "./looks.ts";
 import { type Keyword, PICK, isKey, keywordOf, keywordsOf, wordFor } from "./keywords.ts";
 import { type Asked, TOGETHER, hasNaN, isWhole, joined, manyOf, ranged, reshaped, withHabits } from "./many.ts";
@@ -1483,8 +1483,10 @@ export class Vm {
       case "control_waituntil":
         while (still() && !truth("COND")) yield;
         return;
-      case IF_ITEM: case IF_KEY: case IF_ROLE: {
-        const found = n.type === IF_ROLE ? this.matchRole(s, id, n, val) : this.lookup(s, id, n, val);
+      case IF_ITEM: case IF_POSITION: case IF_KEY: case IF_ROLE: {
+        const found = n.type === IF_ROLE ? this.matchRole(s, id, n, val)
+          : n.type === IF_POSITION ? this.firstPosition(s, id, n, (name) => this.input(t, id, name, true))
+          : this.lookup(s, id, n, val);
         if (found === null) return yield* this.inside(t, id, ELSE);
         return yield* this.inside(t, id, "DO", n.index ? [[n.index, found]] : undefined);
       }
@@ -1598,7 +1600,7 @@ export class Vm {
       }
       case "data_changecell": { const c = this.cell(t, id, n); if (c) this.write(s, id, c, this.reckon(s, id, (x, by) => x + by, [[c.declaration.name, c.value], [T.nthSlot(2), val("VALUE")]], undefined, manyOf("op_add"))); return; }
       case "dict_set": case "dict_delete": return this.changeDict(t, id, n);
-      case "list_add": case "list_replace": case "list_delete": return this.changeList(t, id, n);
+      case "list_add": case "list_insert": case "list_replace": case "list_delete": return this.changeList(t, id, n);
       case "list_removecurrent": {
         const item = t.program()?.nodes.get(n.inputs.ITEM ?? "");
         const issue = item?.type === "op_index" && item.index ? t.calls.at(-1)!.values.removeCurrent(item.index) : "outside";
@@ -1899,12 +1901,14 @@ export class Vm {
     if (!cell) return;
     const list = cell.value;
     if (!isList(list)) { this.warn(s, id, "list", T.warnCellNoList(cell.declaration.name, short(glance(list)))); return; }
-    const at = n.type === "list_add" ? list.items.length : this.placeIn(s, id, list, this.input(t, id, "INDEX"));
+    const insert = n.type === "list_insert";
+    if (insert && (!n.inputs.INDEX || !n.inputs.VALUE)) { this.warn(s, id, "lookup", T.warnInsertInput); return; }
+    const at = n.type === "list_add" ? list.items.length : this.placeIn(s, n.inputs.INDEX ?? id, list, this.input(t, id, "INDEX"), insert);
     const put = n.type === "list_delete" ? undefined : this.input(t, id, "VALUE", true);
     if (at === null) return;
     if (put !== undefined && isDict(put)) { this.warn(s, id, "nested", T.warnCollectionItem); return; }
     if (put !== undefined && isList(put)) { this.warn(s, id, "nested", T.warnListInList); return; }
-    this.cells.splice(cell, list, at, n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
+    this.cells.splice(cell, list, at, insert || n.type === "list_add" ? 0 : 1, put === undefined ? [] : [put]);
   }
   private dictionary(s: VmSprite, id: string, got: Value): DictValue {
     if (isDict(got)) return got;
@@ -1935,6 +1939,20 @@ export class Vm {
     const instance = this.whoIs(who);
     return instance && instance.id === n.fields.TARGET ? who : null;
   }
+  /** Like =, read each side once, even when the list is empty. A missing value is distinct from position zero. */
+  private firstPosition(s: VmSprite, id: string, n: Node, val: (name: string) => Value): number | null {
+    if (!n.inputs.LIST || !n.inputs.VALUE) { this.warn(s, id, "lookup", T.warnSearchInput); throw NO_ANSWER; }
+    const list = val("LIST"), target = val("VALUE");
+    if (!isList(list)) {
+      this.warn(s, n.inputs.LIST, "list", T.warnNoList(short(glance(list))));
+      throw NO_ANSWER;
+    }
+    const at = list.items.findIndex((item) => isEqual(item, target));
+    if (at >= 0) return at;
+    if (n.type !== "list_position") return null;
+    this.warn(s, id, "missing", T.warnNotInList(short(glance(target))));
+    throw NO_ANSWER;
+  }
   /** A valid miss returns null only for a branch. Invalid inputs have no result in either form. */
   private lookup(s: VmSprite, id: string, n: Node, val: (name: string) => Value): Value | null {
     if (n.type === IF_KEY || n.type === "dict_item") {
@@ -1962,11 +1980,11 @@ export class Vm {
     this.warn(s, id, "index", T.warnItem(short(glance(given)), list.items.length));
     throw NO_ANSWER;
   }
-  /** Which one is meant; null, and that is said: there is none. */
-  private placeIn(s: VmSprite, id: string, { items }: ListValue, given: Value): number | null {
+  /** Only insertion can name the position just after the last item. */
+  private placeIn(s: VmSprite, id: string, { items }: ListValue, given: Value, insert: boolean): number | null {
     const at = readNumber(given);
-    if (at !== null && Number.isInteger(at) && at >= 0 && at < items.length) return at;
-    this.warn(s, id, "index", T.warnItem(short(glance(given)), items.length));
+    if (at !== null && Number.isInteger(at) && at >= 0 && (insert ? at <= items.length : at < items.length)) return at;
+    this.warn(s, id, "index", (insert ? T.warnInsertAt : T.warnItem)(short(glance(given)), items.length));
     return null;
   }
   /** The list that a block is to do something with. Null, and that is said: it is none. */
@@ -2079,7 +2097,14 @@ export class Vm {
       case "actor_isclone": return s.clone;
       case "actor_me": return reference(s);
       case CAN: return n.inputs[WHO] !== undefined && typeof this.receiver(val(WHO), n.ref) !== "string";
-      case "actor_x": { const who = val("WHO"); return n.inputs.WHO ? this.whom(s, id, who)?.x ?? NaN : NaN; }
+      case "actor_x": case "actor_y": case "actor_direction": case "actor_size": case "actor_costumenumber": case "actor_costumename": {
+        const target = val("WHO"), who = n.inputs.WHO && this.whom(s, n.inputs.WHO, target);
+        if (!who) {
+          if (n.type === "actor_costumename") throw NO_ANSWER;
+          return NaN;
+        }
+        return this.attribute(s, id, who, n.type);
+      }
       case "dict_empty": return { pairs: [] };
       case "dict_length": {
         if (!n.inputs.DICT) { this.warn(s, id, "dict", T.warnDictRequired); throw NO_ANSWER; }
@@ -2088,15 +2113,15 @@ export class Vm {
       case "list_empty": return { items: [] };
       case "text_split": { const by = textOf(val("BY")), text = textOf(val("TEXT")); return { items: by === "" ? [...text] : text.split(by) }; }
       case "text_joinlist": { const list = this.listIn(s, id, n, val), by = textOf(val("BY")); return list ? list.items.map(textOf).join(by) : ""; }
+      case "list_position": return this.firstPosition(s, id, n, either)!;
+      case "list_contains": return this.firstPosition(s, id, n, either) !== null;
       case "list_length": return this.listIn(s, id, n, val)?.items.length ?? NaN;
       case "dict_item": case "list_item": return this.lookup(s, id, n, val)!;
-      case "motion_x": return s.x;
-      case "motion_y": return s.y;
-      case "motion_direction": return s.direction;
+      case "motion_x": case "motion_y": case "motion_direction": case "looks_size": case "looks_costumenumber": case "looks_costumename":
+        return this.attribute(s, id, s, n.type);
       case "motion_distance": return this.apart(s, this.whereIs(s, id, n))[habitOf(n.type, READ, n.fields) as keyof Apart];
       case "motion_distancexy": return this.apart(s, { x: number("X"), y: number("Y") })[habitOf(n.type, READ, n.fields) as keyof Apart];
       case RAY: { const { hit, reach, to } = this.ray(s, id, n, number); return { hit, distance: reach, x: to.x, y: to.y }[habitOf(n.type, MET, n.fields) as "hit" | "distance" | "x" | "y"]; }
-      case "looks_size": return s.size;
       case "la_note": return Number(n.fields.NOTE);
       case "control_tempo": return this.beat.tempo;
       case "control_beat": return this.beat.line(1) + 1;
@@ -2115,7 +2140,6 @@ export class Vm {
       }
       case "picture_pixels": { const p = this.picture(s, id, val("PICTURE")); return p ? pixelsOf(p.dots!, n.fields.AS === "gray") : NaN; }
       case "picture_size": { const p = this.picture(s, id, val("PICTURE")); return p ? p.dots![n.fields.SIDE === "height" ? "height" : "width"] : NaN; }
-      case "looks_costumenumber": return s.costumeIds.indexOf(s.costumeId) + 1;
       case "sensing_touchingcategory": if (!this.original(n.fields.TARGET)) this.nobody(s, id); return this.touchingCategory(s, n.fields.TARGET, n.fields.MINE, n.fields.THEIRS);
       case "sensing_touching": if (!this.original(n.fields.TARGET) && n.fields.TARGET !== MENU.edge && n.fields.TARGET !== MENU.mouse) this.nobody(s, id); return this.touching(s, n.fields.TARGET);
       case "sensing_touchingxy": return s.visible && this.inPlay(s) && hit(s, this.mask(s), number("X"), number("Y"));
@@ -2449,6 +2473,23 @@ export class Vm {
     if (kind === "text") this.warn(s, id, "condition", T.warnCondition(short(value), holds));
     else if (kind !== "number" && kind !== "boolean") this.warn(s, id, "condition", T.warnManyCondition(short(glance(v))));
     return holds;
+  }
+  /** A sprite reports the same state to itself and to anyone holding its number. */
+  private attribute(s: VmSprite, id: string, who: VmSprite, type: string): number | string {
+    switch (type) {
+      case "motion_x": case "actor_x": return who.x;
+      case "motion_y": case "actor_y": return who.y;
+      case "motion_direction": case "actor_direction": return who.direction;
+      case "looks_size": case "actor_size": return who.size;
+      case "looks_costumenumber": case "actor_costumenumber": return who.costumeIds.indexOf(who.costumeId) + 1;
+      case "looks_costumename": case "actor_costumename": {
+        const costume = this.costumes.find((c) => c.id === who.costumeId);
+        if (costume) return costume.name;
+        this.nobody(s, id);
+        throw NO_ANSWER;
+      }
+      default: throw new Error(type);
+    }
   }
   /** The sprite that a block is to read something of. When there is none it is said, and there is no answer. */
   private whom(s: VmSprite, id: string, v: Value): VmSprite | undefined {

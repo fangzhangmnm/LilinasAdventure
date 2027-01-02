@@ -20,7 +20,7 @@ import { Sign } from "./made-tables.ts";
 import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, PARAM_BLOCK, type CommandOptions, type Param, type Part, type Procedure, RECEIVE, RETURN, TAIL_CALL, TELL, TRUTH, WHICH, WHO, WITH, byOrder, calledBy, editorFor, editorKind, fieldsOf, hasCallRow, isCall, isDeclaration, isDirected, isKeyword, isParam, isUse, paramsOf, portProblem, readDo, readProcedure, recipient, shadowFor, titleOf, withsOf } from "./procedures.ts";
 import { knownKind, knownNames } from "./procedure-links.ts";
 import { editProcedure, newProcedure } from "./procedure-sheet.ts";
-import { IF_ROLE, type BlockState, ELSE, type SpriteState, nameOf, walkBlocks } from "./project.ts";
+import { isBinding, type BlockState, ELSE, type SpriteState, nameOf, walkBlocks } from "./project.ts";
 import { WITH_OWN } from "./shelves.ts";
 import { setAside } from "./source-field.ts";
 import { T } from "./strings.ts";
@@ -381,7 +381,7 @@ export function fitsPort(a: Blockly.Connection, b: Blockly.Connection): boolean 
   if (!q || q.kind === "value") return true;
   const state = (c: Blockly.Block): BlockState => ({ type: c.type, id: c.id, extraState: c.saveExtraState?.(), fields: { NUM: c.getFieldValue("NUM"), TEXT: c.getFieldValue("TEXT") } });
   const names = (src as Piece).dummyId ? knownNames(dest.workspace.getAllBlocks(false).filter((b) =>
-    !b.isInsertionMarker() && (isDeclaration(b.type) || b.type === DO || hasCallRow(b.type) || b.type === IF_ROLE || "outs" in b)).map(state), commands) : new Map();
+    !b.isInsertionMarker() && (isDeclaration(b.type) || b.type === DO || hasCallRow(b.type) || isBinding(b.type) || "outs" in b)).map(state), commands) : new Map();
   const kind = knownKind(state(src), q, names);
   const problem = kind && portProblem(p, q, kind);
   if (problem) { toast(problem); return false; }
