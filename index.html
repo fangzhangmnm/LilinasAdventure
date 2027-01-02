@@ -111,13 +111,18 @@
           <button class="tool" id="big" data-title="enlargeStage"><svg><use href="#maximize-viewport" /></svg><small data-text="enlarge"></small></button>
         </div>
         <div id="stagebox">
-          <div id="screen"><canvas id="stage"></canvas><output id="where"></output>
+          <div id="stage-tools">
+            <div id="tabs" role="group" data-title="viewStage">
+              <button data-value="editor" data-text="stageEditor" data-title="placeHelp"></button>
+              <button data-value="game" data-text="stageGame" data-title="playHelp"></button>
+            </div>
             <div id="zoom" role="group" data-title="zoom"><button id="zoom-out" data-title="zoomOut">－</button><output id="zoom-now"></output><button id="zoom-in" data-title="zoomIn">＋</button></div>
           </div>
+          <div id="screen"><canvas id="stage"></canvas><output id="where"></output></div>
         </div>
         <div id="cast">
           <div id="scenes" role="group" data-title="scenes"></div>
-          <div id="folder"><header><button id="bin" data-title="bin"><svg><use href="#trash-can" /></svg></button><b id="box-name"></b><button id="flag-scene"><img src="./assets/flag.svg" alt="" /><span></span></button></header><div id="sprites"></div></div>
+          <div id="folder"><header><button id="bin" data-title="bin"><svg><use href="#trash-can" /></svg></button><b id="box-name"></b><button id="locate" disabled><span data-text="locate"></span><b id="locate-who"></b></button><button id="flag-scene"><img src="./assets/flag.svg" alt="" /><span></span></button></header><div id="sprites"></div></div>
         </div>
         <div id="pad" data-title="keys">
           <button data-key="space" class="space" data-text="menu.space"></button>
@@ -132,6 +137,6 @@
     </main>
     </div>
     <div id="toast" role="status"></div>
-    <script type="module" src="./dist/lilinas-adventure-24e590db6dc7.mjs"></script>
+    <script type="module" src="./dist/lilinas-adventure-8e67dc75c1d8.mjs"></script>
   </body>
 </html>

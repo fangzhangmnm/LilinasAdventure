@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { can, editorState, setPage, setPlayed, setScene, setScriptsSize, setStageMode, setStageSize, setStageView } from "../src/editor-state.ts";
+import { can, editorState, setPage, setScene, setScriptsSize, setStageSize, setStageView } from "../src/editor-state.ts";
 
 const classes = new Set();
 globalThis.document = { body: { classList: { toggle: (name, on) => void (on ? classes.add(name) : classes.delete(name)) } } };
@@ -21,7 +21,7 @@ test("what may be done in the editor, in the game, and in the enlarged game", ()
   assert.deepEqual(may(), ["playPointer", "leaveLargeStage"]);
 });
 
-test("only the game is enlarged, and it stays the game when it is small again", () => {
+test("flag and stop explicitly choose the next intent even when enlarged", () => {
   setStageView("editor"); setStageSize("small"); is("editor", "small", "editing");
   setStageSize("large"); is("game", "large", "play");
   setStageView("game"); is("game", "large", "play"); // the green flag
@@ -40,14 +40,11 @@ test("the scripts over the whole page: one more class, and the same may be done"
   setScriptsSize("small"); assert.deepEqual([...classes], on);
 });
 
-test("as in Scratch: one stage, where sprites are dragged while it is played; a scene that is not played is put together", () => {
-  setScene(""); setStageView("editor"); setStageMode("together"); is("editor", "small", "editing");
-  assert.equal(setPlayed(true), true); is("game", "small"); assert.equal(setPlayed(true), false, "nothing changed");
-  assert.deepEqual(may(), ["playPointer", "dragSprite", "pickSprite", "findBlocks", "blockKeys"]);
-  setStageView("game"); setStageView("editor"); is("game", "small"); // neither view is asked for
-  setStageSize("large"); is("game", "large", "play"); assert.deepEqual(may(), ["playPointer", "leaveLargeStage"]);
-  setStageSize("small"); is("game", "small"); assert.equal(setPlayed(false), true); is("editor", "small", "editing");
-  setStageView("game"); setStageMode("apart"); setPlayed(true); is("editor", "small", "editing");
+test("enlarging borrows the pointer and leaves the original intent intact", () => {
+  setScene(""); setStageView("editor"); setStageSize("large"); is("game", "large", "play");
+  setStageSize("small"); is("editor", "small", "editing");
+  setStageView("game"); setStageSize("large"); setStageSize("small"); is("game", "small");
+  setStageView("editor");
 });
 
 test("another page over the scripts: their keys are off, and the stage is as it was", () => {

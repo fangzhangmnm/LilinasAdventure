@@ -78,7 +78,7 @@ import { ACTION, ARG, CALL, CALL_ACTION, CAN, DEFINITION, DO, MOUTH, type Comman
 import { T } from "./strings.ts";
 import { fill, readTemplate } from "./template.ts";
 import { Beat, TEMPI, USUAL_TEMPO } from "./beat.ts";
-import { type Go, type Out, type Parameter, SYSTEMS, TIMED, TIMED_BLOCK, isSystem, isTimed, normal } from "./timed.ts";
+import { type Go, type Out, type Parameter, STOPWATCH, SYSTEMS, TIMED, TIMED_BLOCK, isSystem, isTimed, normal } from "./timed.ts";
 import { Holders } from "./holders.ts";
 import { CallValues, ValueHolds } from "./value-holds.ts";
 import { type Cell, type CellReader, VariableCells } from "./variable-cells.ts";
@@ -101,7 +101,7 @@ const PATIENCE = 1000, LOOKS = 16;
 /** So many calls inside calls are a block that never stops calling itself. The script ends there, before the memory does. */
 const MAX_CALLS = 100_000;
 /** Of a camera, in percent. */
-const MIN_ZOOM = 1, MAX_ZOOM = 10000;
+export const MIN_ZOOM = 1, MAX_ZOOM = 10000;
 export const MIN_SIZE = 5;
 /** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
 export const MAX_SIZE = 100000;
@@ -494,6 +494,8 @@ export class Vm {
   /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
       Told every time it happens: what was told before is not kept here. */
   onDiagnostic: (d: Diagnostic) => void = () => {};
+  /** A switch can start the new scene's scripts before the page sees another frame. */
+  onSceneSwitch: () => void = () => {};
   /** At the end of every frame, before what was pressed in it is forgotten. */
   onTick: () => void = () => {};
   /** A costume as a picture by itself; null: there is no such costume. The costumes are not here. */
@@ -752,6 +754,7 @@ export class Vm {
   }
   /** This scene, and no other. It comes on before the others go off, so that there is no frame without any. */
   private playOnly(scene: VmSprite): void {
+    this.onSceneSwitch();
     this.bringOn(scene);
     for (const s of this.sprites.filter((q) => q.kind === "scene" && q !== scene && q.onStage)) this.takeOff(s);
   }
@@ -803,7 +806,7 @@ export class Vm {
   keyUp(key: string): void { this.held.delete(key); }
   releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
   mouseDown(): void { this.mouse.down = true; this.clicked = true; }
-  mouseUp(): void { this.mouse.down = false; }
+  mouseUp(cancel = false): void { this.mouse.down = false; if (cancel) this.clicked = false; }
   waitsForPress(s: VmSprite): boolean { return s.bubble !== null && s.bursts === s.bubble; }
   /** A press on what it says. Whether that was waited for; when it was not, the press is for what is behind it. */
   clickBubble(s: VmSprite): boolean {
@@ -889,6 +892,13 @@ export class Vm {
   report(spriteId: string, block: BlockState, asked: VmSprite = this.sprite(spriteId)): Value | null {
     const program = flatten([block]);
     return this.probe(asked, program, program.tops[0]!);
+  }
+
+  /** Trying a value in the editor must not start or reset the script's clocks, even inside another expression. */
+  preview(s: VmSprite, block: BlockState): Value | null {
+    const kept = s.memory;
+    s.memory = new Map(kept);
+    try { return this.report(s.id, block, s); } finally { s.memory = kept; }
   }
 
   /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
@@ -1518,6 +1528,12 @@ export class Vm {
         this.remove(s);
         yield; // never resumed
         return;
+      case "control_stopscripts": {
+        const tree = n.fields.WHO === "tree";
+        this.stopFor((q) => q === s || (tree && (s.kind === "app" || (s.kind === "scene" && q.parent === s))));
+        yield; // the executing guest has to unwind before its caller can resume
+        return;
+      }
       case "control_stop":
         if (n.fields.WHAT === "all") this.stopAll();
         else this.missing(t.calls.at(-1)!, id);
@@ -2016,8 +2032,15 @@ export class Vm {
   private target(s: VmSprite, blockId: string, what: unknown): { x: number; y: number } | null {
     if (what === MENU.mouse) return this.pointerOf(s);
     if (what === MENU.random) { // on the screen
-      const x = (this.draws.next() - 0.5) * this.stage.width, y = (this.draws.next() - 0.5) * this.stage.height, p = fromScreen(this.cameraFor(s), { x, y });
-      return { x: Math.round(p.x), y: Math.round(p.y) };
+      // Sample in camera space. Rounding world coordinates can move a corner outside a turned or zoomed view.
+      const c = this.cameraFor(s), { width, height } = this.stage;
+      const x = (this.draws.next() - 0.5) * width, y = (this.draws.next() - 0.5) * height;
+      const p = fromScreen(c, { x, y }), check = toScreen(c, p);
+      if (Math.abs(check.x) <= width / 2 && Math.abs(check.y) <= height / 2) return p;
+      // A draw on the boundary can round outwards even without integer rounding. Allow for precision lost adding the camera offset.
+      const slack = 8 * Number.EPSILON * Math.max(width, height, Math.max(Math.abs(c.x), Math.abs(c.y)) * (c.zoom / 100));
+      const k = Math.max(0, 1 - 2 * slack / Math.min(width, height));
+      return fromScreen(c, { x: x * k, y: y * k });
     }
     const o = this.original(what);
     if (o && !this.together(o, s)) { this.warn(s, blockId, "elsewhere", T.warnElsewhere); return null; }
@@ -2296,6 +2319,7 @@ export class Vm {
         if (v === undefined) this.warn(s, id, "outside", T.warnParamOutside);
         return v ?? 0;
       }
+      case "control_stopwatch": return this.remembered(s, id, n, n.type, STOPWATCH, val) ?? NaN;
       case TIMED_BLOCK: {
         const fn = String(n.fields.FN);
         if (!isTimed(fn)) throw new Error(`no function ${fn}`);

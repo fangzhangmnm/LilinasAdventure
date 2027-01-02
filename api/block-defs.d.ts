@@ -7,6 +7,7 @@ export declare const menus: {
     fn3: (held: string) => [string, string][];
     curves: (held: string) => [string, string][];
     timed: (held: string) => [string, string][];
+    descendants: () => [string, string][];
     nothing: () => [string, string][];
     sprites: () => [string, string][];
     /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */

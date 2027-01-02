@@ -185,3 +185,15 @@ test("the file rejects mixed declarations, missing IDs, extra sockets and an inv
     assert.throws(() => parseProject(JSON.stringify(p)), /command|declaration|socket|broken output/);
   }
 });
+
+test("a recursive command can stop its own instance from inside a handed action without cutting its caller", () => {
+  const p = pair(), [a, other] = p.sprites;
+  a.scripts.blocks = [flag(spawn(other.id, "seven", 7), send(piece("seven"), 2), move(5))];
+  other.scripts.blocks = [hat(when(b("op_gt", { A: param("h"), B: 0 }),
+    send(me(), b("op_subtract", { A: param("h"), B: 1 }))), wait(), press(action("stop"), 8), move(900)),
+    define("stop", [word("停"), gap("n", "数", "number")], up(param("n")), b("control_stopscripts", {}, { WHO: "self" }))];
+  const { vm, maker, clones: [seven], warnings } = play(p);
+  run(vm, 5);
+  assert.deepEqual([vm.running, maker.x, seven.x, seven.y, vm.has(seven)], [false, 5, 7, -64, true]);
+  assert.deepEqual(warnings, [], "a command with no reply has no answer to lose");
+});

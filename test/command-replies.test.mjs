@@ -154,7 +154,7 @@ test("a wait in the private implementation cannot strand a command when that imp
 });
 
 test("false is an answer. A missed condition, lost hat, bad field or departing clone on the second round cannot remove a second entry", () => {
-  for (const how of ["try", "is", "hat", "type", "off"]) {
+  for (const how of ["try", "is", "hat", "type", "off", "halt"]) {
     const { p, a, z, id } = pair({ list: { items: [1, 2] }, ok: true });
     const site = tell("step", piece("s")), value = () => read(site, "exit");
     if (how === "try" || how === "is") {
@@ -166,7 +166,7 @@ test("false is an answer. A missed condition, lost hat, bad field or departing c
     }
     const end = answer("step", { exit: eq(1, 2) });
     const step = reply("step", [word("推进一帧")], [gap("exit", "是否退出本表", "boolean")],
-      ...(how === "off" ? [when(eq(x(), 8), b("control_deleteclone")), move(1)] : []), end);
+      ...(["off", "halt"].includes(how) ? [when(eq(x(), 8), how === "off" ? b("control_deleteclone") : b("control_stopscripts", {}, { WHO: "self" })), move(1)] : []), end);
     z.push(step);
     const each = b("control_foreach", { LIST: get("list"), DO: stack(site, set("ok", value()),
       when(b("op_not", { A: value() }), b("list_removecurrent", { ITEM: piece("i") })), wait()) },

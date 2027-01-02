@@ -15,6 +15,12 @@ export type Go<O extends Out = number | boolean> = (was: Memory | null, x: reado
 };
 /** Those of one field stand in one menu. */
 export declare const FIELDS: readonly ["control", "filter", "memory", "source"];
+/** Game seconds, with the rounding remainder carried into the next step so one second is reached on frame 30 or 60. */
+export declare const STOPWATCH: {
+    field: "filter" | "control" | "memory" | "source";
+    go: Go<number | boolean>;
+    inputs: Parameter[];
+};
 /** Normally distributed, around 0 with a spread of 1. */
 export declare const normal: (chance: () => number) => number;
 /** The names, and those of the inputs, are written in files. */

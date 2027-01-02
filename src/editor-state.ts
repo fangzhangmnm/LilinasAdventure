@@ -6,8 +6,6 @@
 export type StageView = "editor" | "game";
 /** Beside the scripts, or enlarged over them. */
 export type StageSize = "small" | "large";
-/** apart: putting things in place and playing are two views of the stage. together: as in Scratch there is one, and a sprite can be dragged while the game runs. */
-export type StageMode = "apart" | "together";
 /** What of the one who is open is over there: the scripts, how it looks (of the director: the project), or its sounds. */
 export type Page = "scripts" | "looks" | "sounds";
 export interface EditorState {
@@ -25,9 +23,9 @@ export type EditorAction =
   | "playPointer"
   /** Drag a sprite on the stage to put it somewhere. */
   | "dragSprite"
-  /** Let go of a sprite on the stage, and the scripts shown become its own. Where the pointer is the game's as well, only one that was dragged. */
+  /** Let go of a sprite on the stage, and the scripts shown become its own. */
   | "pickSprite"
-  /** Move and zoom what the stage shows, without touching the project's camera. */
+  /** Move or zoom the current scene’s camera. */
   | "moveEye"
   /** Tab opens the window that finds a block by its name. */
   | "findBlocks"
@@ -36,22 +34,21 @@ export type EditorAction =
   /** Esc makes the stage small again. */
   | "leaveLargeStage";
 
-type Standing = "editor" | "game" | "both" | "large";
+type Standing = "editor" | "game" | "large";
 const MAY: Readonly<Record<EditorAction, Readonly<Record<Standing, boolean>>>> = {
-  playPointer: { editor: false, game: true, both: true, large: true },
-  dragSprite: { editor: true, game: false, both: true, large: false },
-  pickSprite: { editor: true, game: false, both: true, large: false },
-  moveEye: { editor: true, game: false, both: false, large: false },
-  findBlocks: { editor: true, game: true, both: true, large: false },
-  blockKeys: { editor: true, game: true, both: true, large: false },
-  leaveLargeStage: { editor: false, game: false, both: false, large: true },
+  playPointer: { editor: false, game: true, large: true },
+  dragSprite: { editor: true, game: false, large: false },
+  pickSprite: { editor: true, game: false, large: false },
+  moveEye: { editor: true, game: false, large: false },
+  findBlocks: { editor: true, game: true, large: false },
+  blockKeys: { editor: true, game: true, large: false },
+  leaveLargeStage: { editor: false, game: false, large: true },
 };
 /** These are about the scripts, and only while they are there to be seen. */
 const ON_SCRIPTS: readonly EditorAction[] = ["findBlocks", "blockKeys"];
 
-let view: StageView = "editor", large = false, mode: StageMode = "apart", played = false, scene = "", scriptsLarge = false, page: Page = "scripts";
-/** together: what the player sees, as long as the scene whose box is open is played; one that is not is put together meanwhile. */
-const standing = (): Standing => (large ? "large" : mode === "apart" ? view : played ? "both" : "editor");
+let view: StageView = "editor", large = false, scene = "", scriptsLarge = false, page: Page = "scripts";
+const standing = (): Standing => large ? "large" : view;
 function stand(): void {
   document.body.classList.toggle("play", standing() === "large");
   document.body.classList.toggle("editing", standing() === "editor");
@@ -64,9 +61,5 @@ export function setPage(next: Page): void { page = next; }
 export function setScriptsSize(size: StageSize): void { scriptsLarge = size === "large"; document.body.classList.toggle("scripts", scriptsLarge); }
 /** The game keeps its size; the editor is always small. */
 export function setStageView(next: StageView): void { view = next; if (next === "editor") large = false; stand(); }
-/** Enlarged it is the game, and it still is once it is small again. */
-export function setStageSize(size: StageSize): void { large = size === "large"; if (large) view = "game"; stand(); }
-/** With two views again it is where things are put in place. */
-export function setStageMode(next: StageMode): void { if (next !== mode) view = "editor"; mode = next; stand(); }
-/** Whether the scene whose box is open is played. Returns whether the stage is another one by that. */
-export function setPlayed(on: boolean): boolean { const was = standing(); played = on; stand(); return standing() !== was; }
+/** Enlarging temporarily gives the pointer to the game. */
+export function setStageSize(size: StageSize): void { large = size === "large"; stand(); }

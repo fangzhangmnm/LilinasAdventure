@@ -2,7 +2,7 @@ import { type Port } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { type Inputs, type News, type Orders, type Read, type Showing, type Standing } from "./game-talk.ts";
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
-import type { CostumeMask, Point } from "./geometry.ts";
+import { type CostumeMask, type Point } from "./geometry.ts";
 import { type Microbit } from "./microbit.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable } from "./project.ts";
 import { type PictureValue, type Value } from "./values.ts";
@@ -29,7 +29,7 @@ export interface Round {
     /** What Showing.reads asks for, one for each frame of the game. */
     rows: Read[];
 }
-export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "boxed" | "slow" | "picture">> {
+export interface RuntimeHooks extends Partial<Pick<News, "picked" | "framed" | "centred" | "moved" | "boxed" | "slow" | "picture">> {
     /** They are keys on the screen, each named in its data-key. */
     buttons?: Iterable<HTMLElement>;
     /** Somebody is at something else than the game just now: neither keys nor gamepads are for it. */
@@ -51,7 +51,7 @@ export interface Runtime {
     start: () => void;
     /** What the game is to do. It does so when it comes to it; how things stand then is in `now` and in the project. */
     readonly order: Orders;
-    readonly input: Pick<Inputs, "goOn" | "film" | "taken" | "filmEnd">;
+    readonly input: Pick<Inputs, "keyDown" | "keyUp" | "goOn" | "film" | "taken" | "filmEnd">;
     /** The micro:bit is like this now; null: it is not there. While the person is at something else the game does not hear of it; then it hears how it is by then. */
     microbit: (now: Microbit | null) => void;
     /** As it was said last. */
@@ -67,11 +67,11 @@ export interface Runtime {
     /** The size of the canvas on the page may have changed. */
     resize: () => void;
     /** Where in the world that place on the page is; null: it is not on the stage. */
-    at: (client: Point) => Point | null;
+    at: (client: Point, screen?: boolean) => Point | null;
     /** Where on the page that place in the world is, on the stage or past its edge. */
     onPage: (p: Point) => Point;
     /** CSS pixels for one unit of the world. */
-    unit: () => number;
+    unit: (screen?: boolean) => number;
 }
 export declare const loadSound: (s: Sound) => Promise<AudioBuffer | null>;
 /** Throws when a picture cannot be read. */

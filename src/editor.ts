@@ -90,6 +90,8 @@ export interface Editor {
   setPlaces: (list: PlaceList) => void;
   /** Find a block by typing. */
   find: () => void;
+  /** Keep a placement on the same undo stack as the open scripts. */
+  placed: (apply: (forward: boolean) => void) => void;
   undo: () => void;
   redo: () => void;
   resize: () => void;
@@ -210,7 +212,14 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     setTimeout(report, ms);
   }
 
+  class Placement extends Blockly.Events.Abstract {
+    override type = "stage_placement";
+    override isBlank = false;
+    constructor(private apply: (forward: boolean) => void) { super(); this.workspaceId = ws.id; }
+    override run(forward: boolean): void { this.apply(forward); }
+  }
   ws.addChangeListener((e) => {
+    if (e instanceof Placement) return;
     if (e.type === Blockly.Events.CLICK) {
       const { blockId, targetType } = e as Blockly.Events.Click;
       const block = targetType === "block" && blockId ? ws.getBlockById(blockId) : null;
@@ -350,6 +359,7 @@ export function createEditor(host: HTMLElement, hooks: EditorHooks): Editor {
     setView: (view) => { resizeWithPalette(ws); setLook(lookOf(view), ws); },
     setPlaces,
     find: () => finder.open(),
+    placed: (apply) => Blockly.Events.fire(new Placement(apply)),
     undo: () => ws.undo(false),
     redo: () => ws.undo(true),
     resize: () => resizeWithPalette(ws),

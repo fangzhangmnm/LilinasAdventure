@@ -22,8 +22,7 @@ export interface View {
   variables: "hidden" | "shown";
   /** The same for the messages that were sent. */
   messages: "hidden" | "shown";
-  /** How playing and putting things in place go together: StageMode in editor-state.ts. */
-  mode: "apart" | "together";
+
   /** How wide the palette is, in CSS pixels; null: as usual. Set at its edge and not in the window. */
   palette: number | null;
   /** The same place whosever scripts are open. null: at the top. Set by scrolling it and not in the window. */
@@ -36,7 +35,7 @@ export interface View {
   above: number | null;
 }
 export const INDENTS: readonly number[] = [1, 1.5, 2];
-export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", science: "textbook", stage: "left", variables: "hidden", messages: "hidden", mode: "apart", palette: null, shelf: null, unfolded: [], beside: null, above: null };
+export const USUAL_VIEW: Readonly<Omit<View, "language">> = { blocks: "python", indent: 1, vendors: "shown", science: "textbook", stage: "left", variables: "hidden", messages: "hidden", palette: null, shelf: null, unfolded: [], beside: null, above: null };
 
 /** Until somebody chooses: that of the browser. Without a page (the tests) it is Chinese. */
 export const usualLanguage = (): Language => (typeof document === "undefined" || navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
@@ -59,7 +58,7 @@ export function parseView(text: string | null): View {
     stage: v?.stage === "left" || v?.stage === "right" ? v.stage : USUAL_VIEW.stage,
     variables: v?.variables === "hidden" || v?.variables === "shown" ? v.variables : USUAL_VIEW.variables,
     messages: v?.messages === "hidden" || v?.messages === "shown" ? v.messages : USUAL_VIEW.messages,
-    mode: v?.mode === "apart" || v?.mode === "together" ? v.mode : USUAL_VIEW.mode,
+
     palette: typeof v?.palette === "number" && v.palette > 0 ? v.palette : USUAL_VIEW.palette,
     shelf: placeIn(v?.shelf),
     unfolded: Array.isArray(v?.unfolded) ? v.unfolded.filter((k): k is string => typeof k === "string") : USUAL_VIEW.unfolded,

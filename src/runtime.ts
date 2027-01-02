@@ -10,13 +10,13 @@ import { type Port, answer, caller } from "./calls.ts";
 import type { Diagnostic } from "./diagnostics.ts";
 import { type Field, type Inputs, type News, type Orders, type Parts, type Read, type Showing, type Spot, type Standing, type Touch, received } from "./game-talk.ts";
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
-import type { CostumeMask, Point } from "./geometry.ts";
+import { type CostumeMask, type Point, STILL, fromScreen } from "./geometry.ts";
 import { keyName, scrolls } from "./keys.ts";
 import { type Microbit, same } from "./microbit.ts";
 import { type PadState, readPads, rumblePads } from "./pad.ts";
 import { bitmapOf, decoded, load as loadPicture } from "./pictures.ts";
 import { type BlockState, type Costume, type Project, type Sound, type Variable, nameOf } from "./project.ts";
-import { type Eye, fromMiddle, inWorld, onPage } from "./stage-eye.ts";
+import { fromMiddle, onPage } from "./stage-eye.ts";
 import { LANGUAGE } from "./strings.ts";
 import { type ItemValue, type PictureValue, type Value, eachInAsync, isPicture } from "./values.ts";
 import type { Voice } from "./vm.ts";
@@ -44,7 +44,7 @@ export interface Round {
   /** What Showing.reads asks for, one for each frame of the game. */
   rows: Read[];
 }
-export interface RuntimeHooks extends Partial<Pick<News, "picked" | "moved" | "boxed" | "slow" | "picture">> {
+export interface RuntimeHooks extends Partial<Pick<News, "picked" | "framed" | "centred" | "moved" | "boxed" | "slow" | "picture">> {
   /** They are keys on the screen, each named in its data-key. */
   buttons?: Iterable<HTMLElement>;
   /** Somebody is at something else than the game just now: neither keys nor gamepads are for it. */
@@ -66,7 +66,7 @@ export interface Runtime {
   start: () => void;
   /** What the game is to do. It does so when it comes to it; how things stand then is in `now` and in the project. */
   readonly order: Orders;
-  readonly input: Pick<Inputs, "goOn" | "film" | "taken" | "filmEnd">;
+  readonly input: Pick<Inputs, "keyDown" | "keyUp" | "goOn" | "film" | "taken" | "filmEnd">;
   /** The micro:bit is like this now; null: it is not there. While the person is at something else the game does not hear of it; then it hears how it is by then. */
   microbit: (now: Microbit | null) => void;
   /** As it was said last. */
@@ -82,11 +82,11 @@ export interface Runtime {
   /** The size of the canvas on the page may have changed. */
   resize: () => void;
   /** Where in the world that place on the page is; null: it is not on the stage. */
-  at: (client: Point) => Point | null;
+  at: (client: Point, screen?: boolean) => Point | null;
   /** Where on the page that place in the world is, on the stage or past its edge. */
   onPage: (p: Point) => Point;
   /** CSS pixels for one unit of the world. */
-  unit: () => number;
+  unit: (screen?: boolean) => number;
 }
 
 export const loadSound = (s: Sound): Promise<AudioBuffer | null> => decode(s).catch(() => null);
@@ -113,7 +113,6 @@ export const isTyping = (e: Event): boolean => e.target instanceof Element && is
 /** As the player has it: the game, all of it, and nobody at work on it. */
 const PLAYED: Showing = { may: { playPointer: true, dragSprite: false, moveEye: false }, scene: null, box: "", shapes: null, readouts: { variables: true, messages: true }, open: "", born: null, reads: { list: 0, of: [], plots: [] } };
 /** That of the player. */
-const EYE: Eye = { x: 0, y: 0, zoom: 1 };
 
 function startThread(): Port {
   const thread = new Worker(URL.createObjectURL(new Blob([GAME], { type: "text/javascript" })), { name: LANGUAGE });
@@ -127,7 +126,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
   /** How many orders there were, how many of them the game has heard, and what the count was when this game came and when what went wrong was forgotten. */
   let orders = 0, heard = 0, came = 0, forgot = 0;
   const order = new Proxy({} as Orders, { get: (_, name) => (...given: unknown[]): void => { input.turn(++orders); (input as unknown as Record<string, (...given: unknown[]) => void>)[name as string]!(...given); if (name === "forgetWrong") forgot = orders; } });
-  const now: Standing = { running: false, sprites: [], variables: [], messagesShown: false, clones: 0, tops: new Set(), own: null, carried: null, eye: EYE, following: true, where: null };
+  const now: Standing = { running: false, sprites: [], variables: [], messagesShown: false, clones: 0, tops: new Set(), own: null, carried: null, eye: STILL, where: null };
   let round: Round = { told: false, ran: false, rows: [] };
   let showing = PLAYED, shown = "";
   input.begin(canvas.transferControlToOffscreen(), !!hooks.slow);
@@ -188,6 +187,8 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
     field: ours((at) => { field = at; }),
     slow: ours(hooks.slow),
     picked: ours(hooks.picked),
+    framed: ours(hooks.framed),
+    centred: ours(hooks.centred),
     moved: ours(hooks.moved),
     boxed: ours(hooks.boxed),
     picture: (...given) => hooks.picture?.(...given),
@@ -297,7 +298,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
       came = orders;
       if (!shown) show(PLAYED);
       game.pictures = new Map(); // they are over there now
-      Object.assign(now, { running: false, clones: 0, tops: new Set(), own: null, carried: null, eye: EYE, following: true, where: null });
+      Object.assign(now, { running: false, clones: 0, tops: new Set(), own: null, carried: null, eye: STILL, where: null });
     },
     start() {
       hearPointer(); hearKeys();
@@ -317,11 +318,11 @@ export function createRuntime(canvas: HTMLCanvasElement, { buttons = [], away = 
       room = `${w} ${dpr}`;
       input.room(w, dpr);
     },
-    at(client) {
+    at(client, screen) {
       const p = fromMiddle(client, canvas.getBoundingClientRect(), size()), { width, height } = size();
-      return Math.abs(p.x) <= width / 2 && Math.abs(p.y) <= height / 2 ? inWorld(now.eye, p) : null;
+      return Math.abs(p.x) <= width / 2 && Math.abs(p.y) <= height / 2 ? fromScreen(screen ? STILL : now.eye, p) : null;
     },
     onPage: (p) => onPage(now.eye, p, canvas.getBoundingClientRect(), size()),
-    unit: () => (canvas.clientWidth / size().width) * now.eye.zoom,
+    unit: (screen) => (canvas.clientWidth / size().width) * (screen ? 1 : now.eye.zoom / 100),
   };
 }

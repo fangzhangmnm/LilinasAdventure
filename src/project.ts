@@ -159,7 +159,9 @@
 //   procedures_do: extraState { parts }, there may be none; the blocks are in its input DO, and ARG_ and the id of a parameter is what that parameter is in there.
 //   argument_reporter_string_number, argument_reporter_boolean: extraState { param: id }.
 //   control_while, control_dountil: inputs COND and DO. The first asks before every round and goes on at yes; the second does DO once, then asks after every round and stops at yes.
-//   control_stop with WHAT "all" and motion_gototarget to "_random_": not offered any more, and they do what they always did.
+//   control_stop with WHAT "all" is not offered. control_stopscripts: WHO "self" or "tree" (a scene or director includes its children).
+//   control_stopwatch: optional Boolean RESET. Each instance and block counts game seconds from first read or reset.
+//   motion_gototarget "_random_" and sensing_touching "_edge_" use the game camera, or screen coordinates for a HUD.
 //   dict_empty, dict_set (CELL, KEY, VALUE), dict_delete (CELL, KEY), dict_length (DICT), dict_item (DICT, KEY).
 //   A typed KEY stays text. A plugged-in number stays a number. No container can be a key or an item.
 //   control_ifkey uses DICT and KEY, control_ifrole uses WHO and the sprite definition id TARGET. Both bind a hit like control_ifitem.
@@ -264,7 +266,7 @@ import { APP_VERSION } from "./version.ts";
 
 export const FORMAT = "lilinas-adventure-project";
 /** Format version, separate from the app version. A file with a newer major is refused. */
-export const FORMAT_VERSION = "1.98.0";
+export const FORMAT_VERSION = "1.99.0";
 
 /** All read the same WHO socket and can be swapped without losing the target. */
 export const ACTOR_READS = ["actor_x", "actor_y", "actor_direction", "actor_size", "actor_costumenumber", "actor_costumename"] as const;
@@ -753,6 +755,7 @@ export function parseProject(text: string, knownBlocks: ReadonlySet<string> | nu
       if (calc && !runOf(calc, fnOf(b.type, b.fields))) fail(`${at} uses a function this version does not know: ${String(fnOf(b.type, b.fields))}`);
       const odd = calc && Object.keys(b.inputs ?? {}).find((k) => !inputsOf(calc, b.fields?.FN).includes(k) && !keywordOf(b.type, k));
       if (odd) fail(`${at} has a ${b.type} ${String(b.fields?.FN ?? "")} with an input it does not take: ${odd}`);
+      if (b.type === "control_stopscripts" && b.fields?.WHO !== "self" && b.fields?.WHO !== "tree") fail(`${at} has an unknown range of scripts to stop`);
       if (b.type === TIMED_BLOCK) {
         const takes = parametersOf(b.type, b.fields?.FN);
         if (!takes) return fail(`${at} uses a function this version does not know: ${String(b.fields?.FN)}`);

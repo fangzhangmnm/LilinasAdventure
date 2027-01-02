@@ -33,14 +33,19 @@ export declare const zh: {
     pagesMore: string;
     stageSide: string;
     stageSideBody: string;
+    trialKeys: {
+        f: string;
+        r: string;
+        space: string;
+        s: string;
+    };
+    locate: string;
+    originalSprite: string;
+    locateHelp: string;
+    findSprite: string;
+    centreSprite: string;
     sightTitle: string;
     showOnStage: (what: string) => string;
-    advanced: string;
-    modeTitle: string;
-    modeApart: string;
-    modeTogether: string;
-    modeApartBody: string;
-    modeTogetherBody: string;
     safetyTitle: string;
     safetyShort: string;
     safetyShut: string;
@@ -72,9 +77,8 @@ export declare const zh: {
     viewCharacters: (n: number) => string;
     stageEditor: string;
     stageGame: string;
-    follow: string;
-    followTitle: string;
-    screens: (n: number) => string;
+    placeHelp: string;
+    playHelp: string;
     viewVendors: string;
     viewScience: string;
     viewTextbook: string;
@@ -1280,6 +1284,8 @@ export declare const zh: {
         control_waitbeats: string;
         control_settempo: string;
         control_tempo: string;
+        control_stopwatch: string;
+        control_stopscripts: string;
         control_beat: string;
         control_repeat: string;
         control_forever: string;
@@ -1545,6 +1551,8 @@ export declare const zh: {
         pitch: string;
         pan: string;
         randomPosition: string;
+        stopMe: string;
+        stopFamily: string;
         leftRight: string;
         allAround: string;
         dontRotate: string;
@@ -1743,8 +1751,6 @@ export declare const zh: {
     soon: {
         shaders: string;
         pen: string;
-        timer: string;
-        stopOthers: string;
         tensors: string;
         ai: string;
         embedded: string;

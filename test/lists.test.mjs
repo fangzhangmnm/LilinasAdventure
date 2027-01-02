@@ -356,7 +356,7 @@ test("the reopened chase: Q misses, 3 adds number seven, Q shows only its x. R d
   }
 });
 test("only the found actor is held through a wait, until completion, early return, interruption or stop", () => {
-  for (const end of ["done", "return", "cancel", "stop"]) {
+  for (const end of ["done", "return", "cancel", "stop", "scripts"]) {
     const p = work(), [girl] = p.sprites;
     p.messages.push({ id: "cancel", name: "打断" });
     const early = b("procedures_return", {}, {}, { extraState: { procedure: "read" } });
@@ -372,6 +372,7 @@ test("only the found actor is held through a wait, until completion, early retur
     assert.equal(vm.holders.held.get(two.actor).count, 1);
     if (end === "cancel") vm.runLoose(vm.lilina, b("event_broadcast", { MESSAGE: "打断" }));
     if (end === "stop") vm.stopAll();
+    if (end === "scripts") vm.runLoose(vm.lilina, b("control_stopscripts", {}, { WHO: "self" }));
     run(vm, 20);
     assert.equal(vm.ended.filter((who) => who === one).length, 1);
     assert.equal(vm.of("seen"), end === "done" || end === "return" ? 40 : "", end);

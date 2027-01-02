@@ -6,12 +6,11 @@
 import type { AiAnswer, AiCall } from "./ai-talk.ts";
 import type { Sheet } from "./canvas.ts";
 import type { Diagnostic } from "./diagnostics.ts";
-import type { CollisionShape, CostumeMask, Point, Pose, Size } from "./geometry.ts";
+import type { Camera, CollisionShape, CostumeMask, Point, Pose, Size } from "./geometry.ts";
 import type { Microbit } from "./microbit.ts";
 import type { PadState } from "./pad.ts";
 import type { PlotNews } from "./plot.ts";
 import type { BlockState, FramesPerSecond, Project, SpriteState, Variable } from "./project.ts";
-import type { Eye } from "./stage-eye.ts";
 import { revived } from "./tensor/index.ts";
 import { type PictureValue, type Value, eachIn, isPicture } from "./values.ts";
 import type { Tone } from "./vm.ts";
@@ -57,6 +56,8 @@ export interface Showing {
   reads: { list: number; of: readonly (readonly [block: string, input: string])[]; plots: readonly string[] };
 }
 
+/** Stable instance and scene, including when a clone outlives the selection. */
+export interface StageTarget { id: string; actor: string; scene: string }
 /** What the game is to do, or has to know from now on. These are counted: see Inputs.turn. */
 export interface Orders {
   /** Another project. The pictures and the masks are by costume. */
@@ -85,8 +86,10 @@ export interface Orders {
   runLoose(spriteId: string, block: BlockState): void;
   /** Things that go wrong are said once. From here on they are said again. */
   forgetWrong(): void;
-  follow(): void;
-  find(id: string): void;
+  frameCamera(scene: string, change: Partial<Camera>): void;
+  find(who: StageTarget): void;
+  centre(who: StageTarget): void;
+  putBack(who: StageTarget, at: Point): void;
   zoom(by: 1 | -1): void;
 }
 /** What the game takes note of as it goes. */
@@ -142,9 +145,7 @@ export interface Standing {
   own: ReadonlyMap<string, Value> | null;
   /** The one that is dragged on the stage, as it would stand in the scene to be seen like that. */
   carried: (Now & Pick<Pose, "tilt"> & { clone: boolean }) | null;
-  eye: Eye;
-  /** It is that of the camera. */
-  following: boolean;
+  eye: Camera;
   /** Where the pointer is in the world. */
   where: Point | null;
 }
@@ -174,7 +175,9 @@ export interface News {
   slow(ms: number, clones: number): void;
   /** Something is to be typed there; null: nothing is. Said whenever that is not as it was. */
   field(at: Field | null): void;
-  picked(id: string, born: number | null): void;
+  picked(who: StageTarget, born: number | null): void;
+  framed(scene: string, before: Partial<Camera>, after: Partial<Camera>): void;
+  centred(who: StageTarget, before: Point, after: Point): void;
   moved(): void;
   boxed(id: string, at: Point): void;
   /** Of the film. The small one is RGBA. */

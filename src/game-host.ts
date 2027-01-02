@@ -3,13 +3,12 @@
 import type { AiCall, Asking } from "./ai-talk.ts";
 import { type Port, answer, caller } from "./calls.ts";
 import { type Pen, type Sheet, newSheet } from "./canvas.ts";
-import { type Inputs, type News, type Now, type Orders, type Parts, type Read, type Showing, received } from "./game-talk.ts";
-import type { CostumeMask, Size } from "./geometry.ts";
+import { type Inputs, type News, type Now, type Orders, type Parts, type Read, type Showing, type StageTarget, received } from "./game-talk.ts";
+import { type CostumeMask, type Size, STILL } from "./geometry.ts";
 import type { Microbit } from "./microbit.ts";
 import { Teller } from "./plot.ts";
 import type { Variable } from "./project.ts";
 import { type Stage, createStage } from "./stage.ts";
-import type { Eye } from "./stage-eye.ts";
 import { T } from "./strings.ts";
 import { type Dots, pictured } from "./table-picture.ts";
 import { type PictureValue, type Value, actions, actors, eachIn, glance, isPicture } from "./values.ts";
@@ -67,6 +66,9 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
 
   // ---- who is looked at ----
   const original = (id: string): VmSprite | undefined => vm.sprites.find((s) => s.id === id && !s.clone);
+  /** A clone can belong to a different scene from its original. Its display number can be reused after stop. */
+  const target = ({ actor, id, scene }: StageTarget): VmSprite | undefined =>
+    vm.sprites.find((s) => s.actor === actor && s.id === id && s.onStage && s.parent?.id === scene);
   const one = (): VmSprite | undefined => (looked && vm.has(looked) ? looked : original(showing.open));
   /** On the stage of the editor: who is out of the box in front, whether that scene is played or not. Nothing of another scene, whose places are not in it. */
   const present = (s: VmSprite): boolean => (showing.scene === null ? vm.inPlay(s) : s.kind === "sprite" && s.onStage && s.parent!.id === showing.scene);
@@ -83,7 +85,11 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       nameOf: (id) => (names.get(id)?.kind === "sprite" ? nameOf(id) : ""),
       readouts: (of) => showing.readouts[of],
       can: (action) => showing.may[action],
-      scene: () => showing.scene ?? "",
+      framed(before, after) {
+        wanted = true;
+        say.framed(showing.scene!, before, after);
+        say.moved();
+      },
       camera: () => vm.sprite(showing.scene!).camera!,
       present,
       marks() {
@@ -91,7 +97,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
         const { shapes } = showing, s = one();
         return { sprite: s && present(s) ? s : null, shapeColour: shapes && ((id) => shapes[id]!) };
       },
-      picked: (s) => say.picked(s.id, s.clone ? s.born! : null),
+      picked: (s) => say.picked({ id: s.id, actor: s.actor, scene: s.parent!.id }, s.clone ? s.born! : null),
       carried: (s) => { carried = s; wanted = true; },
       moved: () => { wanted = true; say.moved(); },
       boxed: (s, at) => say.boxed(s.id, at),
@@ -105,8 +111,6 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
   const now = ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, camera }: VmSprite): Now => ({ id, onStage, x, y, direction, rotationStyle, size, visible, costumeId, volume, goesWith, ...(camera ? { camera: { ...camera } } : {}) });
   /** The pictures the page has already: those in the variables as it was told last. They are big and never change, so of these it is only told which one it is. */
   let sent = new Set<string>();
-  /** The game as it is played, while a hand puts things in place in it: as its camera looks. */
-  const throughCamera = (): Eye => { const { x, y, zoom } = vm.cameraOf(carried ?? vm.sprite(showing.box)); return { x, y, zoom: zoom / 100 }; };
   const light = (v: PictureValue): PictureValue => ({ picture: v.picture, pixelated: v.pixelated, unitsPerPixel: v.unitsPerPixel, dots: null });
   function tell(ran: boolean): void {
     const there = new Set<string>();
@@ -126,7 +130,8 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       tops: vm.runningTops(showing.open),
       own: looked && new Map([...looked.own].map(([id, v]) => [id, once(v)])),
       carried: carried && { ...now(carried), ...vm.inScene(carried), clone: carried.clone },
-      ...(showing.scene === null ? { eye: showing.may.dragSprite ? throughCamera() : { x: 0, y: 0, zoom: 1 }, following: true, where: null } : { eye: stage.eye(), following: stage.following(), where: stage.where() }),
+      eye: showing.scene === null ? STILL : { ...vm.sprite(showing.scene).camera! },
+      where: showing.scene === null ? null : stage.where(),
     }, { list: showing.reads.list, rows }, ran);
     rows = []; sent = there;
   }
@@ -222,10 +227,12 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       said.clear();
       looked = carried = null; rows = []; teller.forget();
       stage = newStage();
+      vm.onSceneSwitch = stage.cancel;
       goOn();
       go();
     },
     show(to) {
+      if (showing && (to.scene !== showing.scene || to.may.dragSprite !== showing.may.dragSprite || to.box !== showing.box)) stage.cancel();
       if (to.reads.list !== showing?.reads.list) { rows = []; teller.forget(); }
       if (to.open !== showing?.open || to.born !== showing.born) looked = to.born === null ? null : vm.sprites.find((s) => s.id === to.open && s.born === to.born) ?? null;
       showing = to;
@@ -254,7 +261,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     costume(id, picture, mask) { pictures.get(id)?.close(); pictures.set(id, picture); masks.set(id, mask); },
     shapes(id, to) { masks.set(id, { ...masks.get(id)!, shapes: to }); },
     addSprite: (s) => vm.addSprite(s),
-    removeSprite(id) { const s = vm.sprite(id); if (s.kind === "scene") vm.goOff(id); vm.removeSprite(id); }, // with a scene go the clones that were made in it
+    removeSprite(id) { if (id === showing.scene || id === carried?.id) stage.cancel(); const s = vm.sprite(id); if (s.kind === "scene") vm.goOff(id); vm.removeSprite(id); }, // with a scene go the clones that were made in it
     sort: (ids) => vm.sort(ids),
     moveTo: (id, scene) => vm.moveTo(id, scene),
     comeOn: (id) => vm.comeOn(id),
@@ -269,19 +276,43 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
       vm.setValueIn(s, v, received(given));
     },
     pressPlot(plot, what, born) { const s = born === null ? original(showing.open) : looked?.born === born ? one() : undefined; if (s) vm.pressPlot(s, plot, what); },
-    greenFlag(scene) { vm.greenFlag(scene); if (film) film.cue = true; },
-    stopAll: () => vm.stopAll(),
+    greenFlag(scene) { stage.cancel(); vm.greenFlag(scene); if (film) film.cue = true; },
+    stopAll() { stage.cancel(); vm.stopAll(); },
     toggleStack: (id, top) => vm.toggleStack(id, top),
     runLoose: (id, block) => vm.runLoose(id, block),
     forgetWrong: () => said.clear(),
-    follow: () => stage.follow(),
-    find: (id) => stage.find(vm.sprite(id)),
+    frameCamera(scene, change) {
+      const c = original(scene)?.camera;
+      if (!c) return;
+      Object.assign(c, change);
+      say.moved();
+    },
+    find(who) {
+      const s = target(who);
+      if (s && showing.may.moveEye && showing.scene === who.scene) stage.find(s);
+    },
+    centre(who) {
+      const s = target(who);
+      if (!s) return;
+      const { x, y } = vm.cameraFor(s), before = { x: s.x, y: s.y };
+      if (x !== before.x || y !== before.y) {
+        vm.place(s, x, y);
+        say.centred(who, before, { x, y });
+        say.moved();
+      }
+    },
+    putBack(who, at) {
+      const s = target(who);
+      if (!s) return;
+      vm.place(s, at.x, at.y);
+      say.moved();
+    },
     zoom: (by) => stage.zoom(by),
     room(width, dpr) { room = [width, dpr]; stage?.room(width, dpr); },
     touch: (t) => stage.touch(t),
     keyDown: (key) => vm.keyDown(key),
     keyUp: (key) => vm.keyUp(key),
-    releaseKeys: () => vm.releaseKeys(),
+    releaseKeys() { vm.releaseKeys(); stage.cancel(); },
     drafted(n, text) { vm.draft(n, text); wanted = true; },
     replied: (n, text) => vm.reply(n, text),
     pads: (to) => vm.padIs(to),
@@ -290,7 +321,7 @@ export function createHost(port: Port, next: (run: (now: number) => void) => voi
     answered(n, answer) { const q = asking.get(n); if (q) q.answer = answer; asking.delete(n); },
     rest(on) { resting = on; go(); },
     goOn,
-    report(n, block) { const s = one(); say.reported(n, s ? vm.report(s.id, block, s) : ""); },
+    report(n, block) { const s = one(); say.reported(n, s ? vm.preview(s, block) : ""); },
     painted(n, id) { const s = looked?.id === id ? one() : original(id); say.painted(n, s?.painted ?? null); },
     film(size, small, long) {
       const sheet = (of: Size, how: CanvasRenderingContext2DSettings): { sheet: Sheet; pen: Pen } => newSheet(of.width, of.height, how);

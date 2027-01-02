@@ -1,4 +1,5 @@
 // What the blocks do, without a browser. created 2026-12-25 by Claude Code
+import { chase } from "../experiments/stage-lab.mjs";
 import { withBorn } from "./born.mjs";
 import { paced } from "./paced.mjs";
 import assert from "node:assert/strict";
@@ -1117,4 +1118,79 @@ test("speech: in the box, on the page where it stays, thought, with a portrait; 
   run(vm, 5); assert.deepEqual(page(), ["one", "two", "three"]); assert.equal(a.bubble, "three"); assert.equal(vm.clickBubble(a), true);
   vm.tick(); assert.deepEqual(page(), ["four"]); assert.equal(a.bubble, null); assert.equal(vm.running, false);
   vm.stopAll(); assert.deepEqual(page(), []); assert.equal(a.speech.way, "bubble"); assert.equal(a.speech.portrait, null);
+});
+
+test("stopwatches use game frames, cache resets per frame and cannot be started by a preview", () => {
+  for (const framesPerSecond of [30, 60]) {
+    const vm = make([], [], [], undefined, { framesPerSecond }), a = vm.sprite("A");
+    const clock = block("control_stopwatch", { RESET: block("sensing_mousedown") }), later = block("control_stopwatch");
+    const read = (b = clock) => vm.report("A", b);
+    assert.equal(vm.preview(a, block("op_add", { A: clock, B: 3 })), 3);
+    run(vm, 15); assert.equal(read(), 0);
+    const integral = block("op_timed", { x: 1 }, { FN: "accumulate" });
+    for (let i = 0; i <= framesPerSecond; i++) {
+      if (i) vm.tick();
+      near(read(), read(integral));
+      if (i === 30) assert.equal(read(later), 0);
+    }
+    assert.equal(read(), 1); assert.equal(read(later), 1 - 30 / framesPerSecond);
+    vm.mouseDown(); assert.equal(read(), 1); run(vm, 5); assert.equal(read(), 0);
+    run(vm, framesPerSecond); assert.equal(read(), 0);
+    vm.mouseUp(); run(vm, framesPerSecond); assert.equal(read(), 1);
+    // Time with no tick (including a paused host) never counts.
+    vm.clock = () => 999999; assert.equal(read(), 1);
+    vm.tick(); vm.mouseDown(); assert.equal(vm.preview(a, clock), 0);
+    vm.mouseUp(); vm.tick(); near(read(), 1 + 2 / framesPerSecond);
+    vm.stopAll(); assert.equal(read(), 0);
+  }
+});
+
+test("the same stopwatch has independent resets in clones", () => {
+  const spawn = () => block("control_clone", {}, { TARGET: MENU.self });
+  const vm = make([flag(spawn(), spawn())]); vm.greenFlag(); vm.tick();
+  const [seven, eight] = vm.sprites.filter((q) => q.clone);
+  const clock = block("control_stopwatch", { RESET: block("op_equals", { A: block("motion_x"), B: 7 }) });
+  const pair = () => [seven, eight].map((s) => vm.report("A", clock, s));
+  assert.deepEqual(pair(), [0, 0]); run(vm, 30); assert.deepEqual(pair(), [1, 1]);
+  seven.x = 7; run(vm, 30); assert.deepEqual(pair(), [0, 2]);
+  seven.x = 0; run(vm, 30); assert.deepEqual(pair(), [1, 3]);
+});
+
+test("random anchors stay in view and edge means beyond, not flush, on all four sides", () => {
+  for (const goesWith of ["scene", "screen"]) for (const angle of [90, 37]) {
+    const draws = [], vm = make([], [], [], () => draws.shift()), a = vm.sprite("A");
+    Object.assign(vm.cameraOf(a), { x: 600, y: 200, angle, zoom: 200 }); a.goesWith = goesWith;
+    const camera = vm.cameraFor(a), edge = block("sensing_touching", {}, { TARGET: MENU.edge });
+    for (const i of [0, 0.5, 1 - 1e-10]) for (const j of [0, 0.5, 1 - 1e-10]) {
+      draws.push(i, j); vm.runLoose("A", block("motion_gototarget", {}, { TARGET: MENU.random })); vm.tick();
+      const p = toScreen(camera, a); near(p.x, 480 * (i - 0.5)); near(p.y, 360 * (j - 0.5));
+      assert.ok(Math.abs(p.x) <= 240 && Math.abs(p.y) <= 180);
+    }
+    assert.equal(draws.length, 0);
+    Object.assign(a, fromScreen(camera, { x: 0, y: 0 }));
+    const box = bounds(vm.onScreen(a), vm.mask(a));
+    for (const sign of [-1, 1]) for (const axis of ["x", "y"]) for (const delta of [-0.001, 0, 0.001]) {
+      const reach = axis === "x" ? 240 - box.right : 180 - box.top;
+      Object.assign(a, fromScreen(camera, { x: 0, y: 0, [axis]: sign * (reach + delta) }));
+      assert.equal(vm.report("A", edge), delta > 0, [goesWith, angle, sign, axis, delta].join(" "));
+    }
+  }
+});
+
+test("Five seconds: two readers share one clock from the opening frame, the timeout fires once", () => {
+  for (const framesPerSecond of [30, 60]) {
+    const p = chase(), vm = new Vm({ ...p, framesPerSecond }, new Map());
+    const read = (id) => vm.valueOf(vm.variables.get(id));
+    vm.greenFlag(); vm.tick();
+    assert.equal(read("time"), 0); run(vm, framesPerSecond); assert.equal(read("time"), 1);
+    vm.keyDown("t"); vm.keyUp("t"); vm.tick();
+    near(Number(vm.sprite(p.sprites[1].id).bubble), read("time"));
+    vm.keyDown("space"); run(vm, 5); assert.equal(read("time"), 0); vm.keyUp("space");
+    run(vm, framesPerSecond * 5 - 1); assert.equal(read("timeout"), 0);
+    run(vm, framesPerSecond * 2 + 1); assert.equal(read("timeout"), 1); assert.equal(read("time"), 7);
+    vm.keyDown("s"); vm.keyUp("s"); vm.tick(); const last = read("time");
+    run(vm, framesPerSecond); assert.equal(read("time"), last);
+    vm.clickSprite(vm.sprite(p.sprites[0].id)); vm.tick(); assert.equal(read("jumps"), 1);
+    vm.stopAll(); vm.greenFlag(); vm.tick(); assert.equal(read("time"), 0);
+  }
 });

@@ -317,3 +317,85 @@ test("the thread of the game has no page: it takes nothing along that needs one"
   for (const f of ["runtime.ts", "own-files.ts", "storage.ts", "audio.ts", "pad.ts", "pictures.ts", "crisp-page.ts", "dialogs.ts"]) assert.ok(!seen.has(f), f);
   for (const f of seen) if (f !== "strings.ts" && f !== "canvas.ts" && f !== "view.ts") assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ""), /\b(?:document|window|localStorage)\./, f);
 });
+
+// GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）
+function onStage(u, scene, open) {
+  const { runtime: { input, order } } = u;
+  let ms = 0;
+  const frame = async () => { await settle(); await u.frame(ms += 40); };
+  function show(place, box = scene) {
+    u.runtime.show({ scene: place ? box : null, box, may: { dragSprite: place, moveEye: place, playPointer: !place },
+      shapes: null, readouts: { variables: false, messages: false }, open, born: null, reads: { list: 0, of: [], plots: [] } });
+  }
+  const touch = (what, x, y, id = 1) => input.touch({ what, type: "touch", id, button: 0, at: { on: { x, y }, page: { x, y } } });
+  return { frame, show, touch, order };
+}
+
+test("find and centre use the picked clone, even with a boxed original and a namesake in another scene", async () => {
+  const p = work(), [maker, slime, s] = p.sprites;
+  const other = { ...structuredClone(s), id: "other", name: "B", onStage: false };
+  const twin = { ...structuredClone(slime), id: "twin", parentId: "other", scripts: { blocks: [] } };
+  p.sprites.push(twin, other); slime.onStage = false;
+  let target, centred = 0;
+  const g = game(p), u = setUp({ picked: (who) => { target = who; }, centred: () => { centred++; } });
+  const { show, touch, frame, order } = onStage(u, s.id, maker.id);
+  await u.start(g); show(true); order.greenFlag(null); await frame(); await frame(); await frame();
+  assert.equal(u.runtime.now.clones, 2);
+  const pick = async (x, y) => { touch("down", x, y); touch("up", x, y); await frame(); return target; };
+  const a = await pick(30, 60), b2 = await pick(80, -20);
+  assert.equal(a.id, slime.id); assert.notEqual(a.actor, b2.actor);
+  order.find(a); await frame();
+  assert.deepEqual([s.camera.x, s.camera.y, other.camera.x], [30, 60, 0]);
+  order.centre(b2); await frame(); assert.equal(centred, 1);
+  order.putBack(b2, { x: 110, y: 40 }); await frame();
+  assert.deepEqual(await pick(80, -20), b2);
+  assert.deepEqual(await pick(0, 0), a);
+  assert.deepEqual([slime.x, slime.y, twin.x, twin.y, g.variables.get("picked").value], [0, -110, 0, -110, 0]);
+  order.centre({ ...a, actor: slime.id }); order.centre({ ...a, scene: other.id });
+  order.stopAll(); order.greenFlag(null); await frame(); await frame();
+  order.centre(a); order.find(b2); await frame();
+  assert.equal(u.runtime.now.clones, 2); assert.equal(centred, 1);
+  assert.deepEqual([s.camera.x, s.camera.y], [30, 60], "a new clone with the same number is a different target");
+});
+
+test("a gesture cannot cross intents or scenes, or leave a held button or a half-finished placement", async () => {
+  const p = newProject(), [girl, , s] = p.sprites;
+  const other = { ...structuredClone(s), id: "other", name: "B", onStage: false };
+  p.sprites.push(other);
+  let framed = 0;
+  const u = setUp({ framed: () => { framed++; } });
+  const { show, touch, frame, order } = onStage(u, s.id, girl.id);
+  await u.start(game(p)); show(true); await frame();
+  const down = () => u.runtime.report(b("sensing_mousedown"));
+  touch("down", -80, 0); touch("move", -100, 40); await frame();
+  assert.equal(girl.x, -100); assert.equal(await down(), false);
+  show(false); touch("up", -120, 45); await frame();
+  assert.deepEqual([girl.x, girl.y], [-80, 0]);
+  touch("down", 50, 120); assert.equal(await down(), true);
+  show(true); assert.equal(await down(), false);
+  touch("down", 50, 120); touch("move", -50, 120); await frame(); assert.equal(s.camera.x, 100);
+  show(true, other.id); touch("up", -50, 120); await frame();
+  assert.deepEqual([s.camera.x, other.camera.x, framed], [0, 0, 0]);
+  show(true); touch("down", -80, 0); touch("move", -120, 15);
+  touch("down", 20, 55, 2); touch("move", 70, 55, 2); touch("cancel", -120, 15); touch("up", 70, 55, 2); await frame();
+  assert.deepEqual([girl.x, girl.y, s.camera.x, framed], [-80, 0, 0, 0]);
+  touch("down", -80, 0); touch("move", -370, 40); touch("up", -370, 40); await frame();
+  assert.deepEqual([girl.x, girl.y], [-240, 40]);
+  show(false); touch("down", 40, 60); touch("cancel", 40, 60); assert.equal(await down(), false);
+  touch("down", 40, 60); order.runLoose(girl.id, b("scene_switch", {}, { TARGET: other.id })); await frame();
+  assert.equal(other.onStage, true); assert.equal(await down(), false);
+});
+
+test("following remains live and can take the shared camera back on the next tick", async () => {
+  const p = newProject(), [girl, hammer, s] = p.sprites;
+  const u = setUp(), { show, touch, frame, order } = onStage(u, s.id, girl.id);
+  await u.start(game(p)); show(true); await frame();
+  order.runLoose(girl.id, b("camera_follow", {}, { TARGET: girl.id })); await frame();
+  assert.equal(s.camera.x, girl.x);
+  touch("down", 0, 140); touch("move", -40, 140); touch("up", -40, 140);
+  assert.equal(await u.runtime.report(b("camera_x")), girl.x + 40);
+  await frame(); assert.equal(s.camera.x, girl.x);
+  order.find({ id: hammer.id, actor: hammer.id, scene: s.id });
+  assert.equal(await u.runtime.report(b("camera_x")), hammer.x);
+  await frame(); assert.equal(s.camera.x, girl.x);
+});

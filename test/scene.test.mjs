@@ -319,3 +319,40 @@ test("a sprite moves to another scene: it stops, and keeps its place, its values
   vm.comeOn("T"); run(vm, 2); assert.ok(vm.sprite("A").x > x, "it begins with its new scene");
   vm.moveTo("A", "S"); assert.equal(vm.inPlay(vm.sprite("A")), true); assert.equal(vm.runningTops("A").size, 0);
 });
+
+const halt = (WHO = "self") => block("control_stopscripts", {}, { WHO });
+test("stop scripts uses the current scene, leaves voices, cameras and clones, and allows new clicks", () => {
+  for (const id of ["A", "X", "Q"]) for (const scope of ["self", "tree"]) {
+    const cast = [inside("X", "A", []), inside("Y", "B", []), scene("X"), scene("Y"), app()];
+    for (const s of cast) s.scripts.blocks = [flag(forever(dx(1)))];
+    cast[0].scripts.blocks.push(flag(play()), click(dy(2)));
+    const vm = make(cast);
+    for (const s of cast) vm.toggleStack(s.id, s.scripts.blocks[0].id);
+    vm.toggleStack("A", cast[0].scripts.blocks[1].id);
+    vm.runLoose("B", clone("A")); vm.runLoose("A", clone("A")); run(vm, 2);
+    const camera = vm.cameraOf(vm.sprite("A")); camera.x = 600;
+    const before = vm.sprites.map((s) => s.x);
+    vm.runLoose(id, stack(halt(scope), dy(777))); run(vm, 4);
+    assert.equal(vm.sprites.length, 7);
+    vm.sprites.forEach((s, i) => {
+      const stopped = s === vm.sprite(id) || (scope === "tree" && (id === "Q" || s.parent?.id === id));
+      if (s.kind === "app") { assert.equal(vm.runningTops(s.id).size > 0, !stopped); return; }
+      assert.equal(s.x - before[i], stopped ? 1 : 4, [id, scope, s.id, s.parent?.id, s.clone].join(" "));
+      assert.equal(s.y, 0);
+    });
+    assert.equal(camera.x, 600); assert.equal(vm.voices.at(-1).done, false);
+    vm.clickSprite(vm.sprite("A")); vm.tick(); assert.equal(vm.sprite("A").y, 2);
+    vm.stopAll(); assert.equal(vm.sprites.length, 5); assert.ok(vm.voices.every((v) => v.done));
+  }
+});
+test("stopping one waiting clone twice dismisses only its question and cannot strand a broadcaster", () => {
+  const waitForAll = block("event_broadcastwait", { MESSAGE: block("la_message", {}, { MESSAGE: "m1" }) });
+  const vm = make([sprite("A", [received(block("looks_ask", { TEXT: 1 }), dx(10)), click(halt()), born(forever(dy(1)))], off),
+    sprite("B", [flag(clone("A"), clone("A"), waitForAll, dx(23))])]);
+  vm.greenFlag(); run(vm, 2);
+  const seven = vm.question.who, eight = vm.sprites.find((s) => s.clone && s !== seven);
+  vm.clickSprite(seven); run(vm, 2); assert.equal(vm.question.who, eight);
+  const y = seven.y; vm.clickSprite(seven); run(vm, 2); assert.equal(seven.y, y); assert.ok(eight.y > y);
+  vm.reply(vm.question.n, "ok"); run(vm, 4);
+  assert.deepEqual([seven.x, eight.x, vm.sprite("B").x], [0, 10, 23]); assert.ok(vm.has(seven));
+});

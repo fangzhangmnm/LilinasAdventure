@@ -7,6 +7,7 @@ import { commands } from "../experiments/outputs/commands.mjs";
 import { conditional } from "../experiments/outputs/conditional.mjs";
 import { declarations } from "../experiments/outputs/declarations.mjs";
 import { cloneCheck } from "../experiments/clone-check.mjs";
+import { clocks, placing } from "./stage-lab.mjs";
 import { twoBirths } from "../experiments/outputs/spawn.mjs";
 import { work as chaseWork } from "../experiments/lists/chase.mjs";
 import { work as dictionaryWork } from "../experiments/lists/dictionary.mjs";
@@ -133,14 +134,12 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   /** What is done in the window about the stage; it is shut again. */
   const sight = async (act) => {
     await tap(page.locator("#sight")); const box = page.locator('.view-window[data-window="sight"]');
-    if (!(await box.locator("details[open]").count())) await tap(box.locator("summary"));
     await act(); await tap(box.locator(".close"));
   };
   /** Picks one of the looks, where it is chosen. */
   const look = async (key, value) => {
     const pick = () => tap(page.locator(`.pick[data-key="${key}"] [data-value="${value}"]`));
     if (["language", "stage"].includes(key)) { await menu("settings"); await pick(); await tap(page.locator("dialog .btn.main")); return; }
-    if (key === "mode") { await sight(pick); return; }
     await tap(page.locator("#view")); await pick(); await tap(page.locator('.view-window[data-window="view"] .close'));
   };
   /** A spot on the coloured part of a block, near its top left corner. */
@@ -215,7 +214,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await page.waitForTimeout(900);
   };
   /** The stage as the place where things are put ("editor"), or as the player sees it ("game"). */
-  const stageView = (view) => sight(() => tap(page.locator(`#tabs [data-value="${view}"]`)));
+  const stageView = (view) => tap(page.locator(`#tabs [data-value="${view}"]`));
   return { stageView, sight, menu, turn, context, page, errors, hand, tap, edit, look, take, sample, onCode, category, pos, saved, grip, openText };
 }
 
@@ -294,7 +293,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
   const exportPlay = async ({ page, tap, menu }, name) => {
     await menu("take-away");
     await page.locator("dialog .take-name input").fill(name);
-    const button = page.locator("dialog .btn.main:enabled", { hasText: "只能玩" });
+    const button = page.locator("dialog .btn.main:enabled", { hasText: /只能玩|Only to play/ });
     await button.waitFor();
     const [d] = await Promise.all([page.waitForEvent("download"), tap(button)]);
     return { name: d.suggestedFilename(), html: await readFile(await d.path(), "utf8") };
@@ -3265,7 +3264,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const at = async (x, y) => { const r = await box(); return { x: r.x + (x / 480 + 0.5) * r.width, y: r.y + (0.5 - y / 360) * r.height }; };
     const on = () => page.locator(".card.on span").first().textContent();
     const camera = async () => (await saved()).sprites.find((s) => s.kind === "scene").camera;
-    const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-value"), following = () => page.locator("#follow").getAttribute("aria-pressed");
+    const view = () => page.locator('#tabs [aria-pressed="true"]').getAttribute("data-value");
     const near = (a, b, by, what) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= by), `${what}: ${a}, not ${b}`);
     const load = async (change) => { await page.waitForTimeout(650); const p = await saved(); change(p); await u.openText(JSON.stringify(p)); if (await page.locator("dialog[open]").count()) { await page.locator("dialog .btn.danger").click(); await page.waitForTimeout(700); } };
     const colour = async (x, y) => { const p = await at(x, y), r = await box(); return page.evaluate(([fx, fy]) => { const c = document.querySelector("#stage"), g = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d"); g.drawImage(c, -Math.round(fx * c.width), -Math.round(fy * c.height)); return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3); }, [(p.x - r.x) / r.width, (p.y - r.y) / r.height]); };
@@ -3280,7 +3279,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
         { type: "event_onstage", x: 40, y: 200, next: { block: { type: "control_forever", fields: { PACE: "frame" }, inputs: { DO: { block: { type: "control_if", inputs: { COND: { block: { type: "sensing_mousedown" } }, DO: { block: { type: "motion_setx", inputs: { X: number(150) } } } } } } } } } },
       ];
     });
-    assert.equal(await view(), "editor"); assert.equal(await following(), "true");
+    assert.equal(await view(), "editor"); assert.equal((await camera()).x, 0);
     await page.screenshot({ path: `tmp/stage-editor-${how}.png` });
     const start = await pos("锤子");
     await hand.press(await at(...start)); await page.waitForTimeout(400);
@@ -3289,7 +3288,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator(".card", { hasText: "莉莉娜" })); await page.waitForTimeout(300);
     await tap(page.locator("#flag")); await page.waitForTimeout(300);
     assert.equal(await view(), "game", "the flag goes over to the game");
-    assert.equal(await page.locator("#shapes").isDisabled(), true); assert.equal(await page.locator("#follow").isDisabled(), true);
+    assert.equal(await page.locator("#shapes").isDisabled(), true); assert.equal(await page.locator("#follow").count(), 0);
     await page.screenshot({ path: `tmp/stage-game-${how}.png` });
     // a corner of a cell of the fine grid: sky in the game
     assert.deepEqual(await colour(-180, 120), SKY);
@@ -3303,29 +3302,29 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(page.locator("#flag")); await stageView("editor");
     await hand.press(await at(-200, -150)); await page.waitForTimeout(300);
     assert.equal((await pos("锤子"))[0], 200, "still running, and it does not hear of the pointer here");
-    assert.equal(await following(), "true", "a tap on empty ground does not move the view");
+    assert.equal((await camera()).x, 0, "a tap on empty ground does not move the view");
     await tap(page.locator("#stop"));
     // the flag goes into the game, and stopping comes back, out of the enlarged stage as well; nobody is put back
     await tap(page.locator("#flag")); assert.equal(await view(), "game"); await tap(page.locator("#big")); await page.waitForTimeout(300); await tap(page.locator("#stop")); await page.waitForTimeout(300);
     assert.deepEqual([await view(), await page.locator("#cast").isVisible(), (await pos("锤子"))[0]], ["editor", true, 200]);
-    // as in Scratch: one picture. While it runs a drag puts her somewhere, and a press is the game's
-    await u.look("mode", "together"); await load((p) => { p.sprites[1].x = 100; p.sprites[1].y = 0; p.sprites[1].scripts.blocks.splice(1); p.sprites.find((q) => q.kind === "scene").onStage = true; });
+    // Only a click hat remains. Intent lasts between events.
+    await load((p) => { p.sprites[1].x = 100; p.sprites[1].y = 0; p.sprites[1].scripts.blocks.splice(1); p.sprites.find((q) => q.kind === "scene").onStage = true; });
     await tap(page.locator(".card", { hasText: "莉莉娜" })); await tap(page.locator("#flag")); await page.waitForTimeout(300); assert.deepEqual(await colour(-180, 120), SKY);
     await hand.press(await at(100, 0)); await page.waitForTimeout(400); assert.deepEqual(await pos("锤子"), [100, 50], "clicked"); assert.equal(await on(), "莉莉娜", "and not picked");
+    assert.equal(await view(), "game"); await stageView("editor");
     await hand.drag(await at(100, 50), await at(160, -30)); await page.waitForTimeout(400); near(await pos("锤子"), [160, -30], 2, "dragged, and not clicked"); assert.equal(await on(), "锤子");
-    await page.screenshot({ path: `tmp/stage-together-${how}.png` });
-    await tap(page.locator("#big")); await page.waitForTimeout(300); await tap(page.locator("#stop")); assert.equal(await page.locator("#cast").isVisible(), false, "stopping leaves it enlarged"); await tap(page.locator("#big")); await page.waitForTimeout(300);
-    await u.look("mode", "apart"); assert.equal(await view(), "editor"); await load((p) => { p.sprites[1].x = 200; });
+    await page.screenshot({ path: `tmp/stage-placing-${how}.png` });
+    await tap(page.locator("#big")); await page.waitForTimeout(300); await tap(page.locator("#big")); await page.waitForTimeout(300);
+    assert.equal(await view(), "editor"); await tap(page.locator("#stop"));
 
     // her, thousands away: zoom out, find her, bring her home
     await load((p) => { for (const q of p.sprites) q.scripts.blocks = []; p.sprites[0].x = 2000; p.sprites[0].y = 1000; p.sprites[1].x = 100; p.sprites[1].y = 0; });
     const middle = await at(0, 0), cdp = await u.context.newCDPSession(page), times = () => page.locator("#zoom-now").textContent(), zoom = 1 / 4;
-    if (!touch) { await page.mouse.move(middle.x, middle.y); await page.mouse.wheel(0, 400); await page.waitForTimeout(200); assert.equal(await following(), "true", "the wheel does not zoom"); }
-    assert.equal(await times(), "1"); assert.equal(await page.locator("#zoom-in").isDisabled(), true, "never bigger than the game");
+    if (!touch) { await page.mouse.move(middle.x, middle.y); await page.mouse.wheel(0, 400); await page.waitForTimeout(200); assert.equal(await times(), "100%", "the wheel does not zoom"); }
+    assert.equal(await times(), "100%");
     const said = [];
-    for (const way of ["out", "out", "in", "out", "out"]) { await tap(page.locator(`#zoom-${way}`)); await page.waitForTimeout(80); said.push(await times()); }
-    assert.deepEqual(said, ["1/2", "1/3", "1/2", "1/3", "1/4"], "even steps"); assert.equal(await page.locator("#zoom-out").isDisabled(), true);
-    assert.equal(await following(), "false");
+    for (const way of ["in", "out", "out", "out"]) { await tap(page.locator(`#zoom-${way}`)); await page.waitForTimeout(80); said.push(await times()); }
+    assert.deepEqual(said, ["200%", "100%", "50%", "25%"]);
     // she is off the stage still: a hand on empty ground brings her in
     const w = (x, y, eye) => at((x - eye[0]) * zoom, (y - eye[1]) * zoom);
     const here = await at(200, 120), there = await at(-200, -80);
@@ -3347,25 +3346,28 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await hand.drag(await at(-200, -120), await at(180, 80)); await page.waitForTimeout(400); eye = [eye[0] - 380 / zoom, eye[1] - 200 / zoom];
     await hand.drag(await w(...await pos("莉莉娜"), eye), await w(-120, 60, eye)); await page.waitForTimeout(500);
     near(await pos("莉莉娜"), [-120, 60], 30, "home");
-    const home = await pos("莉莉娜"); assert.deepEqual(await camera(), { x: 0, y: 0, zoom: 100, angle: 0 }, "the camera of the scene has not moved");
+    const home = await pos("莉莉娜"), c = await camera(); near([c.x, c.y], eye, 12, "dragged the project camera"); assert.equal(c.zoom, 25);
     if (touch) { // a second finger on the way: she stays where the first one had her, and is not picked
       const p = await w(...home, eye), send = (type, l) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: l.map((q, id) => ({ ...q, id })) });
       await tap(page.locator(".card", { hasText: "锤子" }));
       await send("touchStart", [p]); await send("touchStart", [p, { x: p.x, y: p.y + 60 }]); await send("touchMove", [p, { x: p.x, y: p.y + 90 }]); await send("touchEnd", []); await page.waitForTimeout(400);
-      assert.deepEqual(await pos("莉莉娜"), home); assert.equal(await on(), "锤子"); assert.equal(await times(), "1/4", "two fingers move, they do not zoom");
+      assert.deepEqual(await pos("莉莉娜"), home); assert.equal(await on(), "锤子"); assert.equal(await times(), "25%", "two fingers move, they do not zoom");
       await tap(page.locator(".card", { hasText: "锤子" })); // after two fingers that were sent like this Chromium makes no click of the next tap
     }
-    // the game is the same whatever is looked at here, and back here it is still looked at
-    await stageView("game"); assert.deepEqual(await colour(-180, 120), SKY); await stageView("editor"); assert.equal(await following(), "false");
-    await u.sight(() => tap(page.locator("#follow"))); await page.waitForTimeout(200); assert.equal(await following(), "true");
+    await page.waitForTimeout(600);
+    const framed = await camera();
+    if (touch) assert.notEqual(framed.y, c.y, "the two fingers moved the camera");
+    await stageView("game"); assert.deepEqual(await colour(-180, 120), SKY); await stageView("editor");
+    assert.deepEqual(await camera(), framed);
+    await load((p) => Object.assign(p.sprites.find((s) => s.kind === "scene").camera, { x: 0, y: 0, zoom: 100 }));
     const from = await at(...home); await hand.drag(from, await at(home[0] + 50, home[1])); await page.waitForTimeout(500);
-    assert.equal(await times(), "1"); near(await pos("莉莉娜"), [home[0] + 50, home[1]], 2, "one unit is one unit of the game again");
+    assert.equal(await times(), "100%"); near(await pos("莉莉娜"), [home[0] + 50, home[1]], 2, "one unit is one unit of the game again");
     // it goes on following
     await load((p) => { p.sprites[0].x = 0; p.sprites[0].y = 0; p.sprites[0].scripts.blocks = [{ type: "camera_goto", id: "go", x: 40, y: 60, inputs: { X: number(700), Y: number(0) } }]; });
     await hand.twice(await u.onCode("camera_goto")); await page.waitForTimeout(700);
     assert.equal(await view(), "editor", "blocks run by hand do not change the view"); assert.equal((await camera()).x, 700);
-    const [hx, hy] = await pos("锤子"); await hand.drag(await at(-200, 0), await at(-150, 0)); // empty ground there: this moves the view off the camera
-    assert.deepEqual(await pos("锤子"), [hx, hy]); assert.equal(await following(), "false");
+    const [hx, hy] = await pos("锤子"); await hand.drag(await at(-200, 0), await at(-150, 0)); // empty ground moves the same camera
+    assert.deepEqual(await pos("锤子"), [hx, hy]); await page.waitForTimeout(650); near([(await camera()).x], [650], 2, "hand after script");
     assert.deepEqual(u.errors, []);
     await u.context.close();
   });
@@ -3608,10 +3610,10 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const r = await page.locator("#stage").boundingBox(), spot = (x, y) => ({ x: r.x + r.width * (0.5 + x / 480), y: r.y + r.height * (0.5 - y / 360) });
     await hand.drag(spot(-80, 12), spot(-20, 12));
     assert.deepEqual(await u.pos("莉莉娜"), [-80, 0]);
-    await u.sight(() => tap(page.locator("#follow"))); // that moved the view instead
+    await tap(page.locator("#undo")); await page.waitForTimeout(200); // that moved the camera
     await hand.drag(spot(-80, -18), spot(-20, -18));
     assert.equal((await u.pos("莉莉娜"))[0], -20);
-    // the palette: the new block is there; touching the edge is not on it, and a project that has it shows and keeps it
+    // the palette: the menu defaults to a sprite and keeps the edge when chosen
     const palette = () => page.locator(".blocklyFlyout").textContent().then((t) => t.replace(/\s/g, ""));
     await u.category("侦测");
     assert.match(await palette(), /我的任意碰到莉莉娜的任意/);
@@ -3626,7 +3628,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     if (await page.locator("dialog[open]").count()) await tap(page.locator("dialog .btn.danger"));
     await page.waitForTimeout(700);
     const code = (await page.locator(".blocklySvg > .blocklyWorkspace").textContent()).replace(/\s/g, "");
-    assert.match(code, /碰到舞台边缘/);
+    assert.match(code, /碰到镜头边缘/);
     assert.match(code, /我的脚碰到锤子的任意/);
     await u.take("动作", "motion_move", { x: 700, y: 420 }); // makes it write the scripts again
     await page.waitForTimeout(700);
@@ -4973,6 +4975,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.context.close();
   });
 
+  both("clocks", (touch) => clocks(open, touch, exportPlay, observeGame));
+  both("placing", (touch) => placing(open, touch));
   both("clonecheck", async (touch) => {
     const u = await open({ width: 1440, height: 900 }, touch, touch ? "en-US" : "zh-CN");
     const { page, take, saved, openText, tap } = u, p = cloneCheck(), branch = p.sprites[0].scripts.blocks[0].next.block;
@@ -5344,7 +5348,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     const g = await grip("sensing_touchingcategory", ".blocklyFlyout"); assert.ok(g.left < left && g.right <= usual, "scrolled to its end");
     await u.category("声音"); await u.category("侦测"); assert.ok(Math.abs((await grip("sensing_touchingcategory", ".blocklyFlyout")).left - left) < 2);
     // what is planned is there to be seen: not taken out, not found
-    await u.category("协程和消息"); const planned = () => page.locator(".la-soon-timer").boundingBox(); { const q = await planned(); await hand.drag({ x: q.x + 20, y: q.y + 10 }, { x: q.x + 420, y: q.y + 60 }); } await page.waitForTimeout(300); { const q = await planned(); await hand.press({ x: q.x + 20, y: q.y + 10 }); } // a finger may have scrolled it
+    await u.category("外观"); const planned = () => page.locator(".la-soon-pen").boundingBox(); { const q = await planned(); await hand.drag({ x: q.x + 20, y: q.y + 10 }, { x: q.x + 420, y: q.y + 60 }); } await page.waitForTimeout(300); { const q = await planned(); await hand.press({ x: q.x + 20, y: q.y + 10 }); } // a finger may have scrolled it
     assert.equal(await page.locator(".blocklySvg > .blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable").count(), 0); assert.equal(await page.locator("dialog[open]").count(), 0);
     const [plus, minus] = [await grip("op_add", ".blocklyFlyout"), await grip("op_subtract", ".blocklyFlyout")]; assert.ok(Math.abs(plus.top - minus.top) < 2 && minus.left > plus.right, "side by side");
     await pull(60); assert.ok(Math.abs(await right() - usual - 60) < 4);
@@ -5594,7 +5598,7 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await carry("平台", await at(-100, 0), () => page.keyboard.press("Escape")); near(await pos("平台"), [100, 60], "Esc");
     await stageView("game");
     await carry("平台", await at(-100, 0)); near(await pos("平台"), [100, 60], "the game is not where things are put");
-    assert.match(await said(), /先停下/);
+    assert.match(await said(), /摆放/);
 
     // tapped twice: the stage goes to where she is. Once: only her scripts
     q = await now(); one(q, "平台").x = 1500; one(q, "平台").y = -700; await load(q);
@@ -5604,12 +5608,11 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await tap(card("平台")); await page.waitForTimeout(500); assert.equal(await view(), "game");
     await hand.twice(await middle(card("平台")));
     await page.screenshot({ path: `tmp/scene-find-${how}.png` });
-    assert.deepEqual([await view(), await page.locator("#follow").getAttribute("aria-pressed"), await page.locator("dialog[open]").count()], ["editor", "false", 0]);
+    assert.deepEqual([await view(), await page.locator("dialog[open]").count()], ["editor", 0]);
     await page.waitForTimeout(900); assert.ok(await drawn(0, 0), "in the middle");
-    // each scene is looked at in its own way
-    await turn("舞台"); assert.equal(await page.locator("#follow").getAttribute("aria-pressed"), "true");
-    await turn("场景"); assert.equal(await page.locator("#follow").getAttribute("aria-pressed"), "false");
-    await u.sight(() => tap(page.locator("#follow")));
+    await turn("舞台"); assert.equal(one(await now(), "舞台").camera.x, 0);
+    await turn("场景"); assert.equal(one(await now(), "场景").camera.x, 1500);
+    await tap(page.locator("#undo")); await page.waitForTimeout(650);
 
     // the blocks: bring the scene on by its name, from the director's own scripts
     await tap(director);

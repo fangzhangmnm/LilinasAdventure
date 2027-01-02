@@ -2,8 +2,6 @@
 export type StageView = "editor" | "game";
 /** Beside the scripts, or enlarged over them. */
 export type StageSize = "small" | "large";
-/** apart: putting things in place and playing are two views of the stage. together: as in Scratch there is one, and a sprite can be dragged while the game runs. */
-export type StageMode = "apart" | "together";
 /** What of the one who is open is over there: the scripts, how it looks (of the director: the project), or its sounds. */
 export type Page = "scripts" | "looks" | "sounds";
 export interface EditorState {
@@ -21,9 +19,9 @@ export type EditorAction =
 "playPointer"
 /** Drag a sprite on the stage to put it somewhere. */
  | "dragSprite"
-/** Let go of a sprite on the stage, and the scripts shown become its own. Where the pointer is the game's as well, only one that was dragged. */
+/** Let go of a sprite on the stage, and the scripts shown become its own. */
  | "pickSprite"
-/** Move and zoom what the stage shows, without touching the project's camera. */
+/** Move or zoom the current scene’s camera. */
  | "moveEye"
 /** Tab opens the window that finds a block by its name. */
  | "findBlocks"
@@ -38,9 +36,5 @@ export declare function setPage(next: Page): void;
 export declare function setScriptsSize(size: StageSize): void;
 /** The game keeps its size; the editor is always small. */
 export declare function setStageView(next: StageView): void;
-/** Enlarged it is the game, and it still is once it is small again. */
+/** Enlarging temporarily gives the pointer to the game. */
 export declare function setStageSize(size: StageSize): void;
-/** With two views again it is where things are put in place. */
-export declare function setStageMode(next: StageMode): void;
-/** Whether the scene whose box is open is played. Returns whether the stage is another one by that. */
-export declare function setPlayed(on: boolean): boolean;

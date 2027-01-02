@@ -73,6 +73,7 @@ export const menus = {
   fn3: (held: string): [string, string][] => likeIt("op_fn3", held),
   curves: (held: string): [string, string][] => curvesOf(CURVES[isCurve(held) ? held : "relu"].field).map((k) => [T.curves[k].name, k]),
   timed: (held: string): [string, string][] => timedOf(TIMED[isTimed(held) ? held : "pid"].field).map((k) => [T.timed[k].name, k]),
+  descendants: (): [string, string][] => [],
   nothing: (): [string, string][] => [],
   sprites: (): [string, string][] => [],
   /** Who can be told to come on stage or leave it, by name: those in the same scene, and every scene. */
@@ -109,7 +110,7 @@ class ConstantField extends Blockly.FieldDropdown {
 }
 class MenuField extends Blockly.FieldDropdown {
   static override fromJson(options: object): MenuField {
-    const o = options as { menu: "nothing" | "zones" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
+    const o = options as { menu: "descendants" | "nothing" | "zones" | "fn1" | "fn2" | "fn3" | "curves" | "timed" | "sprites" | "stagers" | "scenes" | "costumes" | "messages" | "sounds" | "categories"; fixed?: [string, string][]; tail?: [string, string][]; retired?: [string, string][]; of?: string };
     const held = { value: "" };
     const Field = (options as { role?: boolean }).role ? RoleField : MenuField;
     const field = new Field(() => {
@@ -288,7 +289,7 @@ const DEFS: Json[] = [
   def("motion_turnright", "motion", "do", T.blocks.motion_turnright, [value("DEGREES")]),
   def("motion_turnleft", "motion", "do", T.blocks.motion_turnleft, [value("DEGREES")]),
   def("motion_goto", "motion", "do", T.blocks.motion_goto, [eol, value("X"), value("Y")]),
-  def("motion_gototarget", "motion", "do", T.blocks.motion_gototarget, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.randomPosition, MENU.random]])]),
+  def("motion_gototarget", "motion", "do", T.blocks.motion_gototarget, [target(MOUSE, [T.menu.randomPosition, MENU.random])]),
   def("motion_point", "motion", "do", T.blocks.motion_point, [value("DIRECTION")]),
   def("motion_pointtowards", "motion", "do", T.blocks.motion_pointtowards, [target(MOUSE)]),
   def("motion_pointxy", "motion", "do", T.blocks.motion_pointxy, [eol, value("X"), value("Y")]),
@@ -369,6 +370,8 @@ const DEFS: Json[] = [
   def(IF_ITEM, "control", "do", T.blocks.control_ifitem, [value("LIST"), value("INDEX"), { type: "input_dummy", name: "FOUND" }], { mutator: "la_lookup" }),
   def(SWITCH, "control", "do", T.blocks.control_switch, [value("VALUE")], { mutator: "la_branches" }),
   def("control_interruptible", "message", "do", T.blocks.control_interruptible, [message, eol, body("DO")]),
+  def("control_stopwatch", "message", "number", T.blocks.control_stopwatch, [value("RESET", "Boolean")]),
+  def("control_stopscripts", "message", "end", T.blocks.control_stopscripts, [menu("WHO", "descendants", [[T.menu.stopMe, "self"]])]),
   def("control_waituntil", "message", "do", T.blocks.control_waituntil, [value("COND", "Boolean")]),
   def("control_while", "control", "do", T.blocks.control_while, [value("COND", "Boolean"), ...pace, body("DO")], paced),
   def("control_dountil", "control", "do", T.blocks.control_dountil, [...pace, body("DO"), value("COND", "Boolean")], paced),
@@ -405,7 +408,7 @@ const DEFS: Json[] = [
   def("camera_zoom", "camera", "number", T.blocks.camera_zoom),
   def("camera_angle", "camera", "number", T.blocks.camera_angle),
 
-  def("sensing_touching", "sensing", "boolean", T.blocks.sensing_touching, [menu("TARGET", "sprites", [MOUSE], [], [[T.menu.edge, MENU.edge]])]),
+  def("sensing_touching", "sensing", "boolean", T.blocks.sensing_touching, [target(MOUSE, [T.menu.edge, MENU.edge])]),
   def("sensing_touchingcategory", "sensing", "boolean", T.blocks.sensing_touchingcategory, [collisionCategory("MINE"), target(), collisionCategory("THEIRS")]),
   def("sensing_touchingxy", "sensing", "boolean", T.blocks.sensing_touchingxy, [value("X"), value("Y")]),
   // several outputs, in a row of their own: output-blocks.ts

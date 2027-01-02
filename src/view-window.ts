@@ -2,7 +2,7 @@
 // What makes it a window (moving it, keeping it on the screen, what is in front) = @internal/workbench-elements. created 2026-12-26 by Claude Code
 import { registerFloatingWindow } from "@internal/workbench-elements";
 import { el } from "./dialogs.ts";
-import type { StageMode, StageView } from "./editor-state.ts";
+import type { StageView } from "./editor-state.ts";
 import { type Pick, pick } from "./picks.ts";
 import { icon } from "./sprite-page.ts";
 import { T } from "./strings.ts";
@@ -55,17 +55,13 @@ export function createScriptsWindow(button: HTMLElement, { now, set }: Looks): v
 
 /** What can be looked at, or done, while things are put in place only. */
 export interface StageLooks extends Looks {
-  /** The stage looks where the camera of the scene looks. */
-  following: () => boolean;
-  follow: () => void;
   shapes: () => boolean;
   showShapes: (on: boolean) => void;
   view: () => StageView;
-  turn: (to: StageView) => void;
 }
-/** What the stage shows. Large pictures for what is wanted often; the rest is folded up under them. Returns what paints it anew after something was changed elsewhere. */
+/** What the stage shows. Returns what paints it anew after something was changed elsewhere. */
 export function createStageWindow(button: HTMLElement, beside: HTMLElement, { now, set, ...stage }: StageLooks): () => void {
-  const box = floating(button, "sight", T.sightTitle, beside), tiles = el("div", "tiles"), more = el("details"), paints: (() => void)[] = [];
+  const box = floating(button, "sight", T.sightTitle, beside), tiles = el("div", "tiles"), paints: (() => void)[] = [];
   const paint = (): void => { for (const p of paints) p(); };
   const tile = (id: string, picture: string, name: string, title: string, on: () => boolean, press: () => void, idle: () => boolean = () => false): void => {
     const b = el("button");
@@ -76,17 +72,10 @@ export function createStageWindow(button: HTMLElement, beside: HTMLElement, { no
     tiles.append(b);
   };
   const playing = (): boolean => stage.view() === "game";
-  tile("follow", "camera-follow", T.follow, T.followTitle, stage.following, stage.follow, playing);
   tile("shapes", "collision-shape", T.collision, T.showShapes, stage.shapes, () => stage.showShapes(!stage.shapes()), playing);
   for (const [key, picture, name] of [["variables", "readout", T.viewVariables], ["messages", "message", T.viewMessages]] as const)
     tile(`show-${key}`, picture, name, T.showOnStage(name), () => now()[key] === "shown", () => set({ [key]: now()[key] === "shown" ? "hidden" : "shown" }));
-  const MODES: readonly { value: StageMode; label: string }[] = [{ value: "apart", label: T.modeApart }, { value: "together", label: T.modeTogether }];
-  const mode = pick(T.modeTitle, MODES, () => now().mode, (value) => { set({ mode: value }); paint(); }), about = el("p");
-  const view = pick(T.viewStage, [{ value: "editor" as const, label: T.stageEditor }, { value: "game" as const, label: T.stageGame }], stage.view, stage.turn, () => now().mode === "together");
-  view.group.id = "tabs";
-  paints.push(mode.paint, view.paint, () => { about.textContent = now().mode === "apart" ? T.modeApartBody : T.modeTogetherBody; });
-  more.append(el("summary", "", T.advanced), row(T.modeTitle, "mode", mode), about, row(T.viewStage, "view", view));
-  box.append(tiles, more);
+  box.append(tiles);
   paint();
   return paint;
 }

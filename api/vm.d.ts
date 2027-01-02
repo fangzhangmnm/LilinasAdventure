@@ -11,6 +11,8 @@ import { type CommandCondition, type Param, type Procedure } from "./procedures.
 import { type Out } from "./timed.ts";
 import { type CellReader } from "./variable-cells.ts";
 import { type Actor, type PictureValue, type Value } from "./values.ts";
+/** Of a camera, in percent. */
+export declare const MIN_ZOOM = 1, MAX_ZOOM = 10000;
 export declare const MIN_SIZE = 5;
 /** Far enough to fill the stage with a table of 2 × 2, whose places are one unit at size 100. */
 export declare const MAX_SIZE = 100000;
@@ -264,6 +266,8 @@ export declare class Vm {
     /** Something went wrong in a block; it went on with 0 or "not a number", as Scratch does, or did nothing. `who`: the sprite, `where`: the block.
         Told every time it happens: what was told before is not kept here. */
     onDiagnostic: (d: Diagnostic) => void;
+    /** A switch can start the new scene's scripts before the page sees another frame. */
+    onSceneSwitch: () => void;
     /** At the end of every frame, before what was pressed in it is forgotten. */
     onTick: () => void;
     /** A costume as a picture by itself; null: there is no such costume. The costumes are not here. */
@@ -402,7 +406,7 @@ export declare class Vm {
     keyUp(key: string): void;
     releaseKeys(): void;
     mouseDown(): void;
-    mouseUp(): void;
+    mouseUp(cancel?: boolean): void;
     waitsForPress(s: VmSprite): boolean;
     /** A press on what it says. Whether that was waited for; when it was not, the press is for what is behind it. */
     clickBubble(s: VmSprite): boolean;
@@ -436,6 +440,8 @@ export declare class Vm {
     private probe;
     /** What a reporter block says right now, in the sprite itself or in the one of its clones that is asked. */
     report(spriteId: string, block: BlockState, asked?: VmSprite): Value | null;
+    /** Trying a value in the editor must not start or reset the script's clocks, even inside another expression. */
+    preview(s: VmSprite, block: BlockState): Value | null;
     /** What is in a socket of a block in the scripts of this one right now; null when it is empty. */
     readSocket(s: VmSprite, blockId: string, name: string): Value | null;
     /** What this one has on that scope; undefined: nothing was ever drawn, or not since the flag. */

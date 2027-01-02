@@ -149,7 +149,7 @@ export const SUPPLIERS: readonly Supplier[] = [
       b("control_wait", { SECS: n(1) }), b("control_waitframes", { FRAMES: n(1) }), b("control_waitbeats", { BEATS: n(1) }), b("control_waituntil"), b("event_waitreceived"), b("control_interruptible"),
       b("control_beat"), b("control_tempo"), b("control_settempo", { TEMPO: n(120) }),
       b("event_received"), broadcast("event_broadcast"), broadcast("event_broadcastwait"), broadcast("event_broadcastself"),
-      b("event_showmessages"), b("event_hidemessages"), soon("timer"), soon("stopOthers"),
+      b("event_showmessages"), b("event_hidemessages"), b("control_stopwatch"), b("control_stopscripts", undefined, { WHO: "self" }),
     ] },
     { key: "custom", contents: [{ kind: "own" }, ...WITH_OWN] },
     { key: "debug", contents: [

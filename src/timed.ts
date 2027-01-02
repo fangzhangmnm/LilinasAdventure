@@ -21,6 +21,13 @@ const system = (go: Go<readonly number[]>, ...inputs: Given[]) => ({ go, inputs:
 export const FIELDS = ["control", "filter", "memory", "source"] as const;
 type Field = (typeof FIELDS)[number];
 
+/** Game seconds, with the rounding remainder carried into the next step so one second is reached on frame 30 or 60. */
+export const STOPWATCH = timed("memory", (was, [reset], dt) => {
+  if (!was || reset) return { now: [0, 0], out: 0 };
+  const step = dt - was[1]!, seconds = was[0]! + step;
+  return { now: [seconds, (seconds - was[0]!) - step], out: seconds };
+}, ["RESET", "may"]);
+
 const TURN = 2 * Math.PI;
 /** How much is left after `t` of what fades with this time constant. */
 const left = (t: number, constant: number): number => (constant > 0 ? M.exp(-t / constant) : t > 0 ? 0 : 1);

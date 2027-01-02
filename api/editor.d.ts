@@ -56,6 +56,8 @@ export interface Editor {
     setPlaces: (list: PlaceList) => void;
     /** Find a block by typing. */
     find: () => void;
+    /** Keep a placement on the same undo stack as the open scripts. */
+    placed: (apply: (forward: boolean) => void) => void;
     undo: () => void;
     redo: () => void;
     resize: () => void;

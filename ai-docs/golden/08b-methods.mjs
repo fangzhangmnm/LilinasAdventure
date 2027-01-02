@@ -106,6 +106,7 @@ row('Text','shortText','运行结果格子里的短写','上面的文字超过 7
 section('06    时序模型    /    src/timed.ts    ·    输入按调用时刻采样');
 row('System','system_vanderpol system_predation system_epidemic','非线性系统 RK4','四阶显式法。子步数 min(2000, ceil(dt·max(120, fast)))，Van der Pol 的 fast=8μ，其余为 0。','本仓 3e85a6b','sir_infected');
 row('System','system_spring system_rlc','弹簧跟随 / RLC','按阻尼分支求常输入解。r=√|ω²−a²|，r·dt < 1e−6 时用临界阻尼极限。','本仓 3e85a6b');
+row('Timed','STOPWATCH','游戏秒表','按两次读数的帧差除以帧率，Kahan 补偿求和。初读或清零归零。30 和 60 帧对照恒一积分。','本仓 stage-blocks 4');
 row('Time','pid accumulate rate','PID / 积累 / 变化率','积分用梯形，微分用后向一阶差分；PID 对 Ki·误差积累。','本仓 3e85a6b');
 row('Time','low_pass high_pass moving_average','低通、高通、滑动平均','指数衰减按当前样值保持。高通取输入减低通。滑动窗口按时长加权，左端按重合量截取。','本仓 3e85a6b');
 row('Time','kalman','标量 Kalman','过程方差按 dt 增长，观测噪声按样本计算，分母为 0 时增益置 1。','本仓 3e85a6b');

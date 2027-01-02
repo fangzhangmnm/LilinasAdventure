@@ -120,7 +120,6 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .tiles svg { width: 28px; height: 28px; }
 .tiles button[aria-pressed="true"] { border-color: var(--pick); background: #dbe8fd; }
 .tiles button:disabled { opacity: .4; cursor: default; }
-.view-window details { margin-top: 10px; }
 .view-window summary { min-height: 32px; line-height: 32px; font-size: 14px; color: var(--soft); cursor: pointer; }
 .view-window p { margin: 2px 0 8px; font-size: 13px; line-height: 1.5; color: var(--soft); }
 .view-window header { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-right: -8px; cursor: move; touch-action: none; }
@@ -161,10 +160,21 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 #screen { position: relative; }
 #where { display: none; position: absolute; left: 7px; bottom: 7px; padding: 1px 7px; border-radius: 6px; background: rgba(255, 255, 255, .82); color: #4a4f5c; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .editing #where:not(:empty) { display: block; }
-#zoom { display: none; position: absolute; right: 4px; bottom: 4px; grid-template-columns: 30px 24px 30px; align-items: center; height: 30px; color: #7c8794; font-size: 11px; text-align: center; font-variant-numeric: tabular-nums; }
+#stage-tools { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; }
+body.play #stage-tools { display: none; }
+#tabs { display: flex; background: #e1e7ed; padding: 3px; border-radius: 10px; }
+#tabs button { min-width: 62px; height: 30px; padding: 0 10px; border-radius: 8px; color: #475264; font-size: 14px; font-weight: 650; }
+#tabs button[aria-pressed="true"] { background: #36598d; color: white; box-shadow: 0 1px 3px #14243636; }
+#zoom { display: none; grid-template-columns: 32px auto 32px; align-items: center; color: #475264; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
 .editing #zoom { display: grid; }
-#zoom button { height: 30px; font-size: 14px; }
+#zoom button { height: 32px; font-size: 16px; border-radius: 9px; }
+#zoom-now { min-width: 44px; }
 #zoom button:disabled { opacity: .3; cursor: default; }
+#stagebox { container-type: inline-size; }
+@container (max-width: 270px) {
+  #tabs button { min-width: 40px; padding: 0 4px; font-size: 12px; }
+  #zoom { grid-template-columns: 26px auto 26px; font-size: 10px; }
+}
 /* --ratio, of the stage, is set by stage.ts. No higher than one of 4 : 3 is */
 #stage { display: block; width: min(100%, calc(75% * var(--ratio, 1.3333))); margin: 0 auto; aspect-ratio: var(--ratio, 1.3333); border-radius: 10px; border: 1px solid var(--line); touch-action: none; background: #e6f3fb; }
 
@@ -192,12 +202,21 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
 .card.add { order: 9999; border: 2px dashed #cbc7ba; background: none; color: var(--soft); font-size: 14px; }
 .card.add b { font-size: 24px; font-weight: 400; line-height: 28px; }
 #folder { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 0 6px 6px; border: 2px solid var(--d); border-radius: 14px; background: var(--c); }
-#folder header { position: relative; flex: none; display: grid; place-items: center; height: 38px; padding: 0 104px; color: #fff; font-size: 15px; }
-#box-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#bin { position: absolute; left: 0; top: 4px; display: grid; place-items: center; width: 44px; height: 30px; padding: 0; border: 2px solid var(--d); border-radius: 9px; background: #fff; color: var(--ink); }
+#folder header { flex: none; display: flex; align-items: center; gap: 6px; height: 40px; color: #fff; font-size: 15px; }
+#box-name { flex: 1; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bin { flex: none; display: grid; place-items: center; width: 44px; height: 30px; padding: 0; border: 2px solid var(--d); border-radius: 9px; background: #fff; color: var(--ink); }
 #bin svg { width: 19px; height: 19px; pointer-events: none; }
 #bin.into { border-color: #8f2323; background: #d63a3a; color: #fff; }
-#flag-scene { position: absolute; right: 0; top: 4px; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px 0 6px; border: 2px solid var(--d); border-radius: 9px; background: #fff; color: var(--ink); font-size: 13px; white-space: nowrap; }
+#locate, #flag-scene { flex: none; display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 9px 0 6px; border: 2px solid var(--d); border-radius: 9px; background: #fff; color: var(--ink); font-size: 13px; white-space: nowrap; }
+#locate { padding: 0 9px; }
+#locate:disabled { opacity: .64; cursor: default; }
+#locate-who { max-width: 6em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#locate-who:empty { display: none; }
+@container (max-width: 384px) { #locate-who { display: none; } }
+@container (max-width: 275px) {
+  #flag-scene span { display: none; }
+  #flag-scene { padding: 0 8px; }
+}
 #flag-scene img { width: 19px; height: 19px; pointer-events: none; }
 #sprites { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, var(--s)); align-content: start; gap: 7px; padding: 12px 8px 8px; overflow: auto; border: 2px solid var(--d); border-radius: 9px; background: var(--l); box-shadow: inset 0 5px 0 var(--m); }
 /* on the stage: what is left of her in the box is her shape */
@@ -248,7 +267,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); min-hei
   /* the edge was moved: the stage is as wide as its height lets it, and the cards have the rest */
   .set-above { container-type: size; grid-template-rows: clamp(270px, calc(var(--above) * 100%), calc(100% - 200px)) minmax(0, 1fr); }
   .set-above #side { min-height: 0; overflow: hidden; grid-template-rows: auto minmax(0, 1fr);
-    grid-template-columns: min(66%, calc((clamp(270px, calc(var(--above) * 100cqh), calc(100cqh - 200px)) - 79px) * var(--ratio, 1.3333))) minmax(0, 1fr); }
+    grid-template-columns: min(66%, calc((clamp(270px, calc(var(--above) * 100cqh), calc(100cqh - 200px)) - 121px) * var(--ratio, 1.3333))) minmax(0, 1fr); }
   .set-above #stage { width: 100%; }
 }
 

@@ -22,8 +22,8 @@ import { createDiagnostics } from "./diagnostics.ts";
 import { ANIMALS } from "./dummy-looks.ts";
 import { ask, bar, choose, el, sheet, toast } from "./dialogs.ts";
 import { createEditor } from "./editor.ts";
-import { type Page, type StageView, can, editorState, setPage, setPlayed, setScene, setScriptsSize, setStageMode, setStageSize, setStageView } from "./editor-state.ts";
-import type { Now, Showing } from "./game-talk.ts";
+import { type Page, type StageView, can, editorState, setPage, setScene, setScriptsSize, setStageSize, setStageView } from "./editor-state.ts";
+import type { Now, Showing, StageTarget } from "./game-talk.ts";
 import { createFullScreen, homeScreenHelps } from "./full-screen.ts";
 import { type CollisionShape, type Point, type Size, isBlank, mirroredShapes, orientation, pixelSize, shapesFor } from "./geometry.ts";
 import { loopSheet } from "./loop-sheet.ts";
@@ -43,7 +43,6 @@ import { PLAIN, nextColour } from "./scene-colours.ts";
 import { createCardDrag } from "./sprite-drag.ts";
 import { type SpritePage, addSpriteSheet, icon, spritePage } from "./sprite-page.ts";
 import { type Game, type Round, createRuntime, isTyping, load, loadSound, readCostume } from "./runtime.ts";
-import { MOST_SCREENS, screensOf } from "./stage-eye.ts";
 import { letSplitMove, placeSplit } from "./split.ts";
 import { type StageSettings, projectSettings } from "./project-page.ts";
 import { createSafety } from "./safety-sheet.ts";
@@ -69,7 +68,7 @@ import { type Shown, closePanel, lookAgain, showValue } from "./value-panel.ts";
 import { isDict, type DictValue } from "./dictionary.ts";
 import { pairText, type ListValue, type Many, type PictureValue, actors, glance, hasAxes, isAction, isActor, isList, isMany, isPicture, readFraction, readNumber, readTyped, textOf } from "./values.ts";
 import { APP_VERSION } from "./version.ts";
-import { MENU, type Voice } from "./vm.ts";
+import { MAX_ZOOM, MENU, MIN_ZOOM, type Voice } from "./vm.ts";
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string): E => document.getElementById(id) as E;
 writePage();
@@ -80,6 +79,7 @@ let variables: Game["variables"] = new Map(), images: Game["images"], masks: Gam
 let openSprite = "";
 /** The clone of the open sprite that was tapped on the stage, by its number: the boards show what that one has. null: the sprite itself. */
 let watched: number | null = null;
+let pickedClone: StageTarget | null = null;
 /** How many projects there have been on this page. */
 let games = 0;
 /** Why autosave is off right now, if it is. */
@@ -95,7 +95,7 @@ function present(game: Game): void {
   games++;
   runtime.use(game);
   forgetWrong();
-  watched = null;
+  watched = null; pickedClone = null;
   ({ project, variables, images, masks, sounds: buffers } = game);
   const p = project;
   const opening = p.sprites.find((s) => s.kind === "scene")!.id;
@@ -261,7 +261,11 @@ const pasted = new Map<string, string>();
 /** What the open sprite has for it, or the clone of it that was tapped. */
 const valueOf = (v: Variable): Variable["value"] => (watched === null ? undefined : runtime.now.own?.get(v.id)) ?? v.value;
 /** A tap on a card is the sprite itself; a tap on the stage is whichever was under it. */
-function watch(born: number | null): void { watched = born; repaint(); }
+function watch(born: number | null, who: StageTarget | null = null): void {
+  watched = born;
+  pickedClone = born === null ? null : who;
+  repaint();
+}
 const brief = (text: string): string => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
 scopes.press = (plot, what) => { runtime.order.pressPlot(plot, what, watched); };
 boards.all = () => new Map([...variables.values()].filter((v) => v.spriteId === null || v.spriteId === openSprite).map((v) => [v.id, { name: v.name, value: brief(glance(valueOf(v))), kind: variableKind(v) }]));
@@ -346,6 +350,7 @@ const withHeld = (list: SpriteState[], held: string): [string, string][] => {
   const other = list.some((s) => s.id === held) ? undefined : project.sprites.find((s) => s.id === held);
   return [...list, ...(other ? [other] : [])].map((s) => [longName(s), s.id]);
 };
+menus.descendants = () => project.sprites.some((s) => s.id === openSprite && s.kind !== "sprite") ? [[T.menu.stopFamily, "tree"]] : [];
 menus.sprites = () => project.sprites.filter((s) => s.kind === "sprite").map((s) => [longName(s), s.id]);
 births.of = (target) => [...variables.values()].filter((v) => v.atBirth && v.spriteId === (target === MENU.self ? openSprite : target));
 births.nameOf = (id) => variables.get(id)?.name;
@@ -407,7 +412,10 @@ Blockly.dialog.setPrompt((message, initial, done) => void ask(message, initial, 
 project = newProject(); // menus need something to look at while Blockly starts
 /** Then editor.setView: the place of the scripts on the page changes and their size does not, so nothing else tells Blockly. */
 function placeStage(view: View): void { document.body.classList.toggle("stage-left", view.stage === "left"); placeSplit(document.querySelector("main")!, view); }
+// Only the self-contained example built by experiments/stage-lab.mjs supplies this project.
+const stageTrial = document.getElementById("stage-trial")?.textContent;
 let look = readView(), lookTimer = 0;
+if (stageTrial) look.variables = "shown";
 placeStage(look);
 const editor = createEditor($("blockly"), {
   view: look,
@@ -541,7 +549,7 @@ const announcer = createAnnouncer({
 
 /** One tap on a card does this, whoever it is. The box and the editor's stage go along to the scene of the sprite; the director is in none, and leaves them. */
 function openScripts(spriteId: string): void {
-  if (openSprite !== spriteId) { watched = null; closePanel(); hushAnswer(); }
+  if (openSprite !== spriteId) { watched = null; pickedClone = null; closePanel(); hushAnswer(); }
   openSprite = spriteId;
   const home = sceneOf(current());
   if (home !== null && home !== editorState().scene) turnTo(home);
@@ -610,7 +618,6 @@ async function addScene(): Promise<void> {
 function turnTo(scene: string): void {
   setScene(scene);
   buildCards();
-  seePlayed();
   $("sprites").scrollTop = 0;
   showFront();
 }
@@ -653,9 +660,32 @@ function tapCard(s: SpriteState): void {
   tapped = { id: twice ? "" : s.id, at: now };
   if (s.id !== openSprite) openScripts(s.id);
   watch(null);
-  if (!twice || s.kind !== "sprite" || !s.onStage) return;
-  if (look.mode === "apart") showStage("editor");
-  if (can("moveEye")) runtime.order.find(s.id);
+  if (s.kind !== "sprite" || !s.onStage) return;
+  if (!twice) return;
+  findSprite(originalTarget(s));
+}
+const originalTarget = (s: SpriteState): StageTarget => ({ id: s.id, actor: s.id, scene: s.parentId! });
+function findSprite(who: StageTarget): void {
+  if (editorState().scene !== who.scene) turnTo(who.scene);
+  showStage("editor");
+  if (can("moveEye")) runtime.order.find(who);
+}
+async function locate(s: SpriteState): Promise<void> {
+  if (editor.busy() || s !== current() || s.kind !== "sprite") return;
+  const clone = watched, who = clone === null ? originalTarget(s) : pickedClone;
+  if (!who || (clone === null && !s.onStage)) return;
+  const title = [spriteOf(who.scene).name, s.name, clone === null ? T.originalSprite : T.boardClone(clone)].join(" · ");
+  const action = await choose<"find" | "centre" | null>(title, T.locateHelp, [
+    { label: T.cancel, value: null },
+    { label: T.findSprite, value: "find", kind: "main" },
+    { label: T.centreSprite, value: "centre" },
+  ]);
+  if (!action || current() !== s || watched !== clone || (clone !== null && pickedClone !== who)) return;
+  if (action === "find") findSprite(who);
+  else {
+    if (editorState().scene !== who.scene) turnTo(who.scene);
+    runtime.order.centre(who);
+  }
 }
 /** The director's own picture and colour: it is in no scene, and its costume is see-through. */
 const DIRECTOR = { picture: ownFile("./assets/director.png"), colour: "#4a78b8" };
@@ -709,6 +739,7 @@ function buildCards(): void {
   showWhose();
   repaint();
 }
+$("locate").addEventListener("click", () => void locate(current()));
 $("flag-scene").querySelector("span")!.textContent = T.flagSceneShort;
 $("flag-scene").addEventListener("click", () => { if (!editor.busy()) playFrom(editorState().scene); });
 /** A mouse wheel slides the row of scenes; a finger does by itself. */
@@ -721,8 +752,9 @@ function sortCards(order: string[]): void {
   changed();
 }
 /** A sprite's picture as it will stand on the stage, held in the middle. */
-function pictureAt(s: Now, at: Point): HTMLElement {
-  const m = masks.get(s.costumeId)!, k = pixelSize(s, m) * runtime.unit(), { mirror, angle } = orientation(s), i = el("img", isBlank(m) ? "standing blank" : "standing");
+function pictureAt(s: Now & { tilt?: number }, at: Point, fromCard = false): HTMLElement {
+  const screen = fromCard && s.goesWith === "screen";
+  const m = masks.get(s.costumeId)!, k = pixelSize(s, m) * runtime.unit(screen), { mirror, angle } = orientation({ ...s, tilt: (s.tilt ?? 0) - (screen ? 0 : runtime.now.eye.angle) }), i = el("img", isBlank(m) ? "standing blank" : "standing");
   showPicture(i, images.get(s.costumeId)!.src, m.pixelated); i.alt = "";
   const w = isBlank(m) ? 24 : m.w * k, h = isBlank(m) ? 24 : m.h * k;
   Object.assign(i.style, { width: `${w}px`, height: `${h}px`, left: `${at.x - w / 2}px`, top: `${at.y - h / 2}px`, transform: `rotate(${angle}rad) scaleX(${mirror ? -1 : 1})` });
@@ -758,11 +790,11 @@ createCardDrag($("sprites"), $("scenes"), {
     toast(T.moved(s.name, scenes().find((q) => q.id === scene)!.name));
     changed();
   },
-  preview: (id, at) => (can("dragSprite") && runtime.at(at) ? pictureAt(spriteOf(id), at) : null),
+  preview: (id, at) => (can("dragSprite") && runtime.at(at) ? pictureAt(spriteOf(id), at, true) : null),
   bin: { element: $("bin"), drop: throwAway },
   drop(id, at) {
     if (!within($("stage").getBoundingClientRect(), at)) return;
-    const where = can("dragSprite") ? runtime.at(at) : null;
+    const where = can("dragSprite") ? runtime.at(at, spriteOf(id).goesWith === "screen") : null;
     if (!where) { toast(T.putInEditor); return; }
     unstick();
     runtime.order.place(id, Math.round(where.x), Math.round(where.y));
@@ -775,6 +807,12 @@ function paintCards(): void {
     const lit = spriteOf(p.scene).onStage;
     if (p.lit !== lit) { p.lit = lit; p.state.textContent = lit ? T.played : T.notPlayed; }
   }
+  const button = $<HTMLButtonElement>("locate"), selected = current();
+  const target = watched !== null ? pickedClone : selected.kind === "sprite" && selected.onStage ? originalTarget(selected) : null;
+  const available = target?.scene === editorState().scene;
+  button.disabled = !available;
+  const label = !available ? "" : watched === null ? selected.name : T.boardClone(watched);
+  if ($("locate-who").textContent !== label) $("locate-who").textContent = label;
   const worn = $("whose").querySelector<HTMLImageElement>("img.worn");
   if (worn) showPicture(worn, images.get(current().costumeId)!.src, masks.get(current().costumeId)!.pixelated);
   for (const [id, c] of cards) {
@@ -1091,7 +1129,18 @@ const runtime = createRuntime($<HTMLCanvasElement>("stage"), {
       { label: T.slowStop, run: () => { runtime.order.stopAll(); unstick(); } }, { label: T.slowGo, run: () => unstick(ms * 3) },
     ]);
   },
-  picked(id, born) { if (!can("pickSprite") || editor.busy() || !spriteOf(id)) return; if (id !== openSprite) openScripts(id); watch(born); },
+  picked(who, born) {
+    if (!can("pickSprite") || editor.busy() || !spriteOf(who.id)) return;
+    if (who.id !== openSprite) openScripts(who.id);
+    if (who.scene !== editorState().scene) turnTo(who.scene);
+    watch(born, who);
+  },
+  framed(scene, before, after) {
+    editor.placed((forward) => runtime.order.frameCamera(scene, forward ? after : before));
+  },
+  centred(who, before, after) {
+    if (openSprite === who.id) editor.placed((forward) => runtime.order.putBack(who, forward ? after : before));
+  },
   moved: saveSoon,
   overBox: (at) => within($("folder").getBoundingClientRect(), at),
   boxed(id, at) { if (overBin(at)) { throwAway(id); return; } unstick(); forgetWrong(); runtime.order.goOff(id); },
@@ -1110,8 +1159,6 @@ function showCarried(): void {
 
 // ---- time ------------------------------------------------------------------------------------------------
 
-/** As in Scratch the stage is the game's while the scene whose box is open is played, and is put together otherwise. */
-function seePlayed(): void { if (setPlayed(spriteOf(editorState().scene).onStage)) stageChanged(); }
 /** A sprite's page looks now and then whether scripts painted it a table. */
 const LOOK_EVERY = 1000;
 let lookedAt = 0;
@@ -1121,11 +1168,10 @@ function unstick(more?: number): void { runtime.input.goOn(more); document.getEl
 function afterFrame({ told, ran, rows }: Round): void {
   const { now } = runtime;
   if (told) {
-    if (watched !== null && !now.own) { watched = null; stale = true; toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
+    if (watched !== null && !now.own) { watched = null; pickedClone = null; stale = true; toast(T.boardLeft(nameOf(current()))); } // said, and nothing typed for it goes to another
     showCarried();
   }
   followGame();
-  seePlayed();
   showGame(); // a scope may have been given something else to read
   if (rows.length) { editor.feedScopes(`${games} ${openSprite} ${watched}`, project.framesPerSecond, reads.of, rows); editor.paintScopes(); }
   if (told || stale) {
@@ -1133,12 +1179,12 @@ function afterFrame({ told, ran, rows }: Round): void {
     paintCards();
     editor.paintBoards();
     lookAgain();
-    const at = now.where, n = screensOf(now.eye);
+    const { where: at, eye: { zoom } } = now;
     $("where").textContent = at ? T.pos(String(Math.round(at.x)), String(Math.round(at.y))) : "";
     paintSight();
-    $("zoom-now").textContent = T.screens(n);
-    $<HTMLButtonElement>("zoom-out").disabled = n === MOST_SCREENS;
-    $<HTMLButtonElement>("zoom-in").disabled = n === 1;
+    $("zoom-now").textContent = `${Number(zoom.toFixed(2))}%`;
+    $<HTMLButtonElement>("zoom-out").disabled = zoom <= MIN_ZOOM;
+    $<HTMLButtonElement>("zoom-in").disabled = zoom >= MAX_ZOOM;
     editor.setRunning(now.tops);
   }
   announcer.look();
@@ -1266,6 +1312,7 @@ window.addEventListener("keydown", (e: KeyboardEvent) => {
 
 /** After the state of the stage changed: styles.css has laid it out anew. */
 function stageChanged(): void {
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#tabs button")) b.setAttribute("aria-pressed", String(editorState().stageView === b.dataset.value));
   paintSight();
   runtime.resize();
   repaint();
@@ -1274,7 +1321,8 @@ const fullScreen = createFullScreen($("full"));
 let toldHome = false; // once is enough until the page is opened again
 function enlarge(on: boolean): void {
   if (!on) fullScreen.leave(); // its button is only on the enlarged stage
-  setStageSize(on ? "large" : "small"); stageChanged();
+  setStageSize(on ? "large" : "small");
+  stageChanged();
   if (on && !toldHome && homeScreenHelps()) { toldHome = true; toast(T.fullHome); }
 }
 function showStage(view: StageView): void { setStageView(view); stageChanged(); }
@@ -1282,16 +1330,14 @@ const looks: Looks = { now: () => look, set: setLook };
 let shapesShown = false;
 const paintSight = createStageWindow($("sight"), $("stagebox"), {
   ...looks,
-  following: () => runtime.now.following, follow: () => runtime.order.follow(),
   shapes: () => shapesShown, showShapes(on) { shapesShown = on; repaint(); },
-  view: () => editorState().stageView, turn: showStage,
+  view: () => editorState().stageView,
 });
-$("zoom-out").addEventListener("click", () => runtime.order.zoom(1));
-$("zoom-in").addEventListener("click", () => runtime.order.zoom(-1));
+$("zoom-out").addEventListener("click", () => runtime.order.zoom(-1));
+$("zoom-in").addEventListener("click", () => runtime.order.zoom(1));
 $("flag").addEventListener("click", () => playFrom(null));
 $("stop").addEventListener("click", () => {
   recording?.stop(); unstick(); runtime.order.stopAll(); editor.playScopes(false, watched !== null);
-  if (look.mode !== "apart") return; // there is nothing to come back to
   if (can("leaveLargeStage")) enlarge(false);
   showStage("editor");
 });
@@ -1312,10 +1358,21 @@ createScriptsWindow($("view"), looks);
 function setLook(some: Partial<View>): void {
   const words = some.language !== undefined && some.language !== LANGUAGE; // chosen just now, and not what the page says already
   look = { ...look, ...some }; writeView(look); placeStage(look); editor.setView(look);
-  if (some.mode) { setStageMode(some.mode); stageChanged(); } else repaint();
+  repaint();
   if (words) void reloadWithWords();
 }
-setStageMode(look.mode);
+for (const view of ["editor", "game"] as const) $("tabs").querySelector(`[data-value="${view}"]`)!.addEventListener("click", () => showStage(view));
+if (stageTrial) {
+  const keys = el("div");
+  keys.id = "trial-keys";
+  for (const [key, label] of Object.entries(T.trialKeys)) {
+    const b = el("button");
+    b.append(el("span", "", label), el("kbd", "", key === "space" ? T.menu.space : key.toUpperCase()));
+    b.addEventListener("click", () => { runtime.input.keyDown(key); runtime.input.keyUp(key); });
+    keys.append(b);
+  }
+  $("stagebox").append(keys);
+}
 for (const id of ["undo", "undo-here"]) $(id).addEventListener("click", () => editor.undo());
 for (const id of ["redo", "redo-here"]) $(id).addEventListener("click", () => editor.redo());
 /** What there is to do with a project, and with the app. */
@@ -1373,7 +1430,7 @@ async function about(): Promise<void> {
 // ---- start -----------------------------------------------------------------------------------------------
 
 async function start(): Promise<void> {
-  const saved = readSlot();
+  const saved = readSlot() ?? stageTrial ?? null;
   if (saved !== null) {
     try { present(await load(parseProject(saved, KNOWN_BLOCKS))); net.set(readNet()); }
     catch (e) {
