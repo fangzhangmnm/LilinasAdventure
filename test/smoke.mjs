@@ -3747,6 +3747,70 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     await u.category("自制积木"); await page.screenshot({ path: `tmp/handover-palette-${how}.png` });
     const file = await tops(); await page.reload({ timeout: 30000 }); await page.waitForSelector("#app:not([inert])"); await page.waitForTimeout(900); assert.deepEqual(await tops(), file); assert.deepEqual(await run(), [10, 0]); assert.deepEqual(u.errors, []);
   });
+  // GPT-6（小版本、变体未知）· Codex · 2027-01-01（美东）· ports-12
+  both("roster", async (touch) => {
+    const { ld40 } = await import("../experiments/ld40/work.mjs");
+    const u = await open({ width: 1440, height: 960 }, touch), { page, tap } = u;
+    const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace ";
+    const load = async (text) => {
+      await u.openText(text);
+      const ok = page.locator("dialog[open] .btn.danger"); if (await ok.count()) await tap(ok);
+      await page.locator(ws + ".list_removecurrent").first().waitFor({ timeout: 5000 });
+      await page.waitForTimeout(600);
+    };
+    // Leave the two decision sockets empty. Drag one reply to both in the editor.
+    const p = ld40(touch), blocks = [...walkBlocks(p.sprites[0].scripts.blocks)];
+    const step = blocks.find((b) => b.type === "procedures_tell" && b.extraState.procedure === "step");
+    const checks = blocks.filter((b) => b.type === "control_if");
+    assert.equal(checks.length, 2);
+    for (const check of checks) delete check.inputs.COND;
+    await load(writeProject(p));
+    const child = (b, cls) => page.locator(ws + `[data-id="${b.id}"] > .${cls}`);
+    for (const check of checks) {
+      const tile = await child(step, "la-tile").boundingBox(), to = await child(check, "la-tick").boundingBox();
+      await u.hand.drag({ x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 },
+        { x: to.x + tile.width / 2 + 3, y: to.y + to.height / 2 });
+      await page.waitForTimeout(500);
+    }
+    for (const id of ["undo", "redo"]) { await tap(page.locator("#" + id)); await page.waitForTimeout(500); }
+    const [download] = await Promise.all([page.waitForEvent("download"), u.menu("save")]);
+    const reopened = await readFile(await download.path(), "utf8");
+    const uses = [...walkBlocks(JSON.parse(reopened).sprites[0].scripts.blocks)].filter((b) => b.type === "control_if");
+    assert.deepEqual(uses.map((b) => b.inputs.COND?.block?.extraState.index), checks.map(() => callOutputId(step.id, "exit")));
+    await writeFile(`tmp/ld40-${how}.json`, reopened);
+    await load(reopened);
+    if (!touch) {
+      const { html } = await exportPlay(u, "两张名单");
+      await writeFile("tmp/ld40.html", html);
+    }
+    const values = page.locator(ws + ".data_board > .la-value");
+    await tap(page.locator("#flag"));
+    await page.waitForTimeout(800);
+    const before = await values.allTextContents();
+    assert.equal(before[2], "0");
+    assert.match(before[1], /地刺.*地刺/);
+    await page.waitForFunction((sel) => document.querySelectorAll(sel)[2]?.textContent === "2",
+      ws + ".data_board > .la-value", { timeout: 10000 });
+    await page.locator("#stage").screenshot({ path: `tmp/ld40-hit-${how}.png` });
+    await page.waitForTimeout(3700);
+    const after = await values.allTextContents();
+    assert.deepEqual(after[0].match(/地刺|画笔|尘粒/g), touch ? ["画笔", "尘粒"] : ["画笔"]);
+    assert.deepEqual(after.slice(1), [before[1], "2"]);
+    await page.screenshot({ path: `tmp/ld40-${how}.png` });
+    await tap(page.locator("#flag"));
+    await page.waitForTimeout(800);
+    assert.deepEqual(await values.allTextContents(), before);
+    assert.deepEqual(u.errors, []);
+    if (!touch) {
+      const disk = await page.context().newPage();
+      await disk.context().setOffline(true);
+      await disk.goto(new URL("../tmp/ld40.html", import.meta.url).href);
+      await disk.locator("#cover").click({ timeout: 5000 });
+      await disk.waitForTimeout(7200);
+      await disk.locator("#stage").screenshot({ path: "tmp/ld40-player.png" });
+      assert.equal(await disk.locator("#broken").isVisible(), false);
+    }
+  });
   both("replies", async (touch) => {
     const u = await open({ width: 1440, height: 960 }, touch), { page, tap, hand, take, onCode, saved } = u;
     const how = touch ? "touch" : "mouse", ws = ".blocklySvg > .blocklyWorkspace", dialog = page.locator("dialog.procedure[open]");
