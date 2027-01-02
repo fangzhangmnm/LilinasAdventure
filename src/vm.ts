@@ -786,6 +786,7 @@ export class Vm {
   /** The game from the start: the app begins, and the opening scene is played. A sprite that is not on stage stays off, and no value changes by itself.
       With the id of a scene: that one is played instead of whichever is, and the app goes on as it was. */
   greenFlag(sceneId: string | null = null): void {
+    this.playInput();
     if (sceneId !== null) { this.bringOn(this.sprite(sceneId)); return; }
     this.plots = new WeakMap();
     this.sent.clear();
@@ -858,7 +859,17 @@ export class Vm {
     this.speaker.rumble?.(0, 0);
 
   }
+  /** Only an explicit author stop closes input. A quiet scheduler is not an editor state. */
+  private playingInput = true;
+  redStop(): void {
+    this.playingInput = false;
+    this.releaseKeys(); this.mouseUp(true);
+    this.padTapped.clear(); this.microbitNews.clear();
+    this.stopAll();
+  }
+  playInput(): void { this.playingInput = true; }
   keyDown(key: string): void {
+    if (!this.playingInput) return;
     if (this.held.has(key)) return;
     this.held.set(key, 0);
     this.tapped.add(key);
@@ -866,7 +877,7 @@ export class Vm {
   }
   keyUp(key: string): void { this.held.delete(key); }
   releaseKeys(): void { this.held.clear(); this.tapped.clear(); }
-  mouseDown(): void { this.mouse.down = true; this.clicked = true; }
+  mouseDown(): void { if (!this.playingInput) return; this.mouse.down = true; this.clicked = true; }
   mouseUp(cancel = false): void { this.mouse.down = false; if (cancel) this.clicked = false; }
   waitsForPress(s: VmSprite): boolean { return s.bubble !== null && s.bursts === s.bubble; }
   /** A press on what it says. Whether that was waited for; when it was not, the press is for what is behind it. */
@@ -883,12 +894,14 @@ export class Vm {
   /** What was typed, or the how-manieth was picked. Too late is nothing. */
   reply(n: number, answer: string | number): void { const q = this.question; if (q?.n === n && typeof answer === (q.items ? "number" : "string")) q.answer ??= answer; }
   clickSprite(s: VmSprite, button = "left"): void {
+    if (!this.playingInput || !this.has(s)) return;
     this.startHats(["event_click", "event_clickbutton"], this.present([s]), true, (n) => (n.type === "event_click" ? button === "left" : n.fields.BUTTON === button));
   }
   /** What the gamepads say now. */
   padIs(now: PadState): void {
     const fresh = [...now.held].filter((b) => !this.pads.held.has(b));
     this.pads = now;
+    if (!this.playingInput) return;
     for (const b of fresh) { this.padTapped.add(b); this.startHats(["event_pad"], this.present(this.sprites), false, (n) => n.fields.BUTTON === b || n.fields.BUTTON === MENU.any); }
   }
 
@@ -896,6 +909,7 @@ export class Vm {
   microbitIs(now: Microbit | null): void {
     const was = this.microbit, fresh = [...now?.on ?? []].filter((q) => !was?.on.has(q));
     this.microbit = now;
+    if (!this.playingInput) return;
     for (const q of fresh) { this.microbitNews.add(q); this.startHats(MICROBIT_HATS, this.present(this.sprites), false, (n) => askedOf(n) === q); }
   }
   /** Before anything that is about it. */

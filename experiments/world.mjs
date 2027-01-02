@@ -31,3 +31,19 @@ export function late(wait) {
   tile.scripts.blocks = [at(40,40,stack(hat(), b("control_waitframes",{FRAMES:1}), when(touch(girl),pop(p),change("score")))), board(["score"],true)];
   return p;
 }
+
+export function stopTrial(mode) {
+  const { p, girl, tile, layer, round, title } = base();
+  p.sprites=[girl,tile,layer,round,title,p.sprites.at(-1)];
+  title.onStage=false; round.onStage=true;girl.x=girl.y=0;
+  p.variables=[cell("roster","名单",girl.id,{items:[]})];
+  const make=b("control_cloneabsolute",{X:178,Y:120},{TARGET:tile.id},{outs:{actor:"born"}});
+  const add=b("list_add",{CELL:get("roster"),VALUE:mode==="apple"?"苹果":b("op_index",{},{},{index:"born"})});
+  girl.scripts.blocks=[
+    at(25,28,stack(enter(),b("control_repeat",{TIMES:320,DO:mode==="empty"?make:stack(make,add)},{PACE:"none"}))),
+    at(25,260,stack(b("event_key",{},{KEY:"a"}),b("motion_changex",{DX:1}))),
+    at(25,365,stack(b("event_click"),b("motion_changey",{DY:20}))),
+    at(25,480,b("motion_move",{STEPS:10})),board(["roster"],false,370,340)
+  ];
+  return p;
+}

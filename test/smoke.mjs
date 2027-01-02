@@ -5290,8 +5290,8 @@ async function open(viewport, touch, locale = "zh-CN", url = server.url) {
     assert.equal(await page.locator("#clone-total").textContent(), touch ? "1 clone total" : "共 1 个分身");
     await page.screenshot({ path: `tmp/clonecheck-${touch ? "touch" : "mouse"}.png` });
     assert.equal(await on(".la-warned").count(), 0); assert.deepEqual(u.errors, []);
-    await tap(page.locator("#stop")); await badge.waitFor({ state: "hidden" });
-    assert.equal(await page.locator("#clone-total").textContent(), "");
+    await tap(page.locator("#stop")); await badge.waitFor({ state: "visible" });
+    assert.equal(await page.locator("#clone-total").textContent(), touch ? "1 clone total" : "共 1 个分身");
     await u.context.close();
   });
 
@@ -6400,6 +6400,38 @@ both("cabin", async touch => {
   await page.reload();await page.waitForSelector("#app:not([inert])");await edit(row+"button:nth-last-child(3)");
   assert.deepEqual(await copies(),pair);assert.deepEqual(errors,[]);
   await context.close();
+});
+
+both("stopworld", async touch=>{
+  const {stopTrial}=await import("../experiments/world.mjs");
+  for(const mode of ["empty","apple","actor"]){
+    const u=await open({width:1360,height:900},touch,"zh-CN",process.env.WORLD_URL||server.url);
+    const {page,errors,tap,hand,saved,context}=u, press=sel=>tap(page.locator(sel));
+    await page.evaluate(()=>{window.long=[]; new PerformanceObserver(l=>window.long.push(...l.getEntries().map(e=>e.duration))).observe({type:"longtask"});});
+    await u.openText(writeProject(stopTrial(mode)));
+    assert.equal(await page.locator("dialog[open]").count(),0,await page.locator("dialog[open]").allTextContents()+"");
+    await press("#flag");await page.waitForTimeout(720);
+    await page.keyboard.down("a");await page.waitForTimeout(150);
+    await press("#stop");await page.waitForTimeout(720);
+    const pose=()=>u.pos("莉莉娜"), before=await pose();
+    await page.waitForTimeout(650);await page.keyboard.up("a");await page.keyboard.press("a");
+    const r=await page.locator("#stage").boundingBox(), centre={x:r.x+r.width/2,y:r.y+r.height/2};
+    await hand.press(centre);await page.waitForTimeout(300);assert.deepEqual(await pose(),before);
+    const old=await u.onCode("motion_move");
+    await hand.drag(old,{x:old.x+90,y:old.y-18});await page.waitForTimeout(500);
+    const now=await u.onCode("motion_move");assert.ok(now.x-old.x>50,JSON.stringify({old,now}));
+    await u.take("动作","motion_move",{x:640,y:355});
+    await page.waitForTimeout(900);
+    const p=await saved();assert.equal(p.sprites[0].scripts.blocks.filter(q=>q.type==="motion_move").length,2);
+    assert.equal(p.variables[0].value.list.length,mode==="empty"?0:320);
+    assert.match(await page.locator("#clone-total").textContent(),/320/);
+    await hand.twice(await u.onCode("motion_move"));await page.waitForTimeout(500);
+    const tried=await pose();assert.equal(tried[0],before[0]+10);
+    await page.keyboard.press("a");await page.waitForTimeout(450);assert.deepEqual(await pose(),tried);
+    await u.stageView("game");await page.keyboard.press("a");await page.waitForTimeout(400);assert.equal((await pose())[0],tried[0]+1);
+    console.log({touch,mode,before,tried,long:await page.evaluate(()=>window.long)});
+    assert.deepEqual(errors,[]);await context.close();
+  }
 });
 
 process.exitCode = await run(parts, process.argv.slice(2));

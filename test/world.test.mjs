@@ -149,3 +149,50 @@ test("ten thousand exits leave seven active and no retained bodies. Saved keys k
   assert.deepEqual(a,c);assert.notEqual(a.actor,z.actor);
   assert.deepEqual(read("mine"),{pairs:[[a,"A"],[z,"B"]]});
 });
+
+import { pictured } from "../src/table-picture.ts";
+import { tabulate } from "../src/tensor/index.ts";
+import { game, at, stack } from "../experiments/hand-over/work.mjs";
+test("red stop gates external events across ticks, unlike testing a stack",()=>{
+  const up=()=>b("motion_changex",{DX:1});
+  const {vm,tick,p}=play(game([stack(b("event_key",{},{KEY:"a"}),up()),stack(b("event_click"),up()),
+    stack(b("event_pad",{},{BUTTON:"a"}),up()),stack(b("microbit_whenbutton",{},{BUTTON:"A"}),up())]));
+  const s=vm.sprite(p.sprites[0].id);
+  vm.greenFlag();vm.keyDown("a");tick();vm.redStop();tick(40);
+  vm.keyDown("a");vm.clickSprite(s);vm.mouseDown();vm.padIs({held:new Set(["a"]),sticks:{}});vm.microbitIs({on:new Set(["button:A"])});
+  tick(40);assert.equal(s.x,1);assert.equal(vm.mouse.down,false);
+  vm.runLoose(s.id,up());tick();vm.clickSprite(s);tick();assert.equal(s.x,2);
+  vm.playInput();vm.keyDown("a");tick();assert.equal(s.x,3);
+  vm.keyUp("a");vm.clickSprite(s);tick();assert.equal(s.x,4);
+});
+test("pixel pressure: explicit holds keep results, numbers never keep bodies",()=>{
+  const {p,vm}=cabin(), model=vm.sprite(p.sprites[1].id), home=model.parent;
+  const bytes=()=>Buffer.byteLength(writeProject({...p,...vm.state()}));
+  const old=bytes();
+  for(const how of ["each","scene","restart","stop"])for(const mode of ["none","list","self","mutual","action","copy","shared"]){
+    home.onStage=true;
+    const pic=i=>pictured({width:64,height:64,data:new Uint8ClampedArray(16384).fill(i)});
+    const group=Array.from({length:100},(_,i)=>vm.whoIs(vm.clone(model,home,i,0,new Map())));
+    const shared=pic(128);
+    for(const [i,s] of group.entries()){
+      s.painted=mode==="shared"?shared:pic(i);
+      if(["self","mutual"].includes(mode))vm.setValueIn(s,vm.variables.get("cheese"),ref(mode==="self"?s:group[i^1]));
+    }
+    if(["list","action"].includes(mode))vm.setValueIn(undefined,vm.variables.get("roster"),{items:group.map(q=>mode==="action"?{action:"move",receiver:ref(q)}:ref(q))});
+    if(mode==="copy")vm.setValueIn(undefined,vm.variables.get("mine"),group[79].painted);
+    const pixels=()=>[...new Set([...vm.holders.all()].map(s=>s.painted).filter(Boolean))].reduce((a,p)=>a+p.dots.data.byteLength,0);
+    assert.equal(pixels(),mode==="shared"?16384:1638400);
+    if(how==="stop"){vm.redStop();assert.equal(pixels(),mode==="shared"?16384:1638400);}
+    if(how==="each")for(const s of group)vm.remove(s);
+    else if(how==="restart")vm.greenFlag(home.id);else vm.goOff(home.id);
+    assert.equal(pixels(),0);assert.equal([...vm.holders.all()].filter(s=>s.clone).length,0);
+    if(mode==="copy")assert.equal(vm.valueOf(vm.variables.get("mine")).dots.data[0],79);
+    vm.setValueIn(undefined,vm.variables.get("mine"),0);vm.setValueIn(undefined,vm.variables.get("roster"),{items:[]});
+    vm.goOff(home.id);vm.stopAll();home.onStage=true;
+    assert.equal(bytes(),old);
+  }
+  const weights=tabulate([10000,4],(i,j)=>[i/7,Math.sin(i),Math.cos(i),i%151][j]);
+  vm.setValueIn(undefined,vm.variables.get("mine"),weights);
+  console.log("10k weights bytes",bytes()-old);
+  assert.deepEqual(play({...p,...vm.state()}).read("mine"),weights);
+});

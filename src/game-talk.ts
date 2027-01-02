@@ -82,6 +82,7 @@ export interface Orders {
   /** A button of a scope, pressed by hand, for the open sprite or the clone that is looked at. */
   pressPlot(plot: string, what: "step" | "clear", born: number | null): void;
   greenFlag(scene: string | null): void;
+  playInput(): void;
   stopAll(): void;
   toggleStack(spriteId: string, top: string): void;
   runLoose(spriteId: string, block: BlockState): void;

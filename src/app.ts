@@ -97,6 +97,7 @@ function repaint(): void { stale = true; showGame(); }
 function present(game: Game): void {
   games++;
   runtime.use(game);
+  runtime.order.stopAll();
   forgetWrong();
   watched = null; pickedClone = null;
   ({ project, variables, images, masks, sounds: buffers } = game);
@@ -1137,7 +1138,12 @@ async function removeSprite(s: SpriteState): Promise<boolean> {
 }
 function pageOf(s: SpriteState, page: "looks" | "sounds"): SpritePage {
   const costume = (id: string): Costume => project.costumes.find((c) => c.id === id)!;
-  const redraw = (): void => { buildCards(); changed(); }, putOn = (id: string): void => { s.costumeId = id; runtime.order.wear(s.id, id); };
+  const copy = () => project.instances?.find(q => q.id === s.id && q.actor === pickedClone?.actor);
+  const redraw = (): void => { buildCards(); changed(); }, putOn = (id: string): void => {
+    const q = copy();
+    if (q) changeCopy(q,{...q,costumeId:id});
+    else { s.costumeId = id; runtime.order.wear(s.id, id); }
+  };
   return spritePage({
     kind: s.kind,
     collision: (id, done) => editCollision(s, costume(id), done),
@@ -1148,7 +1154,7 @@ function pageOf(s: SpriteState, page: "looks" | "sounds"): SpritePage {
     } } : {}),
     costumes: () => s.costumeIds.map((id) => {
       const c = costume(id), m = masks.get(id)!;
-      return { costume: c, current: s.costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel, shapes: c.shapes.length };
+      return { costume: c, current: (copy() ?? s).costumeId === id, blank: isBlank(m), width: m.w * c.unitsPerPixel, height: m.h * c.unitsPerPixel, shapes: c.shapes.length };
     }),
     use: (id) => { putOn(id); redraw(); },
     turnRound: async (id) => { const c = costume(id); c.image = await turnedRound(c); c.shapes = mirroredShapes(c.shapes, masks.get(id)!.w); await setPicture(c); redraw(); },
@@ -1162,6 +1168,7 @@ function pageOf(s: SpriteState, page: "looks" | "sounds"): SpritePage {
       if (user) { toast(T.costumeKept(costume(id).name, nameOf(user))); return; }
       if (s.costumeIds.length === 1) { toast(T.lastCostume); return; }
       s.costumeIds.splice(s.costumeIds.indexOf(id), 1);
+      for (const q of project.instances ?? []) if (q.costumeId === id) q.costumeId = s.costumeIds[0]!;
       dropCostume(id);
       redraw();
     },
@@ -1486,7 +1493,7 @@ function setLook(some: Partial<View>): void {
   repaint();
   if (words) void reloadWithWords();
 }
-for (const view of ["editor", "game"] as const) $("tabs").querySelector(`[data-value="${view}"]`)!.addEventListener("click", () => showStage(view));
+for (const view of ["editor", "game"] as const) $("tabs").querySelector(`[data-value="${view}"]`)!.addEventListener("click", () => { if (view === "game") runtime.order.playInput(); showStage(view); });
 if (stageTrial) {
   const keys = el("div");
   keys.id = "trial-keys";

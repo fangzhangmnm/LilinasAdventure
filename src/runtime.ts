@@ -238,7 +238,7 @@ export function createRuntime(canvas: HTMLCanvasElement, { signal, buttons = [],
   // ---- the keys ----
   function hearKeys(): void {
     window.addEventListener("keydown", (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || away() || isTyping(e)) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || away() || isTyping(e)) return;
       const key = keyName(e);
       if (!key) return;
       if (key === "space" && e.target instanceof HTMLButtonElement) return; // a focused button is pressed with the space bar
